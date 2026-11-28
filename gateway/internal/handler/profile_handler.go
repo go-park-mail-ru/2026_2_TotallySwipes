@@ -33,8 +33,7 @@ type ProfileService interface {
 
 // PhotoSettings - лимит и политика фото из OnlineConf
 type PhotoSettings interface {
-	MaxPhotos() int64
-	PhotoPolicy() model.PhotoPolicy
+	PhotoSettings(ctx context.Context) (model.PhotoPolicy, int64, error)
 }
 
 type ProfileHandler struct {
@@ -54,23 +53,8 @@ const (
 
 var photoTypeTitles = map[string]string{"image/jpeg": "JPEG", "image/png": "PNG", "image/webp": "WEBP"}
 
-func (h *ProfileHandler) photoPolicy() model.PhotoPolicy {
-	if h.photos == nil {
-		return validate.DefaultPhotoPolicy()
-	}
-	return h.photos.PhotoPolicy()
-}
-
-func (h *ProfileHandler) maxPhotos() int64 {
-	if h.photos == nil {
-		return model.MaxPhotos
-	}
-	return h.photos.MaxPhotos()
-}
-
 // checkPhotoPolicy проверяет размер и формат файла по содержимому
-func (h *ProfileHandler) checkPhotoPolicy(data []byte) (string, bool) {
-	p := h.photoPolicy()
+func checkPhotoPolicy(data []byte, p model.PhotoPolicy) (string, bool) {
 	if int64(len(data)) > p.MaxFileSizeMB<<20 {
 		return fmt.Sprintf("Фото должно быть не больше %d МБ", p.MaxFileSizeMB), false
 	}
@@ -130,14 +114,22 @@ func (h *ProfileHandler) AddPhoto(w http.ResponseWriter, r *http.Request, userID
 	if !ok {
 		return
 	}
-	if msg, ok := h.checkPhotoPolicy(upload.Data); !ok {
+	policy, limit := validate.DefaultPhotoPolicy(), int64(model.MaxPhotos)
+	if h.photos != nil {
+		var err error
+		policy, limit, err = h.photos.PhotoSettings(r.Context())
+		if err != nil {
+			writeOnlineConfError(r.Context(), w, "get photo settings", err)
+			return
+		}
+	}
+	if msg, ok := checkPhotoPolicy(upload.Data, policy); !ok {
 		writeError(r.Context(), w, http.StatusBadRequest, codePhotoPolicy, msg, nil)
 		return
 	}
 
 	photos, err := h.svc.AddPhoto(r.Context(), userID, upload)
 	if errors.Is(err, model.ErrPhotoLimit) {
-		limit := h.maxPhotos()
 		writeError(r.Context(), w, http.StatusConflict, codePhotoLimit, fmt.Sprintf("Можно загрузить не больше %d %s", limit, photoWord(limit)), nil)
 		return
 	}

@@ -106,9 +106,17 @@ type Admin struct {
 }
 
 type SnapshotEntry struct {
-	Config
-	Include []int64
-	Exclude []int64
+	Scope          string
+	Name           string
+	Kind           string
+	ValueType      string
+	Value          json.RawMessage
+	RolloutPercent *int
+	RolloutSalt    string
+	ClientVisible  bool
+	Version        int
+	Include        []int64
+	Exclude        []int64
 }
 
 type Snapshot struct {

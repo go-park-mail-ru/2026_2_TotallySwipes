@@ -28,7 +28,7 @@ const (
 //
 // ConfigReader отдаёт снимок настроек продуктовым сервисам
 type ConfigReaderClient interface {
-	// GetSnapshot возвращает все настройки или not_modified, если revision не изменилась
+	// GetSnapshot возвращает настройки по ключам, видимые клиенту или полный снимок без фильтра
 	GetSnapshot(ctx context.Context, in *GetSnapshotRequest, opts ...grpc.CallOption) (*GetSnapshotResponse, error)
 }
 
@@ -56,7 +56,7 @@ func (c *configReaderClient) GetSnapshot(ctx context.Context, in *GetSnapshotReq
 //
 // ConfigReader отдаёт снимок настроек продуктовым сервисам
 type ConfigReaderServer interface {
-	// GetSnapshot возвращает все настройки или not_modified, если revision не изменилась
+	// GetSnapshot возвращает настройки по ключам, видимые клиенту или полный снимок без фильтра
 	GetSnapshot(context.Context, *GetSnapshotRequest) (*GetSnapshotResponse, error)
 	mustEmbedUnimplementedConfigReaderServer()
 }

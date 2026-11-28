@@ -30,8 +30,7 @@ type EventRepository interface {
 
 // TimepadSettings - настройки подбора мест из OnlineConf
 type TimepadSettings interface {
-	TimepadEnabled(userID int64) bool
-	EventsLimit() int
+	Timepad(ctx context.Context, userID int64) (enabled bool, limit int, err error)
 }
 
 const defaultEventsLimit = 10
@@ -78,9 +77,21 @@ func (s *EventService) SearchEventsByCity(ctx context.Context, userID int64, mat
 		return state, false, nil
 	}
 
-	// флаг проверяется только при создании подбора, активный подбор доступен обоим участникам
-	if s.settings != nil && !s.settings.TimepadEnabled(userID) {
-		return nil, false, model.ErrFeatureDisabled
+	// Активный подбор доступен обоим участникам независимо от флага.
+	limit := defaultEventsLimit
+
+	if s.settings != nil {
+		enabled, configuredLimit, err := s.settings.Timepad(ctx, userID)
+
+		if err != nil {
+			return nil, false, err
+		}
+
+		if !enabled {
+			return nil, false, model.ErrFeatureDisabled
+		}
+
+		limit = configuredLimit
 	}
 
 	city = strings.TrimSpace(city)
@@ -107,12 +118,6 @@ func (s *EventService) SearchEventsByCity(ctx context.Context, userID int64, mat
 	}
 
 	var skip int = 0
-	var limit int = defaultEventsLimit
-
-	if s.settings != nil {
-		limit = s.settings.EventsLimit()
-	}
-
 	var expiries time.Duration = 24 * time.Hour
 
 	eventQuery := model.EventQuery{

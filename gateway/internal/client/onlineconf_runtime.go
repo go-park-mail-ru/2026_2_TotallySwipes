@@ -1,8 +1,10 @@
 package client
 
 import (
+	"context"
 	"dating-app/gateway/internal/model"
 	"dating-app/gateway/internal/validate"
+	"dating-app/pkg/onlineconf"
 	"encoding/json"
 	"slices"
 )
@@ -13,12 +15,10 @@ const (
 )
 
 type RuntimeConfig interface {
-	Int(key string) (int64, bool)
-	JSON(key string, dst any) bool
-	ClientValues(userID int64) (int64, map[string]bool, map[string]json.RawMessage)
+	Get(ctx context.Context, keys ...string) (*onlineconf.Snapshot, error)
+	ClientValues(ctx context.Context, userID int64) (int64, map[string]bool, map[string]json.RawMessage, error)
 }
 
-// RuntimeSettings отдаёт настройки из кеша OnlineConf в памяти gateway
 type RuntimeSettings struct {
 	config RuntimeConfig
 }
@@ -27,27 +27,30 @@ func NewRuntimeSettings(config RuntimeConfig) *RuntimeSettings {
 	return &RuntimeSettings{config: config}
 }
 
-func (s *RuntimeSettings) ClientSettings(userID int64) model.ClientSettings {
-	revision, flags, config := s.config.ClientValues(userID)
-	return model.ClientSettings{Revision: revision, Flags: flags, Config: config}
+func (s *RuntimeSettings) ClientSettings(ctx context.Context, userID int64) (model.ClientSettings, error) {
+	revision, flags, config, err := s.config.ClientValues(ctx, userID)
+	if err != nil {
+		return model.ClientSettings{}, err
+	}
+	return model.ClientSettings{Revision: revision, Flags: flags, Config: config}, nil
 }
 
-// MaxPhotos - profile.max_photos, без настройки или вне 1..PhotoOrderMaxLen - model.MaxPhotos
-func (s *RuntimeSettings) MaxPhotos() int64 {
-	v, ok := s.config.Int(maxPhotosKey)
-	if !ok || v < 1 || v > validate.PhotoOrderMaxLen {
-		return model.MaxPhotos
+func (s *RuntimeSettings) PhotoSettings(ctx context.Context) (model.PhotoPolicy, int64, error) {
+	snap, err := s.config.Get(ctx, photoPolicyKey, maxPhotosKey)
+	if err != nil {
+		return model.PhotoPolicy{}, 0, err
 	}
-	return v
-}
 
-// PhotoPolicy - profile.photo_upload_policy; может только ужесточать встроенные ограничения
-func (s *RuntimeSettings) PhotoPolicy() model.PhotoPolicy {
-	var p model.PhotoPolicy
-	if !s.config.JSON(photoPolicyKey, &p) || !validPhotoPolicy(p) {
-		return validate.DefaultPhotoPolicy()
+	limit := snap.IntOr(maxPhotosKey, model.MaxPhotos)
+	if limit < 1 || limit > validate.PhotoOrderMaxLen {
+		limit = model.MaxPhotos
 	}
-	return p
+
+	var policy model.PhotoPolicy
+	if !snap.JSON(photoPolicyKey, &policy) || !validPhotoPolicy(policy) {
+		policy = validate.DefaultPhotoPolicy()
+	}
+	return policy, limit, nil
 }
 
 func validPhotoPolicy(p model.PhotoPolicy) bool {

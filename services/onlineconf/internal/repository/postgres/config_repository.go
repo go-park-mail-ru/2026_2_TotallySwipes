@@ -157,7 +157,11 @@ func snapshotConfigs(ctx context.Context, tx *sql.Tx, snap *model.Snapshot) (map
 		}
 
 		byID[c.ID] = len(snap.Entries)
-		snap.Entries = append(snap.Entries, model.SnapshotEntry{Config: *c})
+		snap.Entries = append(snap.Entries, model.SnapshotEntry{
+			Scope: c.Scope, Name: c.Name, Kind: c.Kind, ValueType: c.ValueType,
+			Value: c.Value, RolloutPercent: c.RolloutPercent, RolloutSalt: c.RolloutSalt,
+			ClientVisible: c.ClientVisible, Version: c.Version,
+		})
 	}
 
 	if err := rows.Err(); err != nil {

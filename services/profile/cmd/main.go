@@ -99,8 +99,7 @@ func run(ctx context.Context, cfg *config.Config, logger *slog.Logger) error {
 	}
 	defer onlineConfConn.Close()
 
-	runtimeConfig := onlineconf.New(onlineconfpb.NewConfigReaderClient(onlineConfConn), onlineconf.Options{Logger: logger})
-	runtimeConfig.Start(ctx)
+	runtimeConfig := onlineconf.New(onlineconfpb.NewConfigReaderClient(onlineConfConn))
 
 	profileRepo := postgres.NewProfileRepository(db)
 	compatibilitySvc := service.NewCompatibilityService()

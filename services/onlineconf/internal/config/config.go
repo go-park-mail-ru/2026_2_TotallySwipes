@@ -11,6 +11,7 @@ import (
 type Config struct {
 	GRPCPort        string
 	DatabaseURL     string
+	RedisAddr       string
 	ConnectTimeout  time.Duration
 	ShutdownTimeout time.Duration
 	LogDir          string
@@ -24,6 +25,7 @@ func Load() (*Config, error) {
 	cfg := &Config{
 		GRPCPort:        r.str("GRPC_PORT", "50051"),
 		DatabaseURL:     r.required("DATABASE_URL"),
+		RedisAddr:       r.str("REDIS_ADDR", "redis:6379"),
 		ConnectTimeout:  r.positiveDuration("CONNECT_TIMEOUT", 5*time.Second),
 		ShutdownTimeout: r.positiveDuration("SHUTDOWN_TIMEOUT", 10*time.Second),
 		LogDir:          r.str("LOG_DIR", "./logs/onlineconf"),

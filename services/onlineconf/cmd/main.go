@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	pb "dating-app/gen/go/onlineconf/v1"
 	"dating-app/internal/grpcserver"
@@ -17,9 +18,11 @@ import (
 	delivery "dating-app/services/onlineconf/internal/delivery/grpc"
 	"dating-app/services/onlineconf/internal/logging"
 	"dating-app/services/onlineconf/internal/repository/postgres"
+	redisrepo "dating-app/services/onlineconf/internal/repository/redis"
 	"dating-app/services/onlineconf/internal/service"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/redis/go-redis/v9"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
@@ -82,7 +85,16 @@ func run(ctx context.Context, cfg *config.Config) error {
 		return fmt.Errorf("connect postgres: %w", err)
 	}
 
-	handler := delivery.NewConfigHandler(service.New(postgres.NewConfigRepository(db)))
+	rdb := redis.NewClient(&redis.Options{
+		Addr: cfg.RedisAddr, DialTimeout: 500 * time.Millisecond,
+		ReadTimeout: 500 * time.Millisecond, WriteTimeout: 500 * time.Millisecond,
+		MaxRetries: -1, ContextTimeoutEnabled: true,
+	})
+	defer rdb.Close()
+
+	repo := postgres.NewConfigRepository(db)
+	snapshots := redisrepo.NewSnapshotRepository(rdb, repo)
+	handler := delivery.NewConfigHandler(service.New(repo, snapshots))
 
 	// ErrorInterceptor не нужен: delivery сам переводит ошибки в статусы домена onlineconf
 	server := grpc.NewServer(grpc.ChainUnaryInterceptor(

@@ -134,8 +134,7 @@ func run(ctx context.Context, cfg *config.Config) error {
 	}
 	defer onlineConfConn.Close()
 
-	runtimeConfig := onlineconf.New(onlineconfpb.NewConfigReaderClient(onlineConfConn), onlineconf.Options{})
-	runtimeConfig.Start(ctx)
+	runtimeConfig := onlineconf.New(onlineconfpb.NewConfigReaderClient(onlineConfConn))
 	runtimeSettings := client.NewRuntimeSettings(runtimeConfig)
 	onlineConfAdapter := client.NewOnlineConfAdapter(onlineconfpb.NewConfigAdminClient(onlineConfConn))
 

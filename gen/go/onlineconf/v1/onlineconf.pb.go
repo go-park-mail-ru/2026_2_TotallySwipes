@@ -58,10 +58,12 @@ func (*Empty) Descriptor() ([]byte, []int) {
 }
 
 type GetSnapshotRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	KnownRevision int64                  `protobuf:"varint,1,opt,name=known_revision,json=knownRevision,proto3" json:"known_revision,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	KnownRevision     int64                  `protobuf:"varint,1,opt,name=known_revision,json=knownRevision,proto3" json:"known_revision,omitempty"`
+	Keys              []string               `protobuf:"bytes,2,rep,name=keys,proto3" json:"keys,omitempty"` // scope.name
+	ClientVisibleOnly bool                   `protobuf:"varint,3,opt,name=client_visible_only,json=clientVisibleOnly,proto3" json:"client_visible_only,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *GetSnapshotRequest) Reset() {
@@ -99,6 +101,20 @@ func (x *GetSnapshotRequest) GetKnownRevision() int64 {
 		return x.KnownRevision
 	}
 	return 0
+}
+
+func (x *GetSnapshotRequest) GetKeys() []string {
+	if x != nil {
+		return x.Keys
+	}
+	return nil
+}
+
+func (x *GetSnapshotRequest) GetClientVisibleOnly() bool {
+	if x != nil {
+		return x.ClientVisibleOnly
+	}
+	return false
 }
 
 type SnapshotEntry struct {
@@ -2074,9 +2090,11 @@ var File_onlineconf_v1_onlineconf_proto protoreflect.FileDescriptor
 const file_onlineconf_v1_onlineconf_proto_rawDesc = "" +
 	"\n" +
 	"\x1eonlineconf/v1/onlineconf.proto\x12\x1btotallyswipes.onlineconf.v1\"\a\n" +
-	"\x05Empty\";\n" +
+	"\x05Empty\"\x7f\n" +
 	"\x12GetSnapshotRequest\x12%\n" +
-	"\x0eknown_revision\x18\x01 \x01(\x03R\rknownRevision\"\xcc\x02\n" +
+	"\x0eknown_revision\x18\x01 \x01(\x03R\rknownRevision\x12\x12\n" +
+	"\x04keys\x18\x02 \x03(\tR\x04keys\x12.\n" +
+	"\x13client_visible_only\x18\x03 \x01(\bR\x11clientVisibleOnly\"\xcc\x02\n" +
 	"\rSnapshotEntry\x12\x14\n" +
 	"\x05scope\x18\x01 \x01(\tR\x05scope\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +

@@ -3,6 +3,7 @@ package grpc
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"strings"
 
 	pb "dating-app/gen/go/onlineconf/v1"
@@ -12,7 +13,7 @@ import (
 )
 
 type ConfigService interface {
-	Snapshot(ctx context.Context, known int64) (*model.Snapshot, int64, error)
+	Snapshot(ctx context.Context, keys []string, clientVisibleOnly bool) (*model.Snapshot, error)
 	Me(ctx context.Context, actor int64) (bool, model.UserRef, error)
 	ListConfigs(ctx context.Context, actor int64, filter model.ListFilter) ([]model.Config, error)
 	GetConfig(ctx context.Context, actor, id int64) (*model.Config, []model.Override, error)
@@ -57,14 +58,24 @@ func (h *ConfigHandler) GetSnapshot(ctx context.Context, request *pb.GetSnapshot
 		return nil, missingRequest()
 	}
 
-	snap, rev, err := h.configs.Snapshot(ctx, request.GetKnownRevision())
-
-	if err != nil {
-		return nil, toStatus(ctx, err)
+	keys := request.GetKeys()
+	visible := request.GetClientVisibleOnly()
+	if len(keys) > 100 || (len(keys) > 0 && visible) {
+		return nil, status.Error(codes.InvalidArgument, "invalid snapshot filter")
 	}
 
-	if snap == nil {
-		return &pb.GetSnapshotResponse{NotModified: true, Revision: rev}, nil
+	snap, err := h.configs.Snapshot(ctx, keys, visible)
+
+	if err != nil {
+		if ctx.Err() != nil {
+			return nil, status.FromContextError(ctx.Err()).Err()
+		}
+		slog.ErrorContext(ctx, "load onlineconf snapshot", "error", err)
+		return nil, status.Error(codes.Unavailable, "settings unavailable")
+	}
+
+	if snap.Revision == request.GetKnownRevision() {
+		return &pb.GetSnapshotResponse{NotModified: true, Revision: snap.Revision}, nil
 	}
 
 	out := &pb.GetSnapshotResponse{Revision: snap.Revision, Entries: make([]*pb.SnapshotEntry, 0, len(snap.Entries))}
