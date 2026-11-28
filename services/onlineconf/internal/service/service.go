@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -24,7 +23,6 @@ type Repository interface {
 	RemoveAdmin(ctx context.Context, actor, userID int64) error
 
 	Revision(ctx context.Context) (int64, error)
-	Snapshot(ctx context.Context) (*model.Snapshot, error)
 
 	ListConfigs(ctx context.Context, f model.ListFilter) ([]model.Config, error)
 	GetConfig(ctx context.Context, id int64) (*model.Config, error)
@@ -39,54 +37,24 @@ type Repository interface {
 	GetHistory(ctx context.Context, id int64) (*model.HistoryEntry, error)
 }
 
+type SnapshotReader interface {
+	Get(ctx context.Context, keys []string, clientVisibleOnly bool) (*model.Snapshot, error)
+}
+
 type Service struct {
-	repo Repository
-	now  func() time.Time
-
-	mu       sync.Mutex
-	snapshot *model.Snapshot // последний собранный снимок
+	repo      Repository
+	snapshots SnapshotReader
+	now       func() time.Time
 }
 
-func New(repo Repository) *Service {
+func New(repo Repository, snapshots SnapshotReader) *Service {
 
-	return &Service{repo: repo, now: func() time.Time { return time.Now().UTC() }}
+	return &Service{repo: repo, snapshots: snapshots, now: func() time.Time { return time.Now().UTC() }}
 }
 
-// Snapshot возвращает nil, если known совпадает с текущей revision, иначе весь снимок
-func (s *Service) Snapshot(ctx context.Context, known int64) (*model.Snapshot, int64, error) {
+func (s *Service) Snapshot(ctx context.Context, keys []string, clientVisibleOnly bool) (*model.Snapshot, error) {
 
-	rev, err := s.repo.Revision(ctx)
-
-	if err != nil {
-		return nil, 0, fmt.Errorf("read revision: %w", err)
-	}
-
-	if known == rev {
-		return nil, rev, nil
-	}
-
-	s.mu.Lock()
-	cached := s.snapshot
-	s.mu.Unlock()
-
-	if cached != nil && cached.Revision == rev {
-		return cached, rev, nil
-	}
-
-	snap, err := s.repo.Snapshot(ctx)
-
-	if err != nil {
-		return nil, 0, fmt.Errorf("load snapshot: %w", err)
-	}
-
-	s.mu.Lock()
-
-	if s.snapshot == nil || snap.Revision >= s.snapshot.Revision {
-		s.snapshot = snap
-	}
-
-	s.mu.Unlock()
-	return snap, snap.Revision, nil
+	return s.snapshots.Get(ctx, keys, clientVisibleOnly)
 }
 
 func (s *Service) requireAdmin(ctx context.Context, actor int64) error {

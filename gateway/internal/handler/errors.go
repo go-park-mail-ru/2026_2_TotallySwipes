@@ -4,6 +4,7 @@ import (
 	"context"
 	"dating-app/gateway/internal/model"
 	"dating-app/gateway/internal/validate"
+	"dating-app/pkg/onlineconf"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -63,6 +64,10 @@ var domainErrors = []struct {
 
 // writeServiceError отвечает по domainErrors, остальные ошибки логирует и отдаёт 500
 func writeServiceError(ctx context.Context, w http.ResponseWriter, op string, err error) {
+	if onlineconf.IsUnavailable(err) {
+		writeOnlineConfError(ctx, w, op, err)
+		return
+	}
 	if api, ok := matchingAPIError(err); ok {
 		writeError(ctx, w, api.status, api.code, api.message, api.fields)
 		return

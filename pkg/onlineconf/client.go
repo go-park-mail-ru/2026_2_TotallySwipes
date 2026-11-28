@@ -3,161 +3,114 @@ package onlineconf
 import (
 	"context"
 	"encoding/json"
-	"log/slog"
 	"math"
-	"sync/atomic"
 	"time"
 
 	onlineconfpb "dating-app/gen/go/onlineconf/v1"
 
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
-// MaxSnapshotSize - лимит ответа GetSnapshot для клиента: дефолтных 4 МБ gRPC хватает
-// примерно на 400 тысяч исключений, при 10 000 на флаг это всего 40 флагов
-const MaxSnapshotSize = 32 << 20
+const (
+	MaxSnapshotSize = 32 << 20
+	readTimeout     = 3 * time.Second
+)
 
 type Reader interface {
 	GetSnapshot(ctx context.Context, in *onlineconfpb.GetSnapshotRequest, opts ...grpc.CallOption) (*onlineconfpb.GetSnapshotResponse, error)
 }
 
-type Options struct {
-	Interval      time.Duration // по умолчанию 15 с
-	RetryInterval time.Duration // пока нет первого снимка, по умолчанию 2 с
-	Timeout       time.Duration // по умолчанию 5 с
-	Logger        *slog.Logger
-}
-
-// Client держит снимок настроек в памяти и периодически его обновляет
 type Client struct {
-	reader      Reader
-	opts        Options
-	snap        atomic.Pointer[Snapshot]
-	lastSuccess atomic.Int64 // unix nano
+	reader Reader
 }
 
-// New создаёт клиента; до первого успешного опроса ключей нет
-func New(reader Reader, opts Options) *Client {
-	if opts.Interval <= 0 {
-		opts.Interval = 15 * time.Second
-	}
-	if opts.RetryInterval <= 0 {
-		opts.RetryInterval = 2 * time.Second
-	}
-	opts.RetryInterval = min(opts.RetryInterval, opts.Interval)
-	if opts.Timeout <= 0 {
-		opts.Timeout = 5 * time.Second
-	}
-	if opts.Logger == nil {
-		opts.Logger = slog.Default()
-	}
-	return &Client{reader: reader, opts: opts}
+func New(reader Reader) *Client {
+	return &Client{reader: reader}
 }
 
-// Start делает первый опрос и обновляет снимок в фоне до отмены ctx.
-// Пока снимка нет (onlineconf ещё стартует), опрашивает чаще
-func (c *Client) Start(ctx context.Context) {
-	c.Refresh(ctx)
-	go func() {
-		timer := time.NewTimer(c.nextPoll())
-		defer timer.Stop()
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-timer.C:
-				c.Refresh(ctx)
-				timer.Reset(c.nextPoll())
-			}
-		}
-	}()
+func (c *Client) Get(ctx context.Context, keys ...string) (*Snapshot, error) {
+	return c.read(ctx, &onlineconfpb.GetSnapshotRequest{Keys: keys})
 }
 
-func (c *Client) nextPoll() time.Duration {
-	if c.snap.Load() == nil {
-		return c.opts.RetryInterval
+func (c *Client) ClientValues(ctx context.Context, userID int64) (int64, map[string]bool, map[string]json.RawMessage, error) {
+	snap, err := c.read(ctx, &onlineconfpb.GetSnapshotRequest{ClientVisibleOnly: true})
+	if err != nil {
+		return 0, nil, nil, err
 	}
-	return c.opts.Interval
+	flags, config := snap.clientValues(userID)
+	return snap.Revision, flags, config, nil
 }
 
-// Refresh запрашивает снимок; при ошибке остаётся последний успешный
-func (c *Client) Refresh(ctx context.Context) {
-	var known int64
-	if s := c.snap.Load(); s != nil {
-		known = s.Revision
-	}
-
-	reqCtx, cancel := context.WithTimeout(ctx, c.opts.Timeout)
+func (c *Client) read(ctx context.Context, request *onlineconfpb.GetSnapshotRequest) (*Snapshot, error) {
+	reqCtx, cancel := context.WithTimeout(ctx, readTimeout)
 	defer cancel()
 
-	resp, err := c.reader.GetSnapshot(reqCtx, &onlineconfpb.GetSnapshotRequest{KnownRevision: known})
+	resp, err := c.reader.GetSnapshot(reqCtx, request)
 	if err != nil {
-		if ctx.Err() == nil {
-			c.opts.Logger.Warn("onlineconf: refresh failed, keeping last snapshot", "error", err, "revision", known, "last_success", c.LastSuccess())
+		if ctx.Err() != nil {
+			return nil, status.FromContextError(ctx.Err()).Err()
 		}
-		return
+		return nil, unavailable("settings unavailable")
 	}
-	if resp.GetNotModified() {
-		c.lastSuccess.Store(time.Now().UnixNano())
-		return
-	}
-
 	snap, err := SnapshotFromProto(resp)
 	if err != nil {
-		c.opts.Logger.Error("onlineconf: invalid snapshot rejected", "error", err, "revision", resp.GetRevision())
-		return
+		return nil, unavailable("invalid settings")
 	}
-	c.snap.Store(snap)
-	c.lastSuccess.Store(time.Now().UnixNano())
-	c.opts.Logger.Info("onlineconf: snapshot updated", "revision", snap.Revision, "entries", len(snap.Entries))
+	return snap, nil
 }
 
-// SetSnapshot подменяет снимок, для тестов
-func (c *Client) SetSnapshot(s *Snapshot) { c.snap.Store(s) }
+const unavailableReason = "ONLINECONF_UNAVAILABLE"
 
-// Revision - revision текущего снимка, 0 если снимка нет
-func (c *Client) Revision() int64 {
-	if s := c.snap.Load(); s != nil {
-		return s.Revision
+func unavailable(message string) error {
+	st := status.New(codes.Unavailable, message)
+	withDetails, err := st.WithDetails(&errdetails.ErrorInfo{Domain: "onlineconf", Reason: unavailableReason})
+	if err != nil {
+		return st.Err()
 	}
-	return 0
+	return withDetails.Err()
 }
 
-func (c *Client) LastSuccess() time.Time {
-	if n := c.lastSuccess.Load(); n > 0 {
-		return time.Unix(0, n)
+// IsUnavailable отличает сбой OnlineConf от сбоя сервиса, который вызвал OnlineConf.
+func IsUnavailable(err error) bool {
+	st := status.Convert(err)
+	if st.Code() != codes.Unavailable {
+		return false
 	}
-	return time.Time{}
+	for _, d := range st.Details() {
+		if info, ok := d.(*errdetails.ErrorInfo); ok && info.GetDomain() == "onlineconf" && info.GetReason() == unavailableReason {
+			return true
+		}
+	}
+	return false
 }
 
-func (c *Client) entry(key string) (*Entry, bool) {
-	s := c.snap.Load()
-	if s == nil {
-		return nil, false
-	}
+func (s *Snapshot) entry(key string) (*Entry, bool) {
 	e, ok := s.Entries[key]
 	return e, ok
 }
 
 // Flag вычисляет флаг для пользователя; ok = false, если ключа нет
-func (c *Client) Flag(key string, userID int64) (enabled bool, ok bool) {
-	e, found := c.entry(key)
+func (s *Snapshot) Flag(key string, userID int64) (enabled bool, ok bool) {
+	e, found := s.entry(key)
 	if !found || e.Kind != "flag" {
 		return false, false
 	}
 	return Evaluate(e.Flag, userID).Enabled, true
 }
 
-func (c *Client) FlagOr(key string, userID int64, def bool) bool {
-	if v, ok := c.Flag(key, userID); ok {
+func (s *Snapshot) FlagOr(key string, userID int64, def bool) bool {
+	if v, ok := s.Flag(key, userID); ok {
 		return v
 	}
 	return def
 }
 
 // Int возвращает целое значение; ok = false, если ключа нет (0 - обычное значение)
-func (c *Client) Int(key string) (int64, bool) {
-	e, found := c.entry(key)
+func (s *Snapshot) Int(key string) (int64, bool) {
+	e, found := s.entry(key)
 	if !found || e.Kind != "config" || e.ValueType != "number" {
 		return 0, false
 	}
@@ -168,42 +121,37 @@ func (c *Client) Int(key string) (int64, bool) {
 	return int64(f), true
 }
 
-func (c *Client) IntOr(key string, def int64) int64 {
-	if v, ok := c.Int(key); ok {
+func (s *Snapshot) IntOr(key string, def int64) int64 {
+	if v, ok := s.Int(key); ok {
 		return v
 	}
 	return def
 }
 
-func (c *Client) String(key string) (string, bool) {
-	e, found := c.entry(key)
+func (s *Snapshot) String(key string) (string, bool) {
+	e, found := s.entry(key)
 	if !found || e.Kind != "config" || e.ValueType != "string" {
 		return "", false
 	}
-	var s string
-	if err := json.Unmarshal(e.Value, &s); err != nil {
+	var value string
+	if err := json.Unmarshal(e.Value, &value); err != nil {
 		return "", false
 	}
-	return s, true
+	return value, true
 }
 
 // JSON раскладывает значение в dst; false, если ключа нет
-func (c *Client) JSON(key string, dst any) bool {
-	e, found := c.entry(key)
+func (s *Snapshot) JSON(key string, dst any) bool {
+	e, found := s.entry(key)
 	if !found || e.Kind != "config" {
 		return false
 	}
 	return json.Unmarshal(e.Value, dst) == nil
 }
 
-// ClientValues - client_visible настройки, флаги вычислены для userID
-func (c *Client) ClientValues(userID int64) (revision int64, flags map[string]bool, config map[string]json.RawMessage) {
-	flags = map[string]bool{}
-	config = map[string]json.RawMessage{}
-	s := c.snap.Load()
-	if s == nil {
-		return 0, flags, config
-	}
+func (s *Snapshot) clientValues(userID int64) (map[string]bool, map[string]json.RawMessage) {
+	flags := map[string]bool{}
+	config := map[string]json.RawMessage{}
 	for key, e := range s.Entries {
 		if !e.ClientVisible {
 			continue
@@ -214,5 +162,5 @@ func (c *Client) ClientValues(userID int64) (revision int64, flags map[string]bo
 			config[key] = e.Value
 		}
 	}
-	return s.Revision, flags, config
+	return flags, config
 }

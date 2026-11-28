@@ -157,6 +157,8 @@ services:
         aliases: ["onlineconf-${DEPLOYMENT_ID:-local}"]
       data:
     depends_on:
+      redis:
+        condition: service_started
       postgres:
         condition: service_healthy
 

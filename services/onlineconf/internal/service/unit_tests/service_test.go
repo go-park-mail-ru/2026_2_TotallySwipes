@@ -79,7 +79,7 @@ var ctx = context.Background()
 
 func TestNonAdminIsRejectedEverywhere(t *testing.T) {
 	repo := newRepo()
-	svc := service.New(repo)
+	svc := service.New(repo, nil)
 	const stranger = 77
 
 	checks := map[string]error{}
@@ -108,7 +108,7 @@ func TestNonAdminIsRejectedEverywhere(t *testing.T) {
 }
 
 func TestUpdateValidation(t *testing.T) {
-	svc := service.New(newRepo())
+	svc := service.New(newRepo(), nil)
 	cases := []struct {
 		name, value string
 		id          int64
@@ -138,7 +138,7 @@ func TestUpdateValidation(t *testing.T) {
 }
 
 func TestFlagRules(t *testing.T) {
-	svc := service.New(newRepo())
+	svc := service.New(newRepo(), nil)
 	_, err := svc.UpdateConfig(ctx, 5, 12, model.ConfigUpdate{Value: json.RawMessage("true"), RolloutPercent: ptr(101), ExpectedVersion: 3})
 	var verr *model.ValidationError
 	if !errors.As(err, &verr) || verr.Field != "rollout_percent" {
@@ -155,7 +155,7 @@ func TestFlagRules(t *testing.T) {
 
 func TestEvaluateUsesSharedEvaluator(t *testing.T) {
 	repo := newRepo()
-	svc := service.New(repo)
+	svc := service.New(repo, nil)
 
 	cases := map[int64]string{311: "rollout", 412: "outside_rollout", 104: "included", 230: "excluded"}
 	for user, reason := range cases {
@@ -186,7 +186,7 @@ func TestRevertIsANewChange(t *testing.T) {
 		Before: json.RawMessage(`{"value":4}`), After: json.RawMessage(`{"value":6}`)}
 	repo.history[901] = &model.HistoryEntry{ID: 901, ConfigID: ptr(int64(13)), Action: "update",
 		Before: json.RawMessage(`{"value":40}`), After: json.RawMessage(`{"value":6}`)}
-	svc := service.New(repo)
+	svc := service.New(repo, nil)
 
 	if _, err := svc.RevertHistory(ctx, 5, 900, 1); err != nil {
 		t.Fatal(err)
@@ -203,7 +203,7 @@ func TestRevertIsANewChange(t *testing.T) {
 }
 
 func TestProductKeysCheckedWithoutConstraints(t *testing.T) {
-	svc := service.New(newRepo())
+	svc := service.New(newRepo(), nil)
 	var verr *model.ValidationError
 
 	// constraints сняты, но profile.max_photos всё равно 1..20
@@ -228,7 +228,7 @@ func TestRevertRequiresVersion(t *testing.T) {
 	repo := newRepo()
 	repo.history[900] = &model.HistoryEntry{ID: 900, ConfigID: ptr(int64(13)), Action: "update",
 		Before: json.RawMessage(`{"value":4}`), After: json.RawMessage(`{"value":6}`)}
-	svc := service.New(repo)
+	svc := service.New(repo, nil)
 
 	var verr *model.ValidationError
 	if _, err := svc.RevertHistory(ctx, 5, 900, 0); !errors.As(err, &verr) || verr.Field != "version" {
@@ -240,7 +240,7 @@ func TestRevertRequiresVersion(t *testing.T) {
 }
 
 func TestListFilterValidation(t *testing.T) {
-	svc := service.New(newRepo())
+	svc := service.New(newRepo(), nil)
 	var verr *model.ValidationError
 
 	if _, err := svc.ListConfigs(ctx, 5, model.ListFilter{Scope: "billing"}); !errors.As(err, &verr) || verr.Field != "scope" {

@@ -1,5 +1,11 @@
 package client
 
+import (
+	"context"
+
+	"dating-app/pkg/onlineconf"
+)
+
 const (
 	timepadEnabledKey     = "matching.timepad_enabled"
 	timepadEventsLimitKey = "matching.timepad_events_limit"
@@ -9,8 +15,7 @@ const (
 )
 
 type RuntimeConfig interface {
-	FlagOr(key string, userID int64, def bool) bool
-	IntOr(key string, def int64) int64
+	Get(ctx context.Context, keys ...string) (*onlineconf.Snapshot, error)
 }
 
 // OnlineConfAdapter отдаёт настройки подбора мест из кеша OnlineConf
@@ -23,19 +28,19 @@ func NewOnlineConfAdapter(config RuntimeConfig) *OnlineConfAdapter {
 	return &OnlineConfAdapter{config: config}
 }
 
-// TimepadEnabled - без снимка OnlineConf необязательная интеграция выключена
-func (a *OnlineConfAdapter) TimepadEnabled(userID int64) bool {
+func (a *OnlineConfAdapter) Timepad(ctx context.Context, userID int64) (bool, int, error) {
 
-	return a.config.FlagOr(timepadEnabledKey, userID, false)
-}
+	snap, err := a.config.Get(ctx, timepadEnabledKey, timepadEventsLimitKey)
 
-func (a *OnlineConfAdapter) EventsLimit() int {
-
-	limit := a.config.IntOr(timepadEventsLimitKey, defaultEventsLimit)
-
-	if limit < 1 || limit > maxEventsLimit {
-		return defaultEventsLimit
+	if err != nil {
+		return false, 0, err
 	}
 
-	return int(limit)
+	limit := snap.IntOr(timepadEventsLimitKey, defaultEventsLimit)
+
+	if limit < 1 || limit > maxEventsLimit {
+		limit = defaultEventsLimit
+	}
+
+	return snap.FlagOr(timepadEnabledKey, userID, false), int(limit), nil
 }

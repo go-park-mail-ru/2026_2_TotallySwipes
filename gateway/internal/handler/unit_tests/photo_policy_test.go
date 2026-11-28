@@ -2,6 +2,7 @@ package handler
 
 import (
 	"bytes"
+	"context"
 	"image"
 	"image/color"
 	"image/png"
@@ -21,8 +22,9 @@ type fakePhotoSettings struct {
 	policy    model.PhotoPolicy
 }
 
-func (f fakePhotoSettings) MaxPhotos() int64               { return f.maxPhotos }
-func (f fakePhotoSettings) PhotoPolicy() model.PhotoPolicy { return f.policy }
+func (f fakePhotoSettings) PhotoSettings(context.Context) (model.PhotoPolicy, int64, error) {
+	return f.policy, f.maxPhotos, nil
+}
 
 func pngBytes(t *testing.T) []byte {
 	t.Helper()

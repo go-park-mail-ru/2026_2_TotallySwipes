@@ -16,16 +16,11 @@ type stubTimepadSettings struct {
 	asked   int
 }
 
-func (s *stubTimepadSettings) TimepadEnabled(userID int64) bool {
+func (s *stubTimepadSettings) Timepad(_ context.Context, userID int64) (bool, int, error) {
 
 	s.asked++
 
-	return s.enabled[userID]
-}
-
-func (s *stubTimepadSettings) EventsLimit() int {
-
-	return s.limit
+	return s.enabled[userID], s.limit, nil
 }
 
 func TestEventServiceTimepadDisabledForInitiator(t *testing.T) {

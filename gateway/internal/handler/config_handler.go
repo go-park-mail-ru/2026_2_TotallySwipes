@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"dating-app/gateway/internal/handler/dto"
 	"dating-app/gateway/internal/middleware"
 	"dating-app/gateway/internal/model"
@@ -8,7 +9,7 @@ import (
 )
 
 type ClientSettingsSource interface {
-	ClientSettings(userID int64) model.ClientSettings
+	ClientSettings(ctx context.Context, userID int64) (model.ClientSettings, error)
 }
 
 type ClientConfigHandler struct {
@@ -23,5 +24,10 @@ func NewClientConfigHandler(settings ClientSettingsSource) *ClientConfigHandler 
 func (h *ClientConfigHandler) Get(w http.ResponseWriter, r *http.Request) {
 	userID, _ := middleware.UserIDFromContext(r.Context())
 	w.Header().Set("Cache-Control", "no-store")
-	writeJSON(r.Context(), w, http.StatusOK, dto.NewOCClientConfig(h.settings.ClientSettings(userID)))
+	settings, err := h.settings.ClientSettings(r.Context(), userID)
+	if err != nil {
+		writeOnlineConfError(r.Context(), w, "get client settings", err)
+		return
+	}
+	writeJSON(r.Context(), w, http.StatusOK, dto.NewOCClientConfig(settings))
 }

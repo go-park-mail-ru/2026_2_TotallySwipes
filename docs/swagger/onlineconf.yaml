@@ -8,7 +8,8 @@ info:
 
     Две части API:
     - **Продуктовая** — `GET /api/v1/config`: значения для текущего пользователя.
-      Gateway отвечает из кеша в памяти (обновляется раз в 15 с), в onlineconf и БД не ходит.
+      Gateway запрашивает настройки в OnlineConf, который читает их из Redis.
+      Если снимок истёк или отсутствует, OnlineConf загружает его из Postgres.
     - **Админская** — `/api/v1/admin/*`: доступна только администраторам, права проверяет backend
       (gateway `RequireAdmin` + повторная проверка в сервисе onlineconf).
 
@@ -20,8 +21,8 @@ info:
     - ошибка — `{"error": {"code": "...", "message": "...", "fields": {...}}}`;
     - админские ответы отдаются с `Cache-Control: no-store`.
 
-    Изменения применяются: бэкенд ≤ 15 с (опрос снимка), фронт ≤ 35 с (кеш gateway + опрос `/config`
-    раз в 20 с и сразу при возврате во вкладку).
+    OnlineConf хранит снимок в Redis 10 с. Бэкенд получает свежие настройки после истечения TTL
+    при следующем запросе. Продуктовый фронт опрашивает `/config` раз в 20 с.
 
     Вычисление флага для пользователя — один общий вычислитель (`pkg/onlineconf`) для продукта
     и для «Проверить» в админке:
@@ -127,6 +128,8 @@ paths:
                   profile.photo_upload_policy:
                     max_file_size_mb: 5
                     allowed_mime_types: [image/jpeg, image/png, image/webp]
+        '503':
+          $ref: '#/components/responses/OnlineConfUnavailable'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -136,7 +139,7 @@ paths:
       summary: Создать подбор мест через Timepad (изменение — флаг matching.timepad_enabled)
       description: |-
         Существующая ручка. Новое поведение: флаг `matching.timepad_enabled` проверяется
-        у инициатора нового подбора по кешу сервиса matching. Выключен — 403 `FEATURE_DISABLED`,
+        у инициатора нового подбора через OnlineConf. Выключен — 403 `FEATURE_DISABLED`,
         в Timepad запрос не уходит.
 
         Уже созданный подбор не затрагивается: `GET .../place-searches/{search_id}` и
@@ -173,6 +176,8 @@ paths:
                 error:
                   code: FEATURE_DISABLED
                   message: Подбор мест временно недоступен
+        '503':
+          $ref: '#/components/responses/OnlineConfUnavailable'
 
   /api/v1/profile/me/photos:
     post:
@@ -218,6 +223,8 @@ paths:
                 error:
                   code: PHOTO_LIMIT
                   message: Можно загрузить не больше 3 фотографий
+        '503':
+          $ref: '#/components/responses/OnlineConfUnavailable'
 
   # ───────────────────────────── Админка: общее ─────────────────────────────
 
@@ -1650,7 +1657,7 @@ components:
             code:
               type: string
               description: |-
-                Коды OnlineConf: UNAUTHORIZED, FORBIDDEN, CSRF_INVALID, NOT_FOUND, USER_NOT_FOUND,
+                Коды OnlineConf: UNAUTHORIZED, FORBIDDEN, CSRF_INVALID, NOT_FOUND, USER_NOT_FOUND, ONLINECONF_UNAVAILABLE,
                 ALREADY_EXISTS, VERSION_CONFLICT, VALIDATION_ERROR, NOT_A_FLAG, TOO_MANY_OVERRIDES,
                 LAST_ADMIN, ROLLOUT_POLICY_VIOLATION, STAGE_TOO_EARLY, NO_ROLLOUT_POLICY,
                 ROLLOUT_FINISHED, POLICY_IN_USE, INTERNAL_SERVER_ERROR.
@@ -1770,6 +1777,17 @@ components:
                 error:
                   code: ROLLOUT_POLICY_VIOLATION
                   message: 'Процент повышается только по ступеням регламента: следующая — 25%'
+    OnlineConfUnavailable:
+      description: Настройки временно недоступны
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: ONLINECONF_UNAVAILABLE
+              message: Сервис настроек временно недоступен
+
     InternalServerError:
       description: Внутренняя ошибка сервера
       content:

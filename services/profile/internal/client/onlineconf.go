@@ -1,7 +1,12 @@
 // Package client - обращения сервиса анкет к другим сервисам.
 package client
 
-import "dating-app/internal/model"
+import (
+	"context"
+
+	"dating-app/internal/model"
+	"dating-app/pkg/onlineconf"
+)
 
 const (
 	maxPhotosKey   = "profile.max_photos"
@@ -9,7 +14,7 @@ const (
 )
 
 type RuntimeConfig interface {
-	Int(key string) (int64, bool)
+	Get(ctx context.Context, keys ...string) (*onlineconf.Snapshot, error)
 }
 
 // OnlineConf отдаёт настройки анкеты из кеша OnlineConf; реализует service.PhotoLimits.
@@ -22,10 +27,14 @@ func NewOnlineConf(config RuntimeConfig) *OnlineConf {
 }
 
 // MaxPhotos - profile.max_photos, без настройки или вне 1..20 - model.MaxPhotos
-func (o *OnlineConf) MaxPhotos() int {
-	v, ok := o.config.Int(maxPhotosKey)
-	if !ok || v < 1 || v > maxPhotosLimit {
-		return model.MaxPhotos
+func (o *OnlineConf) MaxPhotos(ctx context.Context) (int, error) {
+	snap, err := o.config.Get(ctx, maxPhotosKey)
+	if err != nil {
+		return 0, err
 	}
-	return int(v)
+	v, ok := snap.Int(maxPhotosKey)
+	if !ok || v < 1 || v > maxPhotosLimit {
+		return model.MaxPhotos, nil
+	}
+	return int(v), nil
 }

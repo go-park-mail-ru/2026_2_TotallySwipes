@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 
+	"dating-app/pkg/onlineconf"
 	"dating-app/services/matching/internal/model"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
@@ -53,6 +54,10 @@ func matchError(ctx context.Context, err error) error {
 				return result.Err()
 			}
 		}
+	}
+
+	if onlineconf.IsUnavailable(err) {
+		return status.Convert(err).Err()
 	}
 
 	// Ошибки недоступного Profile сохраняют транспортный код без внутренних подробностей.

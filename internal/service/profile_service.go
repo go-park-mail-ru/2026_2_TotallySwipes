@@ -45,7 +45,7 @@ type ProfileRepository interface {
 
 // PhotoLimits отдаёт лимит фото в анкете (profile.max_photos из OnlineConf).
 type PhotoLimits interface {
-	MaxPhotos() int
+	MaxPhotos(ctx context.Context) (int, error)
 }
 
 type ProfileService struct {
@@ -61,11 +61,11 @@ func NewProfileService(repo ProfileRepository, svc CompatibilityService, photoUR
 	return &ProfileService{profileRepo: repo, compatibilitySvc: svc, photoURLs: photoURLs, photos: photos, photoLimits: photoLimits}
 }
 
-func (s *ProfileService) maxPhotos() int {
+func (s *ProfileService) maxPhotos(ctx context.Context) (int, error) {
 	if s.photoLimits == nil {
-		return model.MaxPhotos
+		return model.MaxPhotos, nil
 	}
-	return s.photoLimits.MaxPhotos()
+	return s.photoLimits.MaxPhotos(ctx)
 }
 
 // GetMyProfile получает анкету пользователя целиком, с URL фотографий.
@@ -90,12 +90,17 @@ func (s *ProfileService) UpdateProfile(ctx context.Context, userID int64, patch 
 
 // AddPhoto сохраняет файл и добавляет фото в конец списка анкеты.
 func (s *ProfileService) AddPhoto(ctx context.Context, userID int64, upload model.PhotoUpload) ([]model.Photo, error) {
+	limit, err := s.maxPhotos(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	key, err := s.photos.Save(ctx, upload.Data, upload.Ext)
 	if err != nil {
 		return nil, fmt.Errorf("add photo user id=%d: save file: %w", userID, err)
 	}
 
-	if err := s.profileRepo.AddPhoto(ctx, userID, key, s.maxPhotos()); err != nil {
+	if err := s.profileRepo.AddPhoto(ctx, userID, key, limit); err != nil {
 		s.deleteFile(ctx, key)
 		return nil, fmt.Errorf("add photo user id=%d: %w", userID, profileRequired(err))
 	}
