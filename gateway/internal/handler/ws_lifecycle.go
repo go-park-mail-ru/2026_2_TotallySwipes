@@ -43,7 +43,6 @@ func (h *WSHandler) unregisterConnection(conn *websocket.Conn) {
 	delete(h.connections, conn)
 }
 
-// Shutdown закрывает сокеты, отменяет подписки и ожидает завершения всех циклов.
 func (h *WSHandler) Shutdown(ctx context.Context) error {
 
 	h.shutdownOnce.Do(func() {

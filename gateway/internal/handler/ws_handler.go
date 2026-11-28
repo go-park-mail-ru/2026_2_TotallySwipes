@@ -73,7 +73,6 @@ func (h *WSHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Server is shutting down", http.StatusServiceUnavailable)
 		return
 	}
-
 	defer h.wg.Done()
 
 	conn, err := h.upgrader.Upgrade(w, r, nil)
