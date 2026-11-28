@@ -26,7 +26,7 @@ func TestProfileServiceSearchCandidates(t *testing.T) {
 		repo.EXPECT().GetCandidatesByCursorAndLimit(ctx, int64(7), 5, (*int64)(nil)).Return(candidates, &next, nil)
 		urls.EXPECT().GetPhotoURL(ctx, "main.jpg").Return("https://x/media/main.jpg", nil)
 
-		got, gotNext, err := NewProfileService(repo, nil, urls, nil).SearchCandidates(ctx, 7, 5, nil)
+		got, gotNext, err := NewProfileService(repo, nil, urls, nil, nil).SearchCandidates(ctx, 7, 5, nil)
 		if err != nil {
 			t.Fatalf("SearchCandidates: %v", err)
 		}
@@ -59,7 +59,7 @@ func TestProfileServiceSearchCandidates(t *testing.T) {
 				}
 			}
 
-			_, _, err := NewProfileService(repo, nil, nil, nil).SearchCandidates(ctx, 7, tc.limit, nil)
+			_, _, err := NewProfileService(repo, nil, nil, nil, nil).SearchCandidates(ctx, 7, tc.limit, nil)
 			if !errors.Is(err, tc.wantErr) {
 				t.Fatalf("err = %v, want %v", err, tc.wantErr)
 			}
@@ -80,7 +80,7 @@ func TestProfileServiceGetProfilesBatch(t *testing.T) {
 		repo.EXPECT().GetByUserIDs(ctx, []int64{11, 12}, filter).Return(profiles, nil)
 		urls.EXPECT().GetPhotoURL(ctx, "main.jpg").Return("https://x/media/main.jpg", nil)
 
-		got, err := NewProfileService(repo, nil, urls, nil).GetProfilesBatch(ctx, []int64{11, 12}, filter)
+		got, err := NewProfileService(repo, nil, urls, nil, nil).GetProfilesBatch(ctx, []int64{11, 12}, filter)
 		if err != nil || len(got) != 1 || got[0].Photos[0].URL != "https://x/media/main.jpg" {
 			t.Fatalf("got=%+v err=%v", got, err)
 		}
@@ -101,7 +101,7 @@ func TestProfileServiceGetProfilesBatch(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			repo := NewMockProfileRepository(gomock.NewController(t))
-			_, err := NewProfileService(repo, nil, nil, nil).GetProfilesBatch(ctx, tc.ids, tc.filter)
+			_, err := NewProfileService(repo, nil, nil, nil, nil).GetProfilesBatch(ctx, tc.ids, tc.filter)
 			if !errors.Is(err, model.ErrInvalidMatchesRequest) {
 				t.Fatalf("err = %v, want ErrInvalidMatchesRequest", err)
 			}

@@ -71,7 +71,7 @@ allowed matching_app 'SELECT id FROM public."match" LIMIT 1;'
 
 allowed onlineconf_app 'SELECT id, email FROM public."user" LIMIT 1;'
 allowed onlineconf_app "BEGIN;
-    INSERT INTO onlineconf.configs (scope, name, kind, value_type, value)
+    INSERT INTO onlineconf.config (scope, name, kind, value_type, value)
     VALUES ('profile', 'access_check', 'config', 'number', '6');
     UPDATE onlineconf.state SET revision = revision + 1 WHERE id = 1;
     ROLLBACK;"

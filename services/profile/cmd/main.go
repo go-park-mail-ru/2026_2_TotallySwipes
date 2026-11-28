@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	onlineconfpb "dating-app/gen/go/onlineconf/v1"
 	profilepb "dating-app/gen/go/profile/v1"
 	"dating-app/internal/geocoder"
 	"dating-app/internal/grpcserver"
@@ -21,8 +22,13 @@ import (
 	pgstorage "dating-app/internal/storage/postgres"
 	redisstorage "dating-app/internal/storage/redis"
 	"dating-app/internal/storage/s3"
+	"dating-app/pkg/onlineconf"
+	"dating-app/services/profile/internal/client"
 	"dating-app/services/profile/internal/config"
 	"dating-app/services/profile/internal/grpchandler"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 const connectTimeout = 5 * time.Second
@@ -84,6 +90,18 @@ func run(ctx context.Context, cfg *config.Config, logger *slog.Logger) error {
 		return err
 	}
 
+	onlineConfConn, err := grpc.NewClient(cfg.OnlineConfAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(onlineconf.MaxSnapshotSize)),
+	)
+	if err != nil {
+		return err
+	}
+	defer onlineConfConn.Close()
+
+	runtimeConfig := onlineconf.New(onlineconfpb.NewConfigReaderClient(onlineConfConn), onlineconf.Options{Logger: logger})
+	runtimeConfig.Start(ctx)
+
 	profileRepo := postgres.NewProfileRepository(db)
 	compatibilitySvc := service.NewCompatibilityService()
 	// Фото отдаёт gateway (/media/...), порт MinIO снаружи закрыт.
@@ -91,7 +109,7 @@ func run(ctx context.Context, cfg *config.Config, logger *slog.Logger) error {
 	reverseGeocoder := geocoder.NewDaData(&http.Client{Timeout: cfg.Geocoder.HTTPClientTimeout}, cfg.Geocoder.BaseURL, cfg.Geocoder.APIKey)
 
 	server := grpchandler.NewServer(
-		service.NewProfileService(profileRepo, compatibilitySvc, photoURLs, photoStorage),
+		service.NewProfileService(profileRepo, compatibilitySvc, photoURLs, photoStorage, client.NewOnlineConf(runtimeConfig)),
 		photoStorage,
 		service.NewFilterService(postgres.NewFilterRepository(db)),
 		service.NewPsychoTestService(postgres.NewPsychoTestRepository(db), profileRepo, compatibilitySvc, test),

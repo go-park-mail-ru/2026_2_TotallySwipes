@@ -35,6 +35,7 @@ type GRPCConfig struct {
 	ProfileAddr    string
 	MatchingAddr   string
 	ChatAddr       string
+	OnlineConfAddr string
 	RequestTimeout time.Duration
 }
 
@@ -84,6 +85,7 @@ func Load() (*Config, error) {
 			ProfileAddr:    r.str("PROFILE_GRPC_ADDR", "profile:50051"),
 			MatchingAddr:   r.str("MATCHING_GRPC_ADDR", "matching:50051"),
 			ChatAddr:       r.str("CHAT_GRPC_ADDR", "chat:50051"),
+			OnlineConfAddr: r.str("ONLINECONF_GRPC_ADDR", "onlineconf:50051"),
 			RequestTimeout: r.positiveDuration("GRPC_REQUEST_TIMEOUT", 5*time.Second),
 		},
 		Auth: AuthConfig{

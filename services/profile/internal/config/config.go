@@ -14,6 +14,7 @@ type Config struct {
 	DatabaseURL     string
 	RedisAddr       string
 	PublicURL       string
+	OnlineConfAddr  string
 	LogDir          string
 	LogLevel        slog.Level
 	ShutdownTimeout time.Duration
@@ -31,6 +32,7 @@ func Load() (*Config, error) {
 		DatabaseURL:     r.Required("DATABASE_URL"),
 		RedisAddr:       r.Str("REDIS_ADDR", "localhost:6379"),
 		PublicURL:       r.Required("PUBLIC_URL"),
+		OnlineConfAddr:  r.Str("ONLINECONF_GRPC_ADDR", "onlineconf:50051"),
 		LogDir:          r.Str("LOG_DIR", "./logs/profile"),
 		LogLevel:        r.LogLevel("LOG_LEVEL", slog.LevelInfo),
 		ShutdownTimeout: r.PositiveDuration("SHUTDOWN_TIMEOUT", 10*time.Second),

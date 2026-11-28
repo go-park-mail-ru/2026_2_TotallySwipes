@@ -309,8 +309,8 @@ func (r *ProfileRepo) PatchProfile(ctx context.Context, userID int64, patch *mod
 	return nil
 }
 
-// AddPhoto добавляет фото в конец списка; model.ErrPhotoLimit, если фото уже model.MaxPhotos
-func (r *ProfileRepo) AddPhoto(ctx context.Context, userID int64, storageKey string) error {
+// AddPhoto добавляет фото в конец списка; model.ErrPhotoLimit, если фото уже limit
+func (r *ProfileRepo) AddPhoto(ctx context.Context, userID int64, storageKey string, limit int) error {
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("add photo: begin transaction: %w", err)
@@ -321,7 +321,7 @@ func (r *ProfileRepo) AddPhoto(ctx context.Context, userID int64, storageKey str
 	if err != nil {
 		return err
 	}
-	if len(profile.Photos) >= model.MaxPhotos {
+	if len(profile.Photos) >= limit {
 		return model.ErrPhotoLimit
 	}
 

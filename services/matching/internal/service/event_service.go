@@ -28,10 +28,19 @@ type EventRepository interface {
 	CreateSearch(ctx context.Context, state *model.PlaceSearch) (actual *model.PlaceSearch, created bool, err error)
 }
 
+// TimepadSettings - настройки подбора мест из OnlineConf
+type TimepadSettings interface {
+	TimepadEnabled(userID int64) bool
+	EventsLimit() int
+}
+
+const defaultEventsLimit = 10
+
 type EventService struct {
 	provider  EventProvider
 	matchRepo EventMatchRepository
 	eventRepo EventRepository
+	settings  TimepadSettings
 }
 
 func NewEvenService(provider EventProvider, mathRepo EventMatchRepository, eventRepo EventRepository) *EventService {
@@ -39,9 +48,9 @@ func NewEvenService(provider EventProvider, mathRepo EventMatchRepository, event
 	return &EventService{provider: provider, matchRepo: mathRepo, eventRepo: eventRepo}
 }
 
-func NewEventService(provider EventProvider, matchRepo EventMatchRepository, eventRepo EventRepository) *EventService {
+func NewEventService(provider EventProvider, matchRepo EventMatchRepository, eventRepo EventRepository, settings TimepadSettings) *EventService {
 
-	return &EventService{provider: provider, matchRepo: matchRepo, eventRepo: eventRepo}
+	return &EventService{provider: provider, matchRepo: matchRepo, eventRepo: eventRepo, settings: settings}
 }
 
 // SearchEventsByCity проверяет участие в мэтче и возвращает активный подбор или создаёт новый по городу; bool сообщает о создании
@@ -69,6 +78,11 @@ func (s *EventService) SearchEventsByCity(ctx context.Context, userID int64, mat
 		return state, false, nil
 	}
 
+	// флаг проверяется только при создании подбора, активный подбор доступен обоим участникам
+	if s.settings != nil && !s.settings.TimepadEnabled(userID) {
+		return nil, false, model.ErrFeatureDisabled
+	}
+
 	city = strings.TrimSpace(city)
 
 	if city == "" {
@@ -93,7 +107,12 @@ func (s *EventService) SearchEventsByCity(ctx context.Context, userID int64, mat
 	}
 
 	var skip int = 0
-	var limit int = 10
+	var limit int = defaultEventsLimit
+
+	if s.settings != nil {
+		limit = s.settings.EventsLimit()
+	}
+
 	var expiries time.Duration = 24 * time.Hour
 
 	eventQuery := model.EventQuery{

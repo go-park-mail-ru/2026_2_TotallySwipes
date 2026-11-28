@@ -13,6 +13,7 @@ type Config struct {
 	Redis           RedisConfig
 	ProfileGRPCAddr string
 	ChatGRPCAddr    string
+	OnlineConfAddr  string
 	TimepadBaseURL  string
 	TimepadToken    string
 	TimepadTimeout  time.Duration
@@ -47,6 +48,7 @@ func Load() (*Config, error) {
 		},
 		ProfileGRPCAddr: r.str("PROFILE_GRPC_ADDR", "profile:50051"),
 		ChatGRPCAddr:    r.str("CHAT_GRPC_ADDR", "chat:50051"),
+		OnlineConfAddr:  r.str("ONLINECONF_GRPC_ADDR", "onlineconf:50051"),
 		TimepadBaseURL:  r.str("TIMEPAD_BASE_URL", "https://api.timepad.ru/v1/events.json"),
 		TimepadToken:    r.required("TIMEPAD_API_TOKEN"),
 		TimepadTimeout:  r.positiveDuration("TIMEPAD_HTTP_CLIENT_TIMEOUT", 5*time.Second),

@@ -24,7 +24,7 @@ func TestEventServiceCreateFallsBackToNow(t *testing.T) {
 
 	ctrl := gomock.NewController(t)
 	provider, matches, repo := NewMockEventProvider(ctrl), NewMockEventMatchRepository(ctrl), NewMockEventRepository(ctrl)
-	svc := NewEventService(provider, matches, repo)
+	svc := NewEventService(provider, matches, repo, nil)
 	ctx := context.Background()
 	events := []model.Event{{ID: 1, Name: "a"}}
 
@@ -71,7 +71,7 @@ func TestEventServiceCreate(t *testing.T) {
 
 			ctrl := gomock.NewController(t)
 			provider, matches, repo := NewMockEventProvider(ctrl), NewMockEventMatchRepository(ctrl), NewMockEventRepository(ctrl)
-			svc := NewEventService(provider, matches, repo)
+			svc := NewEventService(provider, matches, repo, nil)
 			ctx := context.Background()
 			city := " Москва "
 			existing := eventSearchFixture()
@@ -212,7 +212,7 @@ func TestEventServiceGetState(t *testing.T) {
 
 			ctrl := gomock.NewController(t)
 			provider, matches, repo := NewMockEventProvider(ctrl), NewMockEventMatchRepository(ctrl), NewMockEventRepository(ctrl)
-			svc := NewEventService(provider, matches, repo)
+			svc := NewEventService(provider, matches, repo, nil)
 			search := eventSearchFixture()
 			id := search.SearchID
 			user := int64(20)
@@ -345,7 +345,7 @@ func TestEventServiceSubmit(t *testing.T) {
 
 			ctrl := gomock.NewController(t)
 			provider, matches, repo := NewMockEventProvider(ctrl), NewMockEventMatchRepository(ctrl), NewMockEventRepository(ctrl)
-			svc := NewEventService(provider, matches, repo)
+			svc := NewEventService(provider, matches, repo, nil)
 			search := eventSearchFixture()
 			likes := []int64{1}
 			var wantErr error

@@ -44,6 +44,7 @@ func matchError(ctx context.Context, err error) error {
 		{model.ErrResultAlreadySubmitted, codes.AlreadyExists, "RESULT_ALREADY_SUBMITTED"},
 		{model.ErrSearchStateConflict, codes.FailedPrecondition, "SEARCH_STATE_CONFLICT"},
 		{model.ErrTimepadTimeout, codes.DeadlineExceeded, "TIMEPAD_TIMEOUT"},
+		{model.ErrFeatureDisabled, codes.FailedPrecondition, "FEATURE_DISABLED"},
 	} {
 		if errors.Is(err, mapping.err) {
 			result, detailsErr := status.New(mapping.code, mapping.err.Error()).WithDetails(&errdetails.ErrorInfo{Reason: mapping.reason, Domain: "matching"})

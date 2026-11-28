@@ -809,7 +809,7 @@ CHECK:
 id > 0
 storage_key ~ '[^[:space:]]'
 char_length(storage_key) <= 1024
-position BETWEEN 1 AND 6
+position BETWEEN 1 AND 20
 ```
 
 FK:

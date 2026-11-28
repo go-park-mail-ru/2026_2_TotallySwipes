@@ -11,7 +11,9 @@ import (
 	"os/signal"
 	"syscall"
 
+	onlineconfpb "dating-app/gen/go/onlineconf/v1"
 	profilepb "dating-app/gen/go/profile/v1"
+	"dating-app/pkg/onlineconf"
 	chatpb "dating-app/services/chat/api/gen/go/chat/v1"
 	matchpb "dating-app/services/matching/api/gen/go/match/v1"
 	"dating-app/services/matching/internal/client"
@@ -108,6 +110,19 @@ func run(ctx context.Context, cfg *config.Config) error {
 	}
 	defer chatConn.Close()
 
+	onlineConfConn, err := grpc.NewClient(cfg.OnlineConfAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(onlineconf.MaxSnapshotSize)),
+	)
+
+	if err != nil {
+		return fmt.Errorf("create onlineconf client: %w", err)
+	}
+	defer onlineConfConn.Close()
+
+	runtimeConfig := onlineconf.New(onlineconfpb.NewConfigReaderClient(onlineConfConn), onlineconf.Options{})
+	runtimeConfig.Start(ctx)
+
 	profiles := client.NewProfileAdapter(profilepb.NewProfileServiceClient(profileConn))
 	chat := client.NewChatAdapter(chatpb.NewChatServiceClient(chatConn))
 	timepadProvider := timepad.NewTimepadProvider(
@@ -125,7 +140,7 @@ func run(ctx context.Context, cfg *config.Config) error {
 	matches := service.NewMatchService(matchRepo, profiles, compatibility, eventRepo)
 	feed := service.NewFeedService(profiles, feedRepo, compatibility)
 	swipes := service.NewSwipeService(swipeRepo, profiles, chat)
-	events := service.NewEventService(timepadProvider, matchRepo, eventRepo)
+	events := service.NewEventService(timepadProvider, matchRepo, eventRepo, client.NewOnlineConfAdapter(runtimeConfig))
 	matchHandler := delivery.NewMatchHandler(matches, feed, swipes, events)
 
 	server := grpc.NewServer()

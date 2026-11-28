@@ -92,7 +92,7 @@ func TestProfileServiceGetNextFeed(t *testing.T) {
 					}
 				}
 			}
-			svc := NewProfileService(repo, calc, urls, nil)
+			svc := NewProfileService(repo, calc, urls, nil, nil)
 			// Act
 			page, err := svc.GetNextFeed(ctx, tc.userID, tc.limit, tc.cursor)
 			// Assert
@@ -197,7 +197,7 @@ func TestProfileServiceFeedItemMapping(t *testing.T) {
 			for _, photo := range tc.photos {
 				urls.EXPECT().GetPhotoURL(ctx, photo.StorageKey).Return("https://media.example/cats/"+photo.StorageKey, nil).Times(1)
 			}
-			svc := NewProfileService(repo, calc, urls, nil)
+			svc := NewProfileService(repo, calc, urls, nil, nil)
 			// Act
 			page, err := svc.GetNextFeed(ctx, 7, 10, nil)
 			// Assert
@@ -244,7 +244,7 @@ func TestProfileServicePropagatesURLProviderError(t *testing.T) {
 	repo.EXPECT().GetByUserIDCurrentProfile(ctx, int64(7)).Return(&viewer, nil).Times(1)
 	repo.EXPECT().GetCandidatesByCursorAndLimit(ctx, int64(7), 10, (*int64)(nil)).Return(feedCandidates(filledProfile(model.Profile{}, "Anna")), nil, nil).Times(1)
 	urls.EXPECT().GetPhotoURL(ctx, "main.jpg").Return("", failure).Times(1)
-	svc := NewProfileService(repo, NewMockCompatibilityService(ctrl), urls, nil)
+	svc := NewProfileService(repo, NewMockCompatibilityService(ctrl), urls, nil, nil)
 	// Act
 	page, err := svc.GetNextFeed(ctx, 7, 10, nil)
 	// Assert
@@ -316,7 +316,7 @@ func TestProfileServiceFeedSkipsIncompleteProfiles(t *testing.T) {
 	repo.EXPECT().GetByUserIDCurrentProfile(ctx, int64(7)).Return(&viewer, nil).Times(1)
 	repo.EXPECT().GetCandidatesByCursorAndLimit(ctx, int64(7), 10, (*int64)(nil)).Return(feedCandidates(incomplete, filledProfile(model.Profile{UserID: 31}, "Anna")), nil, nil).Times(1)
 	urls.EXPECT().GetPhotoURL(ctx, "main.jpg").Return("https://media.example/cats/main.jpg", nil).Times(1)
-	svc := NewProfileService(repo, NewMockCompatibilityService(ctrl), urls, nil)
+	svc := NewProfileService(repo, NewMockCompatibilityService(ctrl), urls, nil, nil)
 	// Act
 	page, err := svc.GetNextFeed(ctx, 7, 10, nil)
 	// Assert
@@ -353,7 +353,7 @@ func TestProfileServiceGetMyProfilePhotoURLs(t *testing.T) {
 				providerErr = failure
 			}
 			provider.EXPECT().GetPhotoURL(ctx, "left.jpg").Return(url, providerErr).Times(1)
-			svc := NewProfileService(repo, nil, provider, nil)
+			svc := NewProfileService(repo, nil, provider, nil, nil)
 			// Act
 			profile, err := svc.GetMyProfile(ctx, 7)
 			// Assert
@@ -381,7 +381,7 @@ func TestProfileService_AddPhoto_SaveError(t *testing.T) {
 	photos := NewMockPhotoStorage(ctrl)
 	urls := NewMockPhotoURLProvider(ctrl)
 
-	service := service.NewProfileService(repo, nil, urls, photos)
+	service := service.NewProfileService(repo, nil, urls, photos, nil)
 
 	ctx := context.Background()
 	userID := int64(42)
@@ -415,7 +415,7 @@ func TestProfileService_AddPhoto_RepositoryErrorDeleteFile(t *testing.T) {
 	photos := NewMockPhotoStorage(ctrl)
 	urls := NewMockPhotoURLProvider(ctrl)
 
-	service := service.NewProfileService(repo, nil, urls, photos)
+	service := service.NewProfileService(repo, nil, urls, photos, nil)
 
 	ctx := context.Background()
 	userID := int64(42)
@@ -432,7 +432,7 @@ func TestProfileService_AddPhoto_RepositoryErrorDeleteFile(t *testing.T) {
 			Save(ctx, upload.Data, upload.Ext).
 			Return(key, nil).Times(1),
 		repo.EXPECT().
-			AddPhoto(ctx, userID, key).Return(wantErr).Times(1),
+			AddPhoto(ctx, userID, key, model.MaxPhotos).Return(wantErr).Times(1),
 
 		photos.EXPECT().Delete(gomock.Any(), key).Return(nil).Times(1),
 	)
@@ -455,7 +455,7 @@ func TestProfileService_GetMyProfile_ProfilePhotoOK(t *testing.T) {
 	repo := NewMockProfileRepository(ctrl)
 	urls := NewMockPhotoURLProvider(ctrl)
 
-	profileService := service.NewProfileService(repo, nil, urls, nil)
+	profileService := service.NewProfileService(repo, nil, urls, nil, nil)
 	userID := int64(42)
 	ctx := context.Background()
 
@@ -522,7 +522,7 @@ func TestProfileServiceFeedRequiresLocation(t *testing.T) {
 	viewer.City = nil
 	ctx := context.Background()
 	repo.EXPECT().GetByUserIDCurrentProfile(ctx, int64(7)).Return(&viewer, nil)
-	svc := NewProfileService(repo, NewMockCompatibilityService(ctrl), NewMockPhotoURLProvider(ctrl), nil)
+	svc := NewProfileService(repo, NewMockCompatibilityService(ctrl), NewMockPhotoURLProvider(ctrl), nil, nil)
 	page, err := svc.GetNextFeed(ctx, 7, 10, nil)
 	if page != nil || !errors.Is(err, model.ErrLocationRequired) {
 		t.Fatalf("page=%+v, err=%v; want LOCATION_REQUIRED", page, err)

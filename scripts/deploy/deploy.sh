@@ -18,7 +18,7 @@ fi
 release_dir="$app_dir/releases/$IMAGE_TAG"
 project="totallyswipes-${IMAGE_TAG:0:12}"
 core_project="totallyswipes-microservices"
-apps=(auth profile matching chat gateway)
+apps=(onlineconf auth profile matching chat gateway)
 compose=(docker compose -f "$release_dir/docker-compose.microservices.yml")
 export DEPLOYMENT_ID="${IMAGE_TAG:0:12}"
 export NGINX_CONFIG_DIR="$app_dir/nginx/conf.d"
@@ -209,7 +209,7 @@ completed=1
 
 # Завершаем только приложения: api у монолита или пять прежних микросервисов.
 if [[ "$previous_project" != "$project" ]]; then
-  for service in gateway api matching chat profile auth; do
+  for service in gateway api matching chat profile auth onlineconf; do
     old_ids=$(docker ps -q \
       --filter "label=com.docker.compose.project=$previous_project" \
       --filter "label=com.docker.compose.service=$service")

@@ -22,7 +22,7 @@ func TestDomainErrorsSurviveServiceWrapping(t *testing.T) {
 			return err
 		}, model.ErrInvalidTestRequest},
 		{"invalid feed", func() error {
-			_, err := NewProfileService(nil, nil, nil, nil).GetNextFeed(ctx, 0, 10, nil)
+			_, err := NewProfileService(nil, nil, nil, nil, nil).GetNextFeed(ctx, 0, 10, nil)
 			return err
 		}, model.ErrInvalidFeedRequest},
 		{"invalid photo key", func() error {

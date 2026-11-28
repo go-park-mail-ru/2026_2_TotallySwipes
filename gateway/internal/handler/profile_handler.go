@@ -6,9 +6,12 @@ import (
 	"dating-app/gateway/internal/model"
 	"dating-app/gateway/internal/validate"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gorilla/mux"
@@ -28,12 +31,57 @@ type ProfileService interface {
 	ReorderPhotos(ctx context.Context, userID int64, photoIDs []int64) ([]model.Photo, error)
 }
 
-type ProfileHandler struct {
-	svc ProfileService
+// PhotoSettings - лимит и политика фото из OnlineConf
+type PhotoSettings interface {
+	MaxPhotos() int64
+	PhotoPolicy() model.PhotoPolicy
 }
 
-func NewProfileHandler(svc ProfileService) *ProfileHandler {
-	return &ProfileHandler{svc: svc}
+type ProfileHandler struct {
+	svc    ProfileService
+	photos PhotoSettings
+}
+
+// NewProfileHandler создаёт хендлер; без photos действуют встроенные ограничения
+func NewProfileHandler(svc ProfileService, photos PhotoSettings) *ProfileHandler {
+	return &ProfileHandler{svc: svc, photos: photos}
+}
+
+const (
+	codePhotoPolicy = "PHOTO_POLICY"
+	codePhotoLimit  = "PHOTO_LIMIT"
+)
+
+var photoTypeTitles = map[string]string{"image/jpeg": "JPEG", "image/png": "PNG", "image/webp": "WEBP"}
+
+func (h *ProfileHandler) photoPolicy() model.PhotoPolicy {
+	if h.photos == nil {
+		return validate.DefaultPhotoPolicy()
+	}
+	return h.photos.PhotoPolicy()
+}
+
+func (h *ProfileHandler) maxPhotos() int64 {
+	if h.photos == nil {
+		return model.MaxPhotos
+	}
+	return h.photos.MaxPhotos()
+}
+
+// checkPhotoPolicy проверяет размер и формат файла по содержимому
+func (h *ProfileHandler) checkPhotoPolicy(data []byte) (string, bool) {
+	p := h.photoPolicy()
+	if int64(len(data)) > p.MaxFileSizeMB<<20 {
+		return fmt.Sprintf("Фото должно быть не больше %d МБ", p.MaxFileSizeMB), false
+	}
+	if !slices.Contains(p.AllowedMimeTypes, http.DetectContentType(data)) {
+		titles := make([]string, 0, len(p.AllowedMimeTypes))
+		for _, m := range p.AllowedMimeTypes {
+			titles = append(titles, photoTypeTitles[m])
+		}
+		return "Поддерживаются форматы: " + strings.Join(titles, ", "), false
+	}
+	return "", true
 }
 
 // ShortProfile - GET /profile/me/short: имя, возраст, главное фото и missing
@@ -82,8 +130,17 @@ func (h *ProfileHandler) AddPhoto(w http.ResponseWriter, r *http.Request, userID
 	if !ok {
 		return
 	}
+	if msg, ok := h.checkPhotoPolicy(upload.Data); !ok {
+		writeError(r.Context(), w, http.StatusBadRequest, codePhotoPolicy, msg, nil)
+		return
+	}
 
 	photos, err := h.svc.AddPhoto(r.Context(), userID, upload)
+	if errors.Is(err, model.ErrPhotoLimit) {
+		limit := h.maxPhotos()
+		writeError(r.Context(), w, http.StatusConflict, codePhotoLimit, fmt.Sprintf("Можно загрузить не больше %d %s", limit, photoWord(limit)), nil)
+		return
+	}
 	if err != nil {
 		writeServiceError(r.Context(), w, "add photo", err)
 		return
@@ -124,6 +181,13 @@ func (h *ProfileHandler) ReorderPhotos(w http.ResponseWriter, r *http.Request, u
 		return
 	}
 	writeJSON(r.Context(), w, http.StatusOK, dto.NewPhotosResponse(photos))
+}
+
+func photoWord(n int64) string {
+	if n%10 == 1 && n%100 != 11 {
+		return "фотографии"
+	}
+	return "фотографий"
 }
 
 // readPhotoUpload читает один файл из части photo; при ошибке сам отвечает клиенту

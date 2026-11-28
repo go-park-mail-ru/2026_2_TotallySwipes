@@ -45,7 +45,7 @@ func TestProfileRepoGetMatchedProfile(t *testing.T) {
 		if err := profiles.PatchProfile(ctx, id, &patch); err != nil {
 			t.Fatal(err)
 		}
-		if err := profiles.AddPhoto(ctx, id, fmt.Sprintf("view/%d.jpg", id)); err != nil {
+		if err := profiles.AddPhoto(ctx, id, fmt.Sprintf("view/%d.jpg", id), model.MaxPhotos); err != nil {
 			t.Fatal(err)
 		}
 		return id

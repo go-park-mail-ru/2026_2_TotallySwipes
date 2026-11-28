@@ -127,7 +127,7 @@ func run(cfg *config.Config, logger *slog.Logger) error {
 	timepadProvider := timepad.NewTimepadProvider(timepadHTTPClient, cfg.Timepad.BaseURL, cfg.Timepad.APIKey)
 
 	compatibilitySvc := service.NewCompatibilityService()
-	profileSvc := service.NewProfileService(profileRepo, compatibilitySvc, minioURLProvider, minioStorage)
+	profileSvc := service.NewProfileService(profileRepo, compatibilitySvc, minioURLProvider, minioStorage, nil)
 	authSvc := service.NewAuthService(userRepo, profileSvc, sessionRepo, auth.BcryptHasher{}, issuer, cfg.Auth.JWTRefreshTTL)
 	psychoTestSvc := service.NewPsychoTestService(psychoTestRepo, profileRepo, compatibilitySvc, psychoTest)
 	filterSvc := service.NewFilterService(filterRepo)

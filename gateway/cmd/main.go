@@ -10,7 +10,9 @@ import (
 	"dating-app/gateway/internal/logging"
 	"dating-app/gateway/internal/middleware"
 	authpb "dating-app/gen/go/auth/v1"
+	onlineconfpb "dating-app/gen/go/onlineconf/v1"
 	profilepb "dating-app/gen/go/profile/v1"
+	"dating-app/pkg/onlineconf"
 	chatpb "dating-app/services/chat/api/gen/go/chat/v1"
 	matchpb "dating-app/services/matching/api/gen/go/match/v1"
 	"fmt"
@@ -39,6 +41,9 @@ type handlers struct {
 	photo      *handler.PhotoHandler
 	chat       *handler.ChatHTTPHandler
 	ws         *handler.WSHandler
+	config     *handler.ClientConfigHandler
+	onlineConf *handler.OnlineConfHandler
+	admins     middleware.AdminChecker
 }
 
 const maxChatGRPCMessageSize = 12 << 20
@@ -114,6 +119,26 @@ func run(ctx context.Context, cfg *config.Config) error {
 	}
 	defer profileConn.Close()
 
+	onlineConfConn, err := grpc.NewClient(
+		cfg.GRPC.OnlineConfAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(onlineconf.MaxSnapshotSize)),
+		grpc.WithChainUnaryInterceptor(
+			grpcclient.UnaryInterceptor(0),
+			client.UnaryTimeoutInterceptor(cfg.GRPC.RequestTimeout),
+		),
+	)
+
+	if err != nil {
+		return fmt.Errorf("create onlineconf client: %w", err)
+	}
+	defer onlineConfConn.Close()
+
+	runtimeConfig := onlineconf.New(onlineconfpb.NewConfigReaderClient(onlineConfConn), onlineconf.Options{})
+	runtimeConfig.Start(ctx)
+	runtimeSettings := client.NewRuntimeSettings(runtimeConfig)
+	onlineConfAdapter := client.NewOnlineConfAdapter(onlineconfpb.NewConfigAdminClient(onlineConfConn))
+
 	profileClient := profilepb.NewProfileServiceClient(profileConn)
 	profileAdapter := client.NewProfileAdapter(profileClient)
 	photoAdapter := client.NewPhotoAdapter(profileClient)
@@ -121,7 +146,7 @@ func run(ctx context.Context, cfg *config.Config) error {
 	filterAdapter := client.NewFilterAdapter(profileClient)
 	locationAdapter := client.NewLocationAdapter(profileClient)
 
-	profileHandler := handler.NewProfileHandler(profileAdapter)
+	profileHandler := handler.NewProfileHandler(profileAdapter, runtimeSettings)
 	photoHandler := handler.NewPhotoHandler(photoAdapter)
 	psychoHandler := handler.NewPsychoTestHandler(psychoAdapter)
 	filterHandler := handler.NewFilterHandler(filterAdapter)
@@ -187,6 +212,9 @@ func run(ctx context.Context, cfg *config.Config) error {
 		photo:      photoHandler,
 		chat:       chatHandler,
 		ws:         wsHandler,
+		config:     handler.NewClientConfigHandler(runtimeSettings),
+		onlineConf: handler.NewOnlineConfHandler(onlineConfAdapter),
+		admins:     onlineConfAdapter,
 	}
 
 	issuer := auth.NewJWTIssuer(cfg.Auth.JWTSecret, cfg.Auth.JWTAccessTTL)
@@ -276,6 +304,31 @@ func newRouter(cfg *config.Config, issuer *auth.JWTIssuer, h handlers) *mux.Rout
 	api.Handle("/matches/{match_id}/search-places", authed(h.event.CreateSearch)).Methods(http.MethodPost)
 	api.Handle("/matches/{match_id}/place-searches/{search_id}", authed(h.event.GetSearch)).Methods(http.MethodGet)
 	api.Handle("/matches/{match_id}/place-searches/{search_id}/results", authed(h.event.Submit)).Methods(http.MethodPost)
+
+	api.Handle("/config", middleware.OptionalAuth(issuer)(http.HandlerFunc(h.config.Get))).Methods(http.MethodGet)
+
+	// админка OnlineConf
+	admin := api.PathPrefix("/admin").Subrouter()
+	requireAdmin := middleware.RequireAdmin(h.admins)
+	adminOnly := func(fn handler.UserHandlerFunc) http.Handler {
+		return requireAuth(requireAdmin(handler.WithUser(fn)))
+	}
+	oc := h.onlineConf
+	admin.Handle("/me", authed(oc.Me)).Methods(http.MethodGet)
+	admin.Handle("/scopes", adminOnly(oc.Scopes)).Methods(http.MethodGet)
+	admin.Handle("/configs", adminOnly(oc.ListConfigs)).Methods(http.MethodGet)
+	admin.Handle("/configs", adminOnly(oc.CreateConfig)).Methods(http.MethodPost)
+	admin.Handle("/configs/{config_id}", adminOnly(oc.GetConfig)).Methods(http.MethodGet)
+	admin.Handle("/configs/{config_id}", adminOnly(oc.UpdateConfig)).Methods(http.MethodPut)
+	admin.Handle("/configs/{config_id}", adminOnly(oc.DeleteConfig)).Methods(http.MethodDelete)
+	admin.Handle("/configs/{config_id}/evaluate", adminOnly(oc.Evaluate)).Methods(http.MethodGet)
+	admin.Handle("/configs/{config_id}/overrides", adminOnly(oc.SetOverride)).Methods(http.MethodPost)
+	admin.Handle("/configs/{config_id}/overrides/{user_id}", adminOnly(oc.DeleteOverride)).Methods(http.MethodDelete)
+	admin.Handle("/history", adminOnly(oc.History)).Methods(http.MethodGet)
+	admin.Handle("/history/{history_id}/revert", adminOnly(oc.RevertHistory)).Methods(http.MethodPost)
+	admin.Handle("/admins", adminOnly(oc.ListAdmins)).Methods(http.MethodGet)
+	admin.Handle("/admins", adminOnly(oc.AddAdmin)).Methods(http.MethodPost)
+	admin.Handle("/admins/{user_id}", adminOnly(oc.RemoveAdmin)).Methods(http.MethodDelete)
 
 	return r
 }

@@ -29,8 +29,8 @@ type ProfileRepository interface {
 	GetByUserIDCurrentProfile(ctx context.Context, userID int64) (*model.Profile, error)
 	// PatchProfile сохраняет новую версию анкеты; ошибки model.ErrNotFound и model.ErrUnknownTag.
 	PatchProfile(ctx context.Context, userID int64, patch *model.ProfilePatch) error
-	// AddPhoto добавляет фото в конец; model.ErrPhotoLimit, если фото уже model.MaxPhotos.
-	AddPhoto(ctx context.Context, userID int64, storageKey string) error
+	// AddPhoto добавляет фото в конец; model.ErrPhotoLimit, если фото уже limit.
+	AddPhoto(ctx context.Context, userID int64, storageKey string, limit int) error
 	// DeletePhoto удаляет фото и возвращает ключ его файла; model.ErrPhotoNotFound и model.ErrLastPhoto.
 	DeletePhoto(ctx context.Context, userID, photoID int64) (string, error)
 	// ReorderPhotos задаёт порядок фото; model.ErrPhotoOrderMismatch, если набор id не совпадает с фото анкеты.
@@ -43,15 +43,29 @@ type ProfileRepository interface {
 	GetByUserIDs(ctx context.Context, userIDs []int64, filter *model.ProfilesFilter) ([]model.Profile, error)
 }
 
+// PhotoLimits отдаёт лимит фото в анкете (profile.max_photos из OnlineConf).
+type PhotoLimits interface {
+	MaxPhotos() int
+}
+
 type ProfileService struct {
 	profileRepo      ProfileRepository
 	photoURLs        PhotoURLProvider
 	photos           PhotoStorage
 	compatibilitySvc CompatibilityService
+	photoLimits      PhotoLimits
 }
 
-func NewProfileService(repo ProfileRepository, svc CompatibilityService, photoURLs PhotoURLProvider, photos PhotoStorage) *ProfileService {
-	return &ProfileService{profileRepo: repo, compatibilitySvc: svc, photoURLs: photoURLs, photos: photos}
+// NewProfileService создаёт сервис; без photoLimits действует model.MaxPhotos.
+func NewProfileService(repo ProfileRepository, svc CompatibilityService, photoURLs PhotoURLProvider, photos PhotoStorage, photoLimits PhotoLimits) *ProfileService {
+	return &ProfileService{profileRepo: repo, compatibilitySvc: svc, photoURLs: photoURLs, photos: photos, photoLimits: photoLimits}
+}
+
+func (s *ProfileService) maxPhotos() int {
+	if s.photoLimits == nil {
+		return model.MaxPhotos
+	}
+	return s.photoLimits.MaxPhotos()
 }
 
 // GetMyProfile получает анкету пользователя целиком, с URL фотографий.
@@ -81,7 +95,7 @@ func (s *ProfileService) AddPhoto(ctx context.Context, userID int64, upload mode
 		return nil, fmt.Errorf("add photo user id=%d: save file: %w", userID, err)
 	}
 
-	if err := s.profileRepo.AddPhoto(ctx, userID, key); err != nil {
+	if err := s.profileRepo.AddPhoto(ctx, userID, key, s.maxPhotos()); err != nil {
 		s.deleteFile(ctx, key)
 		return nil, fmt.Errorf("add photo user id=%d: %w", userID, profileRequired(err))
 	}
