@@ -78,19 +78,21 @@ func TestUserRepo_GetUserByEmail(t *testing.T) {
 	for _, tc := range []struct {
 		name           string
 		empty          bool
+		disabled       bool
 		dbErr, wantErr error
 	}{
 		{name: "found"}, {name: "not found", empty: true, wantErr: model.ErrNotFound}, {name: "database error", dbErr: failure, wantErr: failure},
+		{name: "blocked account", disabled: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			// Arrange
 			db, mock := newSQLMock(t)
 			repo := postgres.NewUserRepository(db)
-			want := &model.User{ID: 42, Email: "user@example.com", PasswordHash: "hash"}
-			query := mock.ExpectQuery(`SELECT id, email, password_hash FROM "user" WHERE email = $1`).WithArgs(want.Email)
-			rows := sqlmock.NewRows([]string{"id", "email", "password_hash"})
+			want := &model.User{ID: 42, Email: "user@example.com", PasswordHash: "hash", IsDisabled: tc.disabled}
+			query := mock.ExpectQuery(`SELECT id, email, password_hash, is_disabled FROM "user" WHERE email = $1`).WithArgs(want.Email)
+			rows := sqlmock.NewRows([]string{"id", "email", "password_hash", "is_disabled"})
 			if !tc.empty {
-				rows.AddRow(want.ID, want.Email, want.PasswordHash)
+				rows.AddRow(want.ID, want.Email, want.PasswordHash, want.IsDisabled)
 			}
 			if tc.dbErr != nil {
 				query.WillReturnError(tc.dbErr)

@@ -34,6 +34,7 @@ var registry = []entry{
 	{model.ErrEmailAlreadyExists, codes.AlreadyExists, "EMAIL_ALREADY_EXISTS"},
 	{model.ErrPasswordTooLong, codes.InvalidArgument, "PASSWORD_TOO_LONG"},
 	{model.ErrInvalidCredentials, codes.Unauthenticated, "INVALID_CREDENTIALS"},
+	{model.ErrAccountBlocked, codes.PermissionDenied, "ACCOUNT_BLOCKED"},
 	{model.ErrInvalidSession, codes.Unauthenticated, "INVALID_SESSION"},
 
 	{model.ErrProfileRequired, codes.FailedPrecondition, "PROFILE_REQUIRED"},

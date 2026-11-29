@@ -280,6 +280,7 @@ func TestLoginHandler_Errors(t *testing.T) {
 		{"битый JSON", `{`, nil, http.StatusBadRequest, "VALIDATION_ERROR"},
 		{"невалидные поля", `{"email": "nope"}`, nil, http.StatusBadRequest, "VALIDATION_ERROR"},
 		{"неверный пароль", `{"email": "a@b.ru", "password": "x"}`, model.ErrInvalidCredentials, http.StatusUnauthorized, "INVALID_CREDENTIALS"},
+		{"аккаунт заблокирован", `{"email": "a@b.ru", "password": "x"}`, model.ErrAccountBlocked, http.StatusForbidden, "ACCOUNT_BLOCKED"},
 		{"ошибка сервиса", `{"email": "a@b.ru", "password": "x"}`, errors.New("db down"), http.StatusInternalServerError, "INTERNAL_SERVER_ERROR"},
 	}
 	for _, tt := range tests {

@@ -104,6 +104,10 @@ func (s *AuthService) Login(ctx context.Context, email, password string) (model.
 		return model.AuthResult{}, fmt.Errorf("login: %w", model.ErrInvalidCredentials)
 	}
 
+	if user.IsDisabled {
+		return model.AuthResult{}, fmt.Errorf("login: %w", model.ErrAccountBlocked)
+	}
+
 	missing, err := s.profiles.Missing(ctx, user.ID)
 	if err != nil {
 		return model.AuthResult{}, fmt.Errorf("check profile: %w", err)

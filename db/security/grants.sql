@@ -16,7 +16,7 @@ GRANT USAGE ON SCHEMA public
     TO auth_app, profile_app, matching_app, chat_app, onlineconf_app;
 
 -- Auth читает учётные данные для входа и создаёт аккаунты при регистрации.
-GRANT SELECT (id, email, password_hash), INSERT (email, password_hash)
+GRANT SELECT (id, email, password_hash, is_disabled), INSERT (email, password_hash)
     ON TABLE public."user"
     TO auth_app;
 

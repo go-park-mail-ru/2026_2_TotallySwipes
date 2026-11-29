@@ -15,7 +15,7 @@ const insertUserQuery = `INSERT INTO "user" (email, password_hash) VALUES ($1, $
 
 const insertEmptyProfileQuery = `INSERT INTO profile (user_id) VALUES ($1)`
 
-const selectUserByEmailQuery = `SELECT id, email, password_hash FROM "user" WHERE email = $1`
+const selectUserByEmailQuery = `SELECT id, email, password_hash, is_disabled FROM "user" WHERE email = $1`
 
 const pgUniqueViolation = "23505"
 
@@ -71,7 +71,7 @@ func (r *UserRepo) GetUserByEmail(ctx context.Context, email string) (*model.Use
 
 	err := r.db.QueryRowContext(ctx,
 		selectUserByEmailQuery,
-		email).Scan(&user.ID, &user.Email, &user.PasswordHash)
+		email).Scan(&user.ID, &user.Email, &user.PasswordHash, &user.IsDisabled)
 
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, model.ErrNotFound

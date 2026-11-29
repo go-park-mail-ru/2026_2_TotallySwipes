@@ -101,6 +101,16 @@ func TestLoginErrors(t *testing.T) {
 	}
 }
 
+func TestLoginBlockedAccount(t *testing.T) {
+
+	client := startServer(t, &fakeAuth{err: fmt.Errorf("login: %w", model.ErrAccountBlocked)})
+	response, err := client.Login(context.Background(), &authpb.LoginRequest{Email: "a@b.c", Password: "secret123"})
+
+	if response != nil || !errors.Is(err, model.ErrAccountBlocked) || status.Code(err) != codes.PermissionDenied {
+		t.Fatalf("response=%v err=%v, want ACCOUNT_BLOCKED/PermissionDenied", response, err)
+	}
+}
+
 func TestRegisterEmailTaken(t *testing.T) {
 	client := startServer(t, &fakeAuth{err: fmt.Errorf("create user: %w", model.ErrEmailAlreadyExists)})
 

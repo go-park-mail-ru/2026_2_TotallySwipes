@@ -10,6 +10,7 @@ var (
 	ErrEmailAlreadyExists     = errors.New("email already exists")
 	ErrPasswordTooLong        = errors.New("password too long")
 	ErrInvalidCredentials     = errors.New("invalid credentials")
+	ErrAccountBlocked         = errors.New("account blocked")
 	ErrInvalidSession         = errors.New("invalid session")
 	ErrInvalidSwipe           = errors.New("invalid self-swipe")
 	ErrProfileIncomplete      = errors.New("profile incomplete")

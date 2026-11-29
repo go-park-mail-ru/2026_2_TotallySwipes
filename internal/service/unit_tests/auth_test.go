@@ -96,11 +96,14 @@ func TestLogin(t *testing.T) {
 		name                                                           string
 		getErr, compareErr, profileErr, sessionErr, issuerErr, wantErr error
 		mismatch                                                       bool
+		disabled                                                       bool
 	}{
 		{name: "success"},
 		{name: "unknown email", getErr: model.ErrNotFound, wantErr: model.ErrInvalidCredentials},
 		{name: "database error", getErr: failure, wantErr: failure},
 		{name: "wrong password", mismatch: true, wantErr: model.ErrInvalidCredentials},
+		{name: "blocked account", disabled: true, wantErr: model.ErrAccountBlocked},
+		{name: "blocked account wrong password", disabled: true, mismatch: true, wantErr: model.ErrInvalidCredentials},
 		{name: "comparison error", compareErr: failure, wantErr: failure},
 		{name: "profile error", profileErr: failure, wantErr: failure},
 		{name: "session error", sessionErr: failure, wantErr: failure},
@@ -116,12 +119,12 @@ func TestLogin(t *testing.T) {
 			issuer := NewMockAccessTokenIssuer(ctrl)
 			svc := NewAuthService(users, profiles, sessions, hasher, issuer, time.Hour)
 			ctx := context.Background()
-			users.EXPECT().GetUserByEmail(ctx, "alex@example.com").Return(&model.User{ID: 7, PasswordHash: "hash"}, tc.getErr).Times(1)
+			users.EXPECT().GetUserByEmail(ctx, "alex@example.com").Return(&model.User{ID: 7, PasswordHash: "hash", IsDisabled: tc.disabled}, tc.getErr).Times(1)
 			var saved model.Session
 			expiry := time.Now().Add(time.Minute)
 			if tc.getErr == nil {
 				hasher.EXPECT().Matches("hash", "password").Return(!tc.mismatch, tc.compareErr).Times(1)
-				if !tc.mismatch && tc.compareErr == nil {
+				if !tc.mismatch && tc.compareErr == nil && !tc.disabled {
 					profiles.EXPECT().Missing(ctx, int64(7)).Return([]string{"photos"}, tc.profileErr).Times(1)
 					if tc.profileErr == nil {
 						create := sessions.EXPECT().Create(ctx, gomock.Any()).DoAndReturn(func(_ context.Context, s *model.Session) error { saved = *s; return tc.sessionErr }).Times(1)

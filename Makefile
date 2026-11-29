@@ -19,7 +19,10 @@ migrate-create:
 	docker run --rm -v $(CURDIR)/db/migrations:/migrations migrate/migrate create -ext sql -dir /migrations -seq $(name)
 
 test:
-	go test ./...
+	go test ./... -coverpkg=./... -covermode=atomic \
+  	-coverprofile=coverage.out
+
+	go-test-coverage --config=.testcoverage.yml
 
 API ?= http://localhost:8080
 
