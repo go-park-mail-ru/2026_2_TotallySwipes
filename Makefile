@@ -43,8 +43,8 @@ test-integration:
 
 COMMON_PROTO_FILES := $(shell find api/proto -type f -name '*.proto' | sort)
 
-.PHONY: proto proto-common proto-chat proto-matching
-proto: proto-common proto-chat proto-matching
+.PHONY: proto proto-common proto-auth proto-profile proto-chat proto-matching
+proto: proto-common proto-auth proto-profile proto-chat proto-matching
 
 proto-common:
 	protoc \
@@ -54,6 +54,12 @@ proto-common:
 		--go-grpc_out=. \
 		--go-grpc_opt=module=dating-app \
 		$(COMMON_PROTO_FILES)
+
+proto-auth:
+	$(MAKE) -C services/auth proto
+
+proto-profile:
+	$(MAKE) -C services/profile proto
 
 proto-chat:
 	$(MAKE) -C services/chat proto

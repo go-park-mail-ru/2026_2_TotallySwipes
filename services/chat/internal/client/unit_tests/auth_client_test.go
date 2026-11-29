@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	authpb "dating-app/gen/go/auth/v1"
+	authpb "dating-app/services/auth/api/gen/go/auth/v1"
 	"dating-app/services/chat/internal/client"
 	"dating-app/services/chat/internal/model"
 	"google.golang.org/grpc"

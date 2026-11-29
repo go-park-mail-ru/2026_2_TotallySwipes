@@ -38,6 +38,7 @@ var registry = []entry{
 	{model.ErrAccountAdminRequired, codes.PermissionDenied, "ADMIN_ACCESS_DENIED"},
 	{model.ErrInvalidAccountRequest, codes.InvalidArgument, "INVALID_ACCOUNT_REQUEST"},
 	{model.ErrInvalidSession, codes.Unauthenticated, "INVALID_SESSION"},
+	{model.ErrSessionRevoked, codes.Unauthenticated, "SESSION_REVOKED"},
 
 	{model.ErrProfileRequired, codes.FailedPrecondition, "PROFILE_REQUIRED"},
 	{model.ErrProfileIncomplete, codes.FailedPrecondition, "PROFILE_INCOMPLETE"},

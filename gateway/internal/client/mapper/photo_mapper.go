@@ -3,7 +3,7 @@ package mapper
 import (
 	"bytes"
 
-	profilepb "dating-app/gen/go/profile/v1"
+	profilepb "dating-app/services/profile/api/gen/go/profile/v1"
 	"fmt"
 	"io"
 	"time"

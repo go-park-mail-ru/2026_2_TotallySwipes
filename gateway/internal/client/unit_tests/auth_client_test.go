@@ -9,7 +9,7 @@ import (
 	"dating-app/gateway/internal/client"
 	"dating-app/gateway/internal/grpcerr"
 	"dating-app/gateway/internal/model"
-	authpb "dating-app/gen/go/auth/v1"
+	authpb "dating-app/services/auth/api/gen/go/auth/v1"
 
 	"google.golang.org/grpc"
 )

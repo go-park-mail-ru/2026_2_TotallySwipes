@@ -12,6 +12,7 @@ var (
 	ErrInvalidCredentials     = errors.New("invalid credentials")
 	ErrAccountBlocked         = errors.New("account blocked")
 	ErrInvalidSession         = errors.New("invalid session")
+	ErrSessionRevoked         = errors.New("session revoked")
 	ErrInvalidSwipe           = errors.New("invalid self-swipe")
 	ErrProfileIncomplete      = errors.New("profile incomplete")
 	ErrLocationRequired       = errors.New("location required")

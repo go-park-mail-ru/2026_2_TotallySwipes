@@ -204,7 +204,7 @@ func TestRefresh(t *testing.T) {
 	}{
 		{name: "success", token: "old"}, {name: "empty", wantErr: model.ErrInvalidSession},
 		{name: "unknown", token: "old", getErr: model.ErrNotFound, wantErr: model.ErrInvalidSession},
-		{name: "revoked", token: "old", revoked: true, wantErr: model.ErrInvalidSession},
+		{name: "revoked", token: "old", revoked: true, wantErr: model.ErrSessionRevoked},
 		{name: "expired", token: "old", expired: true, wantErr: model.ErrInvalidSession},
 		{name: "lost race", token: "old", lostRace: true, wantErr: model.ErrInvalidSession},
 		{name: "read error", token: "old", getErr: failure, wantErr: failure},
@@ -228,18 +228,20 @@ func TestRefresh(t *testing.T) {
 			expiry := time.Now().Add(time.Minute)
 			if tc.token != "" {
 				get := sessions.EXPECT().GetByTokenHash(ctx, auth.HashToken(tc.token)).Return(old, tc.getErr).Times(1)
-				if tc.getErr == nil && !tc.expired && !tc.revoked {
+				if tc.getErr == nil && !tc.expired {
 					users.EXPECT().GetUserByID(ctx, old.UserID).After(get).Return(&model.User{ID: old.UserID}, nil)
-					revoke := sessions.EXPECT().Revoke(ctx, old.ID).After(get).Return(!tc.lostRace, tc.revokeErr).Times(1)
-					if tc.revokeErr == nil && !tc.lostRace {
-						create := sessions.EXPECT().Create(ctx, gomock.Any()).After(revoke).DoAndReturn(func(_ context.Context, s *model.Session) error { saved = *s; return tc.createErr }).Times(1)
-						if tc.createErr == nil {
-							issuer.EXPECT().Issue(int64(7), gomock.Any()).After(create).DoAndReturn(func(_ int64, id string) (string, time.Time, error) {
-								if id == "" || id != saved.ID {
-									t.Fatal("wrong session ID")
-								}
-								return "access", expiry, tc.issuerErr
-							}).Times(1)
+					if !tc.revoked {
+						revoke := sessions.EXPECT().Revoke(ctx, old.ID).After(get).Return(!tc.lostRace, tc.revokeErr).Times(1)
+						if tc.revokeErr == nil && !tc.lostRace {
+							create := sessions.EXPECT().Create(ctx, gomock.Any()).After(revoke).DoAndReturn(func(_ context.Context, s *model.Session) error { saved = *s; return tc.createErr }).Times(1)
+							if tc.createErr == nil {
+								issuer.EXPECT().Issue(int64(7), gomock.Any()).After(create).DoAndReturn(func(_ int64, id string) (string, time.Time, error) {
+									if id == "" || id != saved.ID {
+										t.Fatal("wrong session ID")
+									}
+									return "access", expiry, tc.issuerErr
+								}).Times(1)
+							}
 						}
 					}
 				}
@@ -275,7 +277,7 @@ func TestRefresh_RotationAndReuse(t *testing.T) {
 	ctx := context.Background()
 	svc := NewAuthService(users, nil, sessions, nil, issuer, time.Hour)
 	old := &model.Session{ID: "old-session", UserID: 7, ExpiresAt: time.Now().Add(time.Hour)}
-	users.EXPECT().GetUserByID(ctx, int64(7)).Return(&model.User{ID: 7}, nil).Times(2)
+	users.EXPECT().GetUserByID(ctx, int64(7)).Return(&model.User{ID: 7}, nil).Times(3)
 	revoked := *old
 	revoked.Revoked = true
 	var firstSession, secondSession model.Session
@@ -318,7 +320,7 @@ func TestRefresh_RotationAndReuse(t *testing.T) {
 	_, reuseErr := svc.Refresh(ctx, "old")
 	second, err := svc.Refresh(ctx, first.Refresh)
 	// Assert
-	if !errors.Is(reuseErr, model.ErrInvalidSession) {
+	if !errors.Is(reuseErr, model.ErrSessionRevoked) {
 		t.Fatalf("old token accepted: %v", reuseErr)
 	}
 	if err != nil {

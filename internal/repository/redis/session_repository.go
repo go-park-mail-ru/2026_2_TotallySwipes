@@ -38,18 +38,8 @@ func (r *SessionRepo) Create(ctx context.Context, s *model.Session) error {
 		return fmt.Errorf("create session: input is nil")
 	}
 
-	_, err := r.rdb.TxPipelined(ctx, func(p redis.Pipeliner) error {
-		p.HSet(ctx, sessionKey(s.ID),
-			"user_id", s.UserID,
-			"token_hash", s.TokenHash,
-			"expires_at", s.ExpiresAt.Unix(),
-			"revoked", boolToFlag(s.Revoked),
-		)
-		p.ExpireAt(ctx, sessionKey(s.ID), s.ExpiresAt)
-		p.Set(ctx, sessionHashKey(s.TokenHash), s.ID, 0)
-		p.ExpireAt(ctx, sessionHashKey(s.TokenHash), s.ExpiresAt)
-		return nil
-	})
+	_, err := createSessionScript.Run(ctx, r.rdb, []string{sessionKey(s.ID), sessionHashKey(s.TokenHash), userGenerationKey(s.UserID)},
+		s.UserID, s.TokenHash, s.ExpiresAt.Unix(), boolToFlag(s.Revoked), s.ID).Result()
 	if err != nil {
 		return fmt.Errorf("create session id=%s: %w", s.ID, err)
 	}
@@ -65,6 +55,11 @@ func (r *SessionRepo) GetByTokenHash(ctx context.Context, tokenHash string) (*mo
 	if err != nil {
 		return nil, fmt.Errorf("get session by hash: %w", err)
 	}
+
+	return r.GetByID(ctx, id)
+}
+
+func (r *SessionRepo) GetByID(ctx context.Context, id string) (*model.Session, error) {
 
 	fields, err := r.rdb.HGetAll(ctx, sessionKey(id)).Result()
 	if err != nil {
@@ -83,12 +78,26 @@ func (r *SessionRepo) GetByTokenHash(ctx context.Context, tokenHash string) (*mo
 		return nil, fmt.Errorf("get session id=%s: bad expires_at: %w", id, err)
 	}
 
+	generation, err := r.rdb.Get(ctx, userGenerationKey(userID)).Result()
+
+	if errors.Is(err, redis.Nil) {
+		generation = "0"
+	} else if err != nil {
+		return nil, fmt.Errorf("get session generation: %w", err)
+	}
+
+	sessionGeneration := fields["generation"]
+
+	if sessionGeneration == "" {
+		sessionGeneration = "0"
+	}
+
 	return &model.Session{
 		ID:        id,
 		UserID:    userID,
 		TokenHash: fields["token_hash"],
 		ExpiresAt: time.Unix(expiresAt, 0),
-		Revoked:   fields["revoked"] == "1",
+		Revoked:   fields["revoked"] == "1" || sessionGeneration != generation,
 	}, nil
 }
 
@@ -107,3 +116,29 @@ func boolToFlag(b bool) string {
 	}
 	return "0"
 }
+
+func userGenerationKey(userID int64) string {
+	return "refresh:user_generation:" + strconv.FormatInt(userID, 10)
+}
+
+// Отзыв меняет поколение сессий пользователя; старые сессии больше не принимаются.
+// Ключ не истекает: иначе старые сессии поколения 0 могли бы снова стать активными.
+func (r *SessionRepo) RevokeAll(ctx context.Context, userID int64) error {
+
+	if err := r.rdb.Incr(ctx, userGenerationKey(userID)).Err(); err != nil {
+		return fmt.Errorf("revoke user sessions: %w", err)
+	}
+
+	return nil
+}
+
+// Создание сессии и чтение поколения выполняются атомарно относительно RevokeAll.
+var createSessionScript = redis.NewScript(`
+local generation = redis.call('GET', KEYS[3]) or '0'
+redis.call('HSET', KEYS[1],
+    'user_id', ARGV[1], 'token_hash', ARGV[2], 'expires_at', ARGV[3],
+    'revoked', ARGV[4], 'generation', generation)
+redis.call('EXPIREAT', KEYS[1], ARGV[3])
+redis.call('SET', KEYS[2], ARGV[5])
+redis.call('EXPIREAT', KEYS[2], ARGV[3])
+return 1`)

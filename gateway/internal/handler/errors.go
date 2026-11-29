@@ -38,6 +38,7 @@ var domainErrors = []struct {
 	{model.ErrInvalidCredentials, apiError{http.StatusUnauthorized, codeInvalidCredentials, "Неверная почта или пароль", nil}},
 	{model.ErrAccountBlocked, apiError{http.StatusForbidden, "ACCOUNT_BLOCKED", "Ваш аккаунт заблокирован", nil}},
 	{model.ErrInvalidSession, apiError{http.StatusUnauthorized, codeUnauthorized, msgUnauthorized, nil}},
+	{model.ErrSessionRevoked, apiError{http.StatusUnauthorized, "SESSION_REVOKED", "Сессия отозвана. Войдите заново", nil}},
 	{model.ErrEmailAlreadyExists, apiError{http.StatusConflict, codeEmailAlreadyExists, "Почта уже занята", nil}},
 	{model.ErrPasswordTooLong, apiError{http.StatusBadRequest, codeValidationError, msgInvalidData,
 		map[string]string{"password": validate.ErrPasswordTooLong.Error()}}},

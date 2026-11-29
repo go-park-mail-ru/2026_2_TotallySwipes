@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	profilepb "dating-app/gen/go/profile/v1"
 	"dating-app/internal/grpcclient"
 	"dating-app/internal/model"
 	"dating-app/internal/validate"
+	profilepb "dating-app/services/profile/api/gen/go/profile/v1"
 	"dating-app/services/profile/internal/grpchandler"
 	"dating-app/services/profile/internal/grpcserver"
 

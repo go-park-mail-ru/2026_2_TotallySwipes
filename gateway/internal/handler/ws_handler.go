@@ -2,12 +2,14 @@ package handler
 
 import (
 	"context"
+	"dating-app/gateway/internal/auth"
 	"dating-app/gateway/internal/config"
 	"dating-app/gateway/internal/handler/dto"
 	"dating-app/gateway/internal/middleware"
 	"dating-app/gateway/internal/model"
 	"dating-app/gateway/internal/port"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -28,6 +30,7 @@ type ChatService interface {
 }
 
 type WSHandler struct {
+	access   port.AccessChecker
 	upgrader websocket.Upgrader
 	cfg      config.WebSocketConfig
 	chat     ChatService
@@ -40,7 +43,7 @@ type WSHandler struct {
 	done         chan struct{}
 }
 
-func NewWSHandler(cfg config.WebSocketConfig, chat ChatService) *WSHandler {
+func NewWSHandler(cfg config.WebSocketConfig, chat ChatService, access port.AccessChecker) *WSHandler {
 
 	allowedOrigins := make(map[string]bool, len(cfg.AllowedOrigins))
 	for _, origin := range cfg.AllowedOrigins {
@@ -48,6 +51,7 @@ func NewWSHandler(cfg config.WebSocketConfig, chat ChatService) *WSHandler {
 	}
 
 	return &WSHandler{
+		access:      access,
 		cfg:         cfg,
 		chat:        chat,
 		connections: make(map[*websocket.Conn]context.CancelFunc),
@@ -95,21 +99,26 @@ func (h *WSHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 type wsConnection struct {
-	conn     *websocket.Conn
-	userID   int64
-	send     chan []byte
-	commands chan []byte
+	expiresAt time.Time
+	sessionID string
+	conn      *websocket.Conn
+	userID    int64
+	send      chan []byte
+	commands  chan []byte
 }
 
 func (h *WSHandler) serveConnection(ctx context.Context, conn *websocket.Conn, userID int64) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
+	sessionID, _ := middleware.SessionIDFromContext(ctx)
 
 	connection := &wsConnection{
-		conn:     conn,
-		userID:   userID,
-		send:     make(chan []byte, h.cfg.SendQueueSize),
-		commands: make(chan []byte, h.cfg.CommandsQueueSize),
+		sessionID: sessionID,
+		expiresAt: middleware.AccessExpiresAtFromContext(ctx),
+		conn:      conn,
+		userID:    userID,
+		send:      make(chan []byte, h.cfg.SendQueueSize),
+		commands:  make(chan []byte, h.cfg.CommandsQueueSize),
 	}
 
 	conn.SetReadLimit(h.cfg.MaxMessageBytes)
@@ -150,6 +159,7 @@ func (h *WSHandler) serveConnection(ctx context.Context, conn *websocket.Conn, u
 	startLoop("write", h.writeLoop)
 	startLoop("events", h.eventLoop)
 	startLoop("commands", h.commandLoop)
+	startLoop("access", h.accessLoop)
 
 	<-ctx.Done()
 	conn.Close()
@@ -258,11 +268,67 @@ func (h *WSHandler) commandLoop(ctx context.Context, connection *wsConnection) e
 			return ctx.Err()
 		case payload := <-connection.commands:
 
+			if err := h.checkConnectionAccess(ctx, connection); err != nil {
+				return err
+			}
+
 			if err := h.handleCommand(ctx, connection, payload); err != nil {
 				return err
 			}
 		}
 	}
+}
+
+const wsAccessCheckInterval = 5 * time.Second
+
+func (h *WSHandler) accessLoop(ctx context.Context, connection *wsConnection) error {
+
+	ticker := time.NewTicker(wsAccessCheckInterval)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-ticker.C:
+			if err := h.checkConnectionAccess(ctx, connection); err != nil {
+				return err
+			}
+		}
+	}
+}
+
+func (h *WSHandler) checkConnectionAccess(ctx context.Context, connection *wsConnection) error {
+
+	if !connection.expiresAt.IsZero() && !time.Now().Before(connection.expiresAt) {
+		_ = connection.conn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.ClosePolicyViolation, "ACCESS_TOKEN_EXPIRED"), time.Now().Add(h.cfg.WriteTimeout))
+		return auth.ErrAccessTokenExpired
+	}
+
+	var err error
+
+	if h.access == nil {
+		err = fmt.Errorf("missing access checker")
+	} else {
+		err = h.access.CheckAccess(ctx, connection.userID, connection.sessionID)
+	}
+
+	if err == nil {
+		return nil
+	}
+
+	code, reason := websocket.CloseTryAgainLater, "AUTH_UNAVAILABLE"
+
+	switch {
+	case errors.Is(err, model.ErrAccountBlocked):
+		code, reason = websocket.ClosePolicyViolation, "ACCOUNT_BLOCKED"
+	case errors.Is(err, model.ErrSessionRevoked), errors.Is(err, model.ErrInvalidSession):
+		code, reason = websocket.ClosePolicyViolation, "SESSION_REVOKED"
+	}
+
+	_ = connection.conn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(code, reason), time.Now().Add(h.cfg.WriteTimeout))
+
+	return err
 }
 
 func (h *WSHandler) handleCommand(ctx context.Context, connection *wsConnection, payload []byte) error {

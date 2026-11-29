@@ -1,9 +1,9 @@
 package grpc
 
 import (
-	profilepb "dating-app/gen/go/profile/v1"
 	matchpb "dating-app/services/matching/api/gen/go/match/v1"
 	"dating-app/services/matching/internal/model"
+	profilepb "dating-app/services/profile/api/gen/go/profile/v1"
 	"google.golang.org/protobuf/types/known/timestamppb"
 	"strconv"
 )

@@ -9,13 +9,14 @@ import (
 	"dating-app/gateway/internal/handler"
 	"dating-app/gateway/internal/logging"
 	"dating-app/gateway/internal/middleware"
-	authpb "dating-app/gen/go/auth/v1"
+	"dating-app/gateway/internal/port"
 	onlineconfpb "dating-app/gen/go/onlineconf/v1"
-	profilepb "dating-app/gen/go/profile/v1"
 	"dating-app/pkg/onlineconf"
 	"dating-app/pkg/telemetry"
+	authpb "dating-app/services/auth/api/gen/go/auth/v1"
 	chatpb "dating-app/services/chat/api/gen/go/chat/v1"
 	matchpb "dating-app/services/matching/api/gen/go/match/v1"
+	profilepb "dating-app/services/profile/api/gen/go/profile/v1"
 	"fmt"
 	"log/slog"
 	"net"
@@ -47,6 +48,7 @@ type handlers struct {
 	config     *handler.ClientConfigHandler
 	onlineConf *handler.OnlineConfHandler
 	admins     middleware.AdminChecker
+	access     port.AccessChecker
 }
 
 const maxChatGRPCMessageSize = 12 << 20
@@ -201,7 +203,7 @@ func run(ctx context.Context, cfg *config.Config) error {
 	chatHandler := handler.NewChatHandler(chatAdapter)
 	reportAdapter := client.NewReportAdapter(chatClient)
 	reportHandler := handler.NewReportHandler(reportAdapter)
-	wsHandler := handler.NewWSHandler(cfg.WebSocket, chatAdapter)
+	wsHandler := handler.NewWSHandler(cfg.WebSocket, chatAdapter, authAdapter)
 
 	h := handlers{
 		auth:       authHandler,
@@ -220,6 +222,7 @@ func run(ctx context.Context, cfg *config.Config) error {
 		config:     handler.NewClientConfigHandler(runtimeSettings),
 		onlineConf: handler.NewOnlineConfHandler(onlineConfAdapter),
 		admins:     onlineConfAdapter,
+		access:     authAdapter,
 	}
 
 	metrics, err := telemetry.New("gateway")
@@ -280,7 +283,7 @@ func newRouter(cfg *config.Config, issuer *auth.JWTIssuer, h handlers) *mux.Rout
 	r.HandleFunc(handler.PhotoRoutePrefix+"{key:.+}", h.photo.Get).Methods(http.MethodGet, http.MethodHead)
 
 	api := r.PathPrefix("/api/v1").Subrouter()
-	requireAuth := middleware.Auth(issuer)
+	requireAuth := middleware.Auth(issuer, h.access)
 	r.Handle("/ws", requireAuth(h.ws)).Methods(http.MethodGet)
 
 	authed := func(fn handler.UserHandlerFunc) http.Handler { return requireAuth(handler.WithUser(fn)) }
@@ -330,7 +333,7 @@ func newRouter(cfg *config.Config, issuer *auth.JWTIssuer, h handlers) *mux.Rout
 	api.Handle("/matches/{match_id}/place-searches/{search_id}", authed(h.event.GetSearch)).Methods(http.MethodGet)
 	api.Handle("/matches/{match_id}/place-searches/{search_id}/results", authed(h.event.Submit)).Methods(http.MethodPost)
 
-	api.Handle("/config", middleware.OptionalAuth(issuer)(http.HandlerFunc(h.config.Get))).Methods(http.MethodGet)
+	api.Handle("/config", middleware.OptionalAuth(issuer, h.access)(http.HandlerFunc(h.config.Get))).Methods(http.MethodGet)
 
 	// админка OnlineConf
 	admin := api.PathPrefix("/admin").Subrouter()

@@ -7,7 +7,7 @@
 package matchpb
 
 import (
-	v1 "dating-app/gen/go/profile/v1"
+	v1 "dating-app/services/profile/api/gen/go/profile/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"

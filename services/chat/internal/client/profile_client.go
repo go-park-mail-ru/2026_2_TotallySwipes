@@ -2,8 +2,8 @@ package client
 
 import (
 	"context"
-	profilepb "dating-app/gen/go/profile/v1"
 	"dating-app/services/chat/internal/model"
+	profilepb "dating-app/services/profile/api/gen/go/profile/v1"
 	"fmt"
 )
 

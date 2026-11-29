@@ -14,6 +14,7 @@ var (
 	ErrAccountAdminRequired   = errors.New("account admin required")
 	ErrInvalidAccountRequest  = errors.New("invalid account request")
 	ErrInvalidSession         = errors.New("invalid session")
+	ErrSessionRevoked         = errors.New("session revoked")
 	ErrInvalidSwipe           = errors.New("invalid self-swipe")
 	ErrProfileIncomplete      = errors.New("profile incomplete")
 	ErrLocationRequired       = errors.New("location required")

@@ -201,7 +201,8 @@ paths:
       description: >-
         Меняет refresh-токен из cookie refresh_token на новую пару токенов.
         Старый refresh-токен отзывается и повторно не принимается. Вызывать,
-        когда защищённая ручка ответила 401. Если сессия отсутствует, истекла
+        когда защищённая ручка ответила 401 ACCESS_TOKEN_EXPIRED. При SESSION_REVOKED
+        выполнять refresh не нужно. Если сессия отсутствует, истекла
         или отозвана, необходимо войти заново. Заблокированный аккаунт получает 403 ACCOUNT_BLOCKED; новые токены не выдаются.
       responses:
         '403':
@@ -216,7 +217,9 @@ paths:
         '401':
           description: >-
             Cookie refresh_token нет, сессия истекла, отозвана или токен уже
-            использован. Cookie access_token и refresh_token удаляются.
+            использован. Для отозванной сессии code = SESSION_REVOKED;
+            для отсутствующей или истёкшей сессии code = UNAUTHORIZED.
+            Cookie access_token и refresh_token удаляются. Необходимо войти заново.
           content:
             application/json:
               schema:
@@ -268,6 +271,10 @@ paths:
         не фиксируя число вопросов или шкалу. GET не создаёт прохождение.
         ID вопросов — номера пунктов TIPI от '1' до '10'.
       responses:
+        '403':
+          "$ref": "#/components/responses/AccountBlocked"
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Полный тест с вопросами и общей шкалой ответов.
           content:
@@ -275,7 +282,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CompatibilityTest'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -290,6 +297,10 @@ paths:
         POST /api/v1/tests/{test_id}/results: big_five и personality_type последнего
         прохождения. Повторное прохождение заменяет результат, прошлые попытки не смешиваются.
       responses:
+        '403':
+          "$ref": "#/components/responses/AccountBlocked"
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Текущие результаты пользователя по тестам.
           content:
@@ -297,7 +308,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TestResult'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '404':
           description: Пользователь ещё не проходил тест.
           content:
@@ -363,8 +374,10 @@ paths:
                 - question_id: '2'
                   value: 2
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '403':
-          $ref: '#/components/responses/CSRFInvalid'
+          "$ref": "#/components/responses/CSRFInvalidWithAccountBlocked"
         '201':
           description: Ответы и рассчитанные показатели сохранены.
           content:
@@ -372,7 +385,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TestResult'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '400':
           description: Некорректный JSON, типы, неизвестные поля или формат test_id.
           content:
@@ -436,6 +449,10 @@ paths:
         Если missing не пуст, клиент ведёт пользователя на онбординг.
         Пройден ли психотест, видно по GET /api/v1/tests/results/me (404 - не пройден).
       responses:
+        '403':
+          "$ref": "#/components/responses/AccountBlocked"
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Данные получены
           content:
@@ -469,7 +486,7 @@ paths:
                   missing:
                     $ref: '#/components/schemas/Missing'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -480,6 +497,10 @@ paths:
       summary: Своя анкета целиком
       description: Используется онбордингом и редактированием профиля. Незаполненные поля - null.
       responses:
+        '403':
+          "$ref": "#/components/responses/AccountBlocked"
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Анкета
           content:
@@ -487,7 +508,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Profile'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '500':
           $ref: '#/components/responses/InternalServerError'
     patch:
@@ -512,8 +533,10 @@ paths:
               birth_date: '2003-05-01'
               sex: female
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '403':
-          $ref: '#/components/responses/CSRFInvalid'
+          "$ref": "#/components/responses/CSRFInvalidWithAccountBlocked"
         '200':
           description: Анкета после изменения
           content:
@@ -523,7 +546,7 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '500':
@@ -550,8 +573,10 @@ paths:
                   format: binary
                   description: JPEG, PNG или WebP, не больше 5 МБ.
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '403':
-          $ref: '#/components/responses/CSRFInvalid'
+          "$ref": "#/components/responses/CSRFInvalidWithAccountBlocked"
         '201':
           description: Актуальный список фото
           content:
@@ -561,7 +586,7 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '409':
           description: В анкете уже 6 фото
           content:
@@ -608,8 +633,10 @@ paths:
             example:
               photo_ids: [12, 7, 9]
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '403':
-          $ref: '#/components/responses/CSRFInvalid'
+          "$ref": "#/components/responses/CSRFInvalidWithAccountBlocked"
         '200':
           description: Актуальный список фото в новом порядке
           content:
@@ -619,7 +646,7 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '500':
@@ -642,8 +669,10 @@ paths:
             format: int64
             minimum: 1
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '403':
-          $ref: '#/components/responses/CSRFInvalid'
+          "$ref": "#/components/responses/CSRFInvalidWithAccountBlocked"
         '200':
           description: Актуальный список фото
           content:
@@ -653,7 +682,7 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '404':
           description: Фото не найдено в анкете
           content:
@@ -684,6 +713,10 @@ paths:
       summary: Получить своё местоположение
       description: Координаты доступны только владельцу. Если местоположение не задано, location равен null.
       responses:
+        '403':
+          "$ref": "#/components/responses/AccountBlocked"
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Сохранённое местоположение или null
           content:
@@ -703,7 +736,7 @@ paths:
                         latitude: 56.25
                         longitude: 37.99
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '500':
           $ref: '#/components/responses/InternalServerError'
     put:
@@ -723,8 +756,10 @@ paths:
             schema:
               $ref: '#/components/schemas/LocationConfirmRequest'
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '403':
-          $ref: '#/components/responses/CSRFInvalid'
+          "$ref": "#/components/responses/CSRFInvalidWithAccountBlocked"
         '200':
           description: Сохранённое местоположение; location не равен null
           content:
@@ -734,7 +769,7 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '410':
           description: Результат предварительного определения истёк или недоступен текущему пользователю
           content:
@@ -769,7 +804,7 @@ paths:
               $ref: '#/components/schemas/LocationCoordinates'
       responses:
         '403':
-          $ref: '#/components/responses/CSRFInvalid'
+          "$ref": "#/components/responses/CSRFInvalidWithAccountBlocked"
         '200':
           description: Адрес для подтверждения и временный идентификатор результата
           content:
@@ -779,7 +814,7 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '422':
@@ -799,8 +834,24 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
         '503':
-          $ref: '#/components/responses/GeocoderUnavailable'
-
+          description: Геокодер недоступен или вернул ошибку; прежнее местоположение не меняется
+            Также возвращается при недоступности проверки авторизации; не разлогинивать пользователя.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/TestError"
+              examples:
+                existing:
+                  value:
+                    error:
+                      code: GEOCODER_UNAVAILABLE
+                      message: Сервис определения местоположения временно недоступен. Попробуйте
+                        позже.
+                authUnavailable:
+                  value:
+                    error:
+                      code: AUTH_UNAVAILABLE
+                      message: Сервис авторизации временно недоступен
   /api/v1/filters/me:
     get:
       security:
@@ -810,6 +861,10 @@ paths:
         Кого пользователь хочет видеть в ленте. Пока фильтр не задан,
         возвращаются значения по умолчанию: sex=all, age_from=18, age_to=100.
       responses:
+        '403':
+          "$ref": "#/components/responses/AccountBlocked"
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Фильтр
           content:
@@ -817,7 +872,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/SearchFilter'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '500':
           $ref: '#/components/responses/InternalServerError'
     put:
@@ -838,8 +893,10 @@ paths:
               age_from: 20
               age_to: 30
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '403':
-          $ref: '#/components/responses/CSRFInvalid'
+          "$ref": "#/components/responses/CSRFInvalidWithAccountBlocked"
         '200':
           description: Сохранённый фильтр
           content:
@@ -849,7 +906,7 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '500':
@@ -892,6 +949,10 @@ paths:
             format: int64
 
       responses:
+        '403':
+          "$ref": "#/components/responses/AccountBlocked"
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '400':
           $ref: '#/components/responses/ValidationError'
         '200':
@@ -1027,7 +1088,7 @@ paths:
                     description: Курсор следующей порции. null, если продолжения нет.
                     example: 42
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '409':
           description: У текущего пользователя нет заполненной анкеты или геопозиция не зафиксирована
           content:
@@ -1165,14 +1226,16 @@ paths:
                   description: Текст жалобы; должен содержать хотя бы один непробельный символ.
                   example: Пользователь отправляет оскорбительные сообщения.
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '201':
           description: Жалоба создана. Тело ответа отсутствует.
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/CSRFInvalid'
+          "$ref": "#/components/responses/CSRFInvalidWithAccountBlocked"
         '404':
           description: Пользователь, на которого отправляется жалоба, не найден.
           content:
@@ -1215,6 +1278,8 @@ paths:
             format: int64
             minimum: 1
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Страница жалоб, ожидающих рассмотрения.
           content:
@@ -1237,9 +1302,9 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/ReportsAdminForbidden'
+          "$ref": "#/components/responses/ReportsAdminForbiddenWithAccountBlocked"
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -1294,9 +1359,9 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/ReportsAdminWriteForbidden'
+          "$ref": "#/components/responses/ReportsAdminWriteForbiddenWithAccountBlocked"
         '404':
           description: Жалоба не найдена.
           content:
@@ -1321,14 +1386,23 @@ paths:
           $ref: '#/components/responses/UnsupportedMediaType'
         '503':
           description: Сервис блокировки аккаунтов временно недоступен. Решение не подтверждено.
+            Также возвращается при недоступности проверки авторизации; не разлогинивать пользователя.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TestError'
-              example:
-                error:
-                  code: AUTH_UNAVAILABLE
-                  message: Не удалось выполнить блокировку аккаунта. Повторите запрос позже
+                "$ref": "#/components/schemas/TestError"
+              examples:
+                existing:
+                  value:
+                    error:
+                      code: AUTH_UNAVAILABLE
+                      message: Не удалось выполнить блокировку аккаунта. Повторите запрос
+                        позже
+                authUnavailable:
+                  value:
+                    error:
+                      code: AUTH_UNAVAILABLE
+                      message: Сервис авторизации временно недоступен
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -1365,8 +1439,10 @@ paths:
                     активный подбор. Пустой или отсутствующий город при отсутствии подбора даёт LOCATION_REQUIRED.
                   example: Москва
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '403':
-          $ref: '#/components/responses/CSRFInvalid'
+          "$ref": "#/components/responses/CSRFInvalidWithAccountBlocked"
         '201':
           description: Создан подбор; объект сразу содержит общий набор карточек, status — voting
           content:
@@ -1382,7 +1458,7 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '404':
           $ref: '#/components/responses/PlaceSearchNotFound'
         '408':
@@ -1426,6 +1502,10 @@ paths:
             type: string
             format: uuid
       responses:
+        '403':
+          "$ref": "#/components/responses/AccountBlocked"
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Актуальное состояние для вызывающего участника
           content:
@@ -1435,7 +1515,7 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '404':
           $ref: '#/components/responses/PlaceSearchNotFound'
         '500':
@@ -1487,8 +1567,10 @@ paths:
             example:
               liked_event_ids: [4180718]
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '403':
-          $ref: '#/components/responses/CSRFInvalid'
+          "$ref": "#/components/responses/CSRFInvalidWithAccountBlocked"
         '200':
           description: Первый результат принят; актуальное состояние для отправителя
           content:
@@ -1498,7 +1580,7 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '404':
           $ref: '#/components/responses/PlaceSearchNotFound'
         '409':
@@ -1542,6 +1624,10 @@ paths:
           format: int64
           minimum: 1
       responses:
+        '403':
+          "$ref": "#/components/responses/AccountBlocked"
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Анкета получена
           content:
@@ -1666,7 +1752,7 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '404':
           description: Мэтча с пользователем нет или анкета недоступна
           content:
@@ -1741,6 +1827,10 @@ paths:
             default: all
 
       responses:
+        '403':
+          "$ref": "#/components/responses/AccountBlocked"
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Мэтчи загружены. Пустой items возможен при отсутствии подходящих анкет; конец обхода определяется по next_cursor=null.
           content:
@@ -1831,7 +1921,7 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -1846,6 +1936,10 @@ paths:
         и сколько из них текущий пользователь ещё не открывал. Если has_new равен true,
         клиент выделяет счётчик. Мэтч перестаёт быть новым после POST /api/v1/matches/{match_id}/seen.
       responses:
+        '403':
+          "$ref": "#/components/responses/AccountBlocked"
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Счётчик получен
           content:
@@ -1868,7 +1962,7 @@ paths:
                     description: true, если new_count больше нуля.
                     example: true
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -1890,14 +1984,16 @@ paths:
             format: int64
             minimum: 1
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '403':
-          $ref: '#/components/responses/CSRFInvalid'
+          "$ref": "#/components/responses/CSRFInvalidWithAccountBlocked"
         '204':
           description: Мэтч отмечен просмотренным
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '404':
           description: Мэтч не найден или пользователь не участник пары
           content:
@@ -1948,6 +2044,10 @@ paths:
             nullable: true
             default: '0'
       responses:
+        '403':
+          "$ref": "#/components/responses/AccountBlocked"
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Страница чатов, включая пустой список при отсутствии чатов.
           content:
@@ -1957,7 +2057,7 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -1977,6 +2077,10 @@ paths:
       security:
         - cookieAuth: []
       responses:
+        '403':
+          "$ref": "#/components/responses/AccountBlocked"
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Счётчики текущего пользователя, без изменения состояния просмотра.
           content:
@@ -1984,7 +2088,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ChatSummary'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -2005,6 +2109,10 @@ paths:
       parameters:
         - $ref: '#/components/parameters/ChatId'
       responses:
+        '403':
+          "$ref": "#/components/responses/AccountBlocked"
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Данные чата.
           content:
@@ -2014,7 +2122,7 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '404':
           $ref: '#/components/responses/ChatNotFound'
         '500':
@@ -2040,14 +2148,16 @@ paths:
           schema:
             type: string
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '204':
           description: Чат отмечен открытым либо уже был открыт.
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/CSRFInvalid'
+          "$ref": "#/components/responses/CSRFInvalidWithAccountBlocked"
         '404':
           $ref: '#/components/responses/ChatNotFound'
         '500':
@@ -2098,6 +2208,10 @@ paths:
             format: int64
             minimum: 0
       responses:
+        '403':
+          "$ref": "#/components/responses/AccountBlocked"
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Порция истории, в том числе пустая. next_cursor продолжает выбранное направление.
           content:
@@ -2107,7 +2221,7 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '404':
           $ref: '#/components/responses/ChatNotFound'
         '500':
@@ -2162,6 +2276,8 @@ paths:
                   pattern: '\S'
                   description: ID логической отправки; сохраняется при повторах. Рекомендуется UUID.
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '201':
           description: Сообщение сохранено. Ответ и событие могут прийти в любом порядке; клиент объединяет их по message_id.
           content:
@@ -2177,20 +2293,30 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          description: Некорректный CSRF-токен или запрещена переписка.
+          description: Некорректный CSRF-токен или запрещена переписка. Также возвращается
+            при блокировке аккаунта; refresh не выполнять.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TestError'
+                "$ref": "#/components/schemas/TestError"
               examples:
                 messaging:
                   value:
-                    error: {code: MESSAGING_NOT_ALLOWED, message: Отправка сообщений недоступна}
+                    error:
+                      code: MESSAGING_NOT_ALLOWED
+                      message: Отправка сообщений недоступна
                 csrf:
                   value:
-                    error: {code: CSRF_INVALID, message: Некорректный CSRF-токен}
+                    error:
+                      code: CSRF_INVALID
+                      message: Некорректный CSRF-токен
+                accountBlocked:
+                  value:
+                    error:
+                      code: ACCOUNT_BLOCKED
+                      message: Ваш аккаунт заблокирован
         '404':
           $ref: '#/components/responses/ChatNotFound'
         '409':
@@ -2240,6 +2366,10 @@ paths:
             type: string
           example: bytes=0-1023
       responses:
+        '403':
+          "$ref": "#/components/responses/AccountBlocked"
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Файл целиком; Content-Type соответствует проверенному формату файла.
           headers:
@@ -2270,7 +2400,7 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '404':
           description: Чат недоступен, сообщение отсутствует, удалено или не содержит медиа; либо объект отсутствует.
           content:
@@ -2297,6 +2427,8 @@ paths:
       security:
         - cookieAuth: []
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Текущий администратор.
           content:
@@ -2304,10 +2436,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/OnlineConfAdminSession'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/OnlineConfAdminForbidden'
-
+          "$ref": "#/components/responses/OnlineConfAdminForbiddenWithAccountBlocked"
   /api/v1/admin/onlineconf/configs:
     get:
       tags: [OnlineConf Admin]
@@ -2319,6 +2450,8 @@ paths:
         - $ref: '#/components/parameters/OnlineConfScopeFilter'
         - $ref: '#/components/parameters/OnlineConfSearch'
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Список конфигов, отсортированный по scope и key. Если совпадений нет, items пуст.
           content:
@@ -2334,9 +2467,9 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/OnlineConfAdminForbidden'
+          "$ref": "#/components/responses/OnlineConfAdminForbiddenWithAccountBlocked"
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -2367,6 +2500,8 @@ paths:
             example:
               value: 3
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Конфиг обновлён.
           content:
@@ -2382,9 +2517,9 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/OnlineConfWriteForbidden'
+          "$ref": "#/components/responses/OnlineConfWriteForbiddenWithAccountBlocked"
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '500':
@@ -2401,6 +2536,8 @@ paths:
         - $ref: '#/components/parameters/OnlineConfScopeFilter'
         - $ref: '#/components/parameters/OnlineConfSearch'
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Список флагов, отсортированный по scope и key. Если совпадений нет, items пуст.
           content:
@@ -2416,9 +2553,9 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/OnlineConfAdminForbidden'
+          "$ref": "#/components/responses/OnlineConfAdminForbiddenWithAccountBlocked"
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -2450,6 +2587,8 @@ paths:
                 '42': true
                 '57': false
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Флаг обновлён.
           content:
@@ -2465,9 +2604,9 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/OnlineConfWriteForbidden'
+          "$ref": "#/components/responses/OnlineConfWriteForbiddenWithAccountBlocked"
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '500':
@@ -3681,3 +3820,153 @@ components:
                       email: некорректный email
                       age_to: верхняя граница возраста не может быть меньше нижней
 
+    AccountBlocked:
+      description: Аккаунт заблокирован. Фронт показывает блокировку и не вызывает refresh.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/TestError"
+          examples:
+            blocked:
+              value:
+                error:
+                  code: ACCOUNT_BLOCKED
+                  message: Ваш аккаунт заблокирован
+    AccessUnauthorized:
+      description: Нет действительной авторизации. Refresh допускается при ACCESS_TOKEN_EXPIRED;
+        при SESSION_REVOKED требуется новый вход, повторять refresh нельзя.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/TestError"
+          examples:
+            missing:
+              value:
+                error:
+                  code: UNAUTHORIZED
+                  message: Необходима авторизация
+            expired:
+              value:
+                error:
+                  code: ACCESS_TOKEN_EXPIRED
+                  message: Срок действия access-токена истёк
+            revoked:
+              value:
+                error:
+                  code: SESSION_REVOKED
+                  message: Сессия отозвана. Войдите заново
+    AuthUnavailable:
+      description: Не удалось проверить доступ через Auth или его хранилища. Запрос не
+        выполняется; завершать авторизацию или запускать refresh не нужно.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/TestError"
+          examples:
+            unavailable:
+              value:
+                error:
+                  code: AUTH_UNAVAILABLE
+                  message: Сервис авторизации временно недоступен
+    CSRFInvalidWithAccountBlocked:
+      description: Cookie csrf_token или заголовок X-CSRF-Token отсутствует, пустой либо
+        их значения не совпадают. Получите токен через GET /api/v1/auth/csrf и передавайте
+        его в X-CSRF-Token вместе с cookie при изменяющих запросах. Также возвращается
+        при блокировке аккаунта; refresh не выполнять.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/TestError"
+          examples:
+            existing:
+              value:
+                error:
+                  code: CSRF_INVALID
+                  message: Отсутствует или неверный CSRF-токен
+            accountBlocked:
+              value:
+                error:
+                  code: ACCOUNT_BLOCKED
+                  message: Ваш аккаунт заблокирован
+    ReportsAdminForbiddenWithAccountBlocked:
+      description: У пользователя нет прав администратора. Также возвращается при блокировке
+        аккаунта; refresh не выполнять.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/TestError"
+          examples:
+            existing:
+              value:
+                error:
+                  code: ADMIN_ACCESS_DENIED
+                  message: Требуются права администратора
+            accountBlocked:
+              value:
+                error:
+                  code: ACCOUNT_BLOCKED
+                  message: Ваш аккаунт заблокирован
+    ReportsAdminWriteForbiddenWithAccountBlocked:
+      description: У пользователя нет прав администратора или проверка CSRF завершилась
+        ошибкой. Также возвращается при блокировке аккаунта; refresh не выполнять.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/TestError"
+          examples:
+            adminAccess:
+              value:
+                error:
+                  code: ADMIN_ACCESS_DENIED
+                  message: Требуются права администратора
+            csrf:
+              value:
+                error:
+                  code: CSRF_INVALID
+                  message: Отсутствует или неверный CSRF-токен
+            accountBlocked:
+              value:
+                error:
+                  code: ACCOUNT_BLOCKED
+                  message: Ваш аккаунт заблокирован
+    OnlineConfAdminForbiddenWithAccountBlocked:
+      description: У пользователя нет прав администратора. Также возвращается при блокировке
+        аккаунта; refresh не выполнять.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/TestError"
+          examples:
+            existing:
+              value:
+                error:
+                  code: ADMIN_ACCESS_DENIED
+                  message: Требуются права администратора
+            accountBlocked:
+              value:
+                error:
+                  code: ACCOUNT_BLOCKED
+                  message: Ваш аккаунт заблокирован
+    OnlineConfWriteForbiddenWithAccountBlocked:
+      description: У пользователя нет прав администратора или проверка CSRF завершилась
+        ошибкой. Также возвращается при блокировке аккаунта; refresh не выполнять.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/TestError"
+          examples:
+            adminAccess:
+              value:
+                error:
+                  code: ADMIN_ACCESS_DENIED
+                  message: Требуются права администратора
+            csrf:
+              value:
+                error:
+                  code: CSRF_INVALID
+                  message: Отсутствует или неверный CSRF-токен
+            accountBlocked:
+              value:
+                error:
+                  code: ACCOUNT_BLOCKED
+                  message: Ваш аккаунт заблокирован

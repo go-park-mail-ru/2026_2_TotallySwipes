@@ -4,7 +4,7 @@ import (
 	"dating-app/gateway/internal/client/mapper"
 
 	"context"
-	profilepb "dating-app/gen/go/profile/v1"
+	profilepb "dating-app/services/profile/api/gen/go/profile/v1"
 
 	"io"
 	"time"

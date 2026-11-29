@@ -31,18 +31,23 @@ func TestBlockUser(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 
-			users := NewMockUserRepository(gomock.NewController(t))
+			ctrl := gomock.NewController(t)
+			users := NewMockUserRepository(ctrl)
+			sessions := NewMockSessionRepository(ctrl)
 
 			if tc.actor > 0 && tc.target > 0 {
 
 				check := users.EXPECT().IsAdmin(gomock.Any(), tc.actor).Return(tc.admin, tc.adminErr)
 
 				if tc.admin && tc.adminErr == nil {
-					users.EXPECT().BlockUser(gomock.Any(), tc.target).After(check).Return(tc.blockErr)
+					block := users.EXPECT().BlockUser(gomock.Any(), tc.target).After(check).Return(tc.blockErr)
+					if tc.blockErr == nil {
+						sessions.EXPECT().RevokeAll(gomock.Any(), tc.target).After(block).Return(nil)
+					}
 				}
 			}
 
-			err := NewAuthService(users, nil, nil, nil, nil, time.Hour).BlockUser(context.Background(), tc.actor, tc.target)
+			err := NewAuthService(users, nil, sessions, nil, nil, time.Hour).BlockUser(context.Background(), tc.actor, tc.target)
 
 			if !errors.Is(err, tc.wantErr) {
 				t.Fatalf("err=%v want=%v", err, tc.wantErr)

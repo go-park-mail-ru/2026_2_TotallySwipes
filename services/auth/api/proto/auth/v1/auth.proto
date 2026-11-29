@@ -2,13 +2,14 @@ syntax="proto3";
 
 package totallyswipes.auth.v1;
 
-option go_package = "dating-app/gen/go/auth/v1;authpb";
+option go_package = "dating-app/services/auth/api/gen/go/auth/v1;authpb";
 
 import "google/protobuf/timestamp.proto";
 
 
 service AuthService {
     rpc Register(RegisterRequest) returns (RegisterResponse);
+    rpc CheckAccess(CheckAccessRequest) returns (CheckAccessResponse);
     rpc BlockUser(BlockUserRequest) returns (BlockUserResponse);
     rpc Login(LoginRequest) returns (LoginResponse);
     rpc Refresh(RefreshRequest) returns (RefreshResponse);
@@ -65,3 +66,10 @@ message BlockUserRequest {
 }
 
 message BlockUserResponse {}
+
+message CheckAccessRequest {
+    int64 user_id = 1;
+    string session_id = 2;
+}
+
+message CheckAccessResponse {}

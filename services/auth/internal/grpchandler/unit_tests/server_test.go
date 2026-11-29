@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	authpb "dating-app/gen/go/auth/v1"
 	"dating-app/internal/grpcclient"
 	"dating-app/internal/grpcerr"
 	"dating-app/internal/model"
+	authpb "dating-app/services/auth/api/gen/go/auth/v1"
 	"dating-app/services/auth/internal/grpchandler"
 	"dating-app/services/auth/internal/grpcserver"
 
@@ -187,4 +187,8 @@ func TestBlockUserRPC(t *testing.T) {
 	if !errors.Is(err, model.ErrAccountAdminRequired) || status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("wrong access error: %v", err)
 	}
+}
+
+func (f *fakeAuth) CheckAccess(context.Context, int64, string) error {
+	return f.err
 }

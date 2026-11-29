@@ -2,7 +2,7 @@ package client
 
 import (
 	"context"
-	authpb "dating-app/gen/go/auth/v1"
+	authpb "dating-app/services/auth/api/gen/go/auth/v1"
 	"dating-app/services/chat/internal/model"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

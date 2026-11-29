@@ -12,8 +12,6 @@ import (
 	"syscall"
 	"time"
 
-	authpb "dating-app/gen/go/auth/v1"
-	profilepb "dating-app/gen/go/profile/v1"
 	"dating-app/internal/auth"
 	"dating-app/internal/grpcclient"
 	"dating-app/internal/logging"
@@ -23,10 +21,12 @@ import (
 	pgstorage "dating-app/internal/storage/postgres"
 	redisstorage "dating-app/internal/storage/redis"
 	"dating-app/pkg/telemetry"
+	authpb "dating-app/services/auth/api/gen/go/auth/v1"
 	"dating-app/services/auth/internal/client"
 	"dating-app/services/auth/internal/config"
 	"dating-app/services/auth/internal/grpchandler"
 	"dating-app/services/auth/internal/grpcserver"
+	profilepb "dating-app/services/profile/api/gen/go/profile/v1"
 
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"go.opentelemetry.io/otel"

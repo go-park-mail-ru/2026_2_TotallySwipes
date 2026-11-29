@@ -107,6 +107,10 @@ paths:
         - {}
         - cookieAuth: []
       responses:
+        '401':
+          "$ref": "#/components/responses/AccessUnauthorized"
+        '403':
+          "$ref": "#/components/responses/AccountBlocked"
         '200':
           description: Значения настроек
           headers:
@@ -129,7 +133,23 @@ paths:
                     max_file_size_mb: 5
                     allowed_mime_types: [image/jpeg, image/png, image/webp]
         '503':
-          $ref: '#/components/responses/OnlineConfUnavailable'
+          description: Настройки временно недоступны Также возвращается при недоступности
+            проверки авторизации; не разлогинивать пользователя.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+              examples:
+                existing:
+                  value:
+                    error:
+                      code: ONLINECONF_UNAVAILABLE
+                      message: Сервис настроек временно недоступен
+                authUnavailable:
+                  value:
+                    error:
+                      code: AUTH_UNAVAILABLE
+                      message: Сервис авторизации временно недоступен
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -166,19 +186,44 @@ paths:
               type: object
               description: Без изменений, см. основной openapi.yaml
       responses:
+        '401':
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          description: Подбор мест отключён флагом для этого пользователя
+          description: Подбор мест отключён флагом для этого пользователя Также возвращается
+            при блокировке аккаунта; refresh не выполнять.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-              example:
-                error:
-                  code: FEATURE_DISABLED
-                  message: Подбор мест временно недоступен
+                "$ref": "#/components/schemas/Error"
+              examples:
+                existing:
+                  value:
+                    error:
+                      code: FEATURE_DISABLED
+                      message: Подбор мест временно недоступен
+                accountBlocked:
+                  value:
+                    error:
+                      code: ACCOUNT_BLOCKED
+                      message: Ваш аккаунт заблокирован
         '503':
-          $ref: '#/components/responses/OnlineConfUnavailable'
-
+          description: Настройки временно недоступны Также возвращается при недоступности
+            проверки авторизации; не разлогинивать пользователя.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+              examples:
+                existing:
+                  value:
+                    error:
+                      code: ONLINECONF_UNAVAILABLE
+                      message: Сервис настроек временно недоступен
+                authUnavailable:
+                  value:
+                    error:
+                      code: AUTH_UNAVAILABLE
+                      message: Сервис авторизации временно недоступен
   /api/v1/profile/me/photos:
     post:
       tags: [product-changes]
@@ -202,6 +247,10 @@ paths:
               type: object
               description: Без изменений, см. основной openapi.yaml
       responses:
+        '401':
+          "$ref": "#/components/responses/AccessUnauthorized"
+        '403':
+          "$ref": "#/components/responses/AccountBlocked"
         '400':
           description: Файл не подходит под photo_upload_policy
           content:
@@ -224,10 +273,23 @@ paths:
                   code: PHOTO_LIMIT
                   message: Можно загрузить не больше 3 фотографий
         '503':
-          $ref: '#/components/responses/OnlineConfUnavailable'
-
-  # ───────────────────────────── Админка: общее ─────────────────────────────
-
+          description: Настройки временно недоступны Также возвращается при недоступности
+            проверки авторизации; не разлогинивать пользователя.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+              examples:
+                existing:
+                  value:
+                    error:
+                      code: ONLINECONF_UNAVAILABLE
+                      message: Сервис настроек временно недоступен
+                authUnavailable:
+                  value:
+                    error:
+                      code: AUTH_UNAVAILABLE
+                      message: Сервис авторизации временно недоступен
   /api/v1/admin/me:
     get:
       tags: [admin]
@@ -238,6 +300,8 @@ paths:
         - 401 — редирект на `/login?next=/admin/`;
         - 403 — экран «Нет доступа».
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Пользователь — администратор
           content:
@@ -246,9 +310,9 @@ paths:
                 $ref: '#/components/schemas/UserRef'
               example: {user_id: 5, email: admin@swipes.ru}
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/Forbidden'
+          "$ref": "#/components/responses/ForbiddenWithAccountBlocked"
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -258,6 +322,8 @@ paths:
       summary: Список scope
       description: Фиксированный список областей. Используется для вкладок и выпадающего списка в форме.
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Список scope
           content:
@@ -279,12 +345,9 @@ paths:
                   - {scope: matching, title: Matching}
                   - {scope: chat, title: Chat}
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/Forbidden'
-
-  # ───────────────────────────── Админка: конфиги и флаги ─────────────────────────────
-
+          "$ref": "#/components/responses/ForbiddenWithAccountBlocked"
   /api/v1/admin/configs:
     get:
       tags: [admin-configs]
@@ -311,6 +374,8 @@ paths:
             maxLength: 100
           example: map
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Список
           content:
@@ -364,9 +429,9 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/Forbidden'
+          "$ref": "#/components/responses/ForbiddenWithAccountBlocked"
         '500':
           $ref: '#/components/responses/InternalServerError'
     post:
@@ -447,6 +512,8 @@ paths:
                   client_visible: true
                   description: Карта Leaflet в профиле; выключена — остаётся определение по геолокации
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '201':
           description: Создано
           content:
@@ -456,9 +523,9 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/ForbiddenOrCsrf'
+          "$ref": "#/components/responses/ForbiddenOrCsrfWithAccountBlocked"
         '409':
           $ref: '#/components/responses/AlreadyExists'
         '500':
@@ -471,6 +538,8 @@ paths:
       tags: [admin-configs]
       summary: Карточка конфига или флага (с исключениями)
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Настройка
           content:
@@ -508,9 +577,9 @@ paths:
                     created_at: '2026-11-28T12:36:00Z'
                     created_by: {user_id: 5, email: admin@swipes.ru}
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/Forbidden'
+          "$ref": "#/components/responses/ForbiddenWithAccountBlocked"
         '404':
           $ref: '#/components/responses/NotFound'
         '500':
@@ -540,6 +609,8 @@ paths:
               description: Карта выбора местоположения в профиле
               version: 3
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Изменено
           content:
@@ -549,9 +620,9 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/ForbiddenOrCsrf'
+          "$ref": "#/components/responses/ForbiddenOrCsrfWithAccountBlocked"
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
@@ -573,12 +644,14 @@ paths:
             type: integer
             minimum: 1
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '204':
           description: Удалено
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/ForbiddenOrCsrf'
+          "$ref": "#/components/responses/ForbiddenOrCsrfWithAccountBlocked"
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
@@ -616,6 +689,8 @@ paths:
           description: ID пользователя — десятичная строка без ведущих нулей
           example: '311'
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Результат
           content:
@@ -650,9 +725,9 @@ paths:
                 notAFlag:
                   value: {error: {code: NOT_A_FLAG, message: Проверка доступна только для флагов}}
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/Forbidden'
+          "$ref": "#/components/responses/ForbiddenWithAccountBlocked"
         '404':
           $ref: '#/components/responses/NotFound'
         '500':
@@ -688,6 +763,8 @@ paths:
               byId:
                 value: {user_id: 230, enabled: false}
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Исключение создано или обновлено
           content:
@@ -708,9 +785,9 @@ paths:
                 validation:
                   value: {error: {code: VALIDATION_ERROR, message: Некорректные данные, fields: {email: Укажите email или user_id}}}
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/ForbiddenOrCsrf'
+          "$ref": "#/components/responses/ForbiddenOrCsrfWithAccountBlocked"
         '404':
           $ref: '#/components/responses/NotFoundOrUserNotFound'
         '500':
@@ -726,12 +803,14 @@ paths:
       parameters:
         - $ref: '#/components/parameters/CsrfHeader'
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '204':
           description: Удалено (или его и не было)
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/ForbiddenOrCsrf'
+          "$ref": "#/components/responses/ForbiddenOrCsrfWithAccountBlocked"
         '404':
           $ref: '#/components/responses/NotFound'
         '500':
@@ -771,6 +850,8 @@ paths:
             maximum: 100
             default: 50
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Страница истории
           content:
@@ -808,9 +889,9 @@ paths:
                     created_at: '2026-11-28T12:30:00Z'
                 next_before_id: 901
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/Forbidden'
+          "$ref": "#/components/responses/ForbiddenWithAccountBlocked"
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -847,6 +928,8 @@ paths:
                   description: Текущая версия настройки
             example: {version: 4}
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Значение возвращено
           content:
@@ -856,9 +939,9 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/ForbiddenOrCsrf'
+          "$ref": "#/components/responses/ForbiddenOrCsrfWithAccountBlocked"
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
@@ -871,6 +954,8 @@ paths:
       tags: [admin-admins]
       summary: '[extra] Список администраторов'
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Администраторы
           content:
@@ -888,9 +973,9 @@ paths:
                   - {user_id: 5, email: admin@swipes.ru, granted_by: null, created_at: '2026-11-28T10:00:00Z'}
                   - {user_id: 7, email: egor@swipes.ru, granted_by: {user_id: 5, email: admin@swipes.ru}, created_at: '2026-11-28T15:40:00Z'}
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/Forbidden'
+          "$ref": "#/components/responses/ForbiddenWithAccountBlocked"
     post:
       tags: [admin-admins]
       summary: '[extra] Выдать доступ к админке'
@@ -911,6 +996,8 @@ paths:
                   format: email
             example: {email: egor@swipes.ru}
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '201':
           description: Администратор добавлен
           content:
@@ -920,9 +1007,9 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/ForbiddenOrCsrf'
+          "$ref": "#/components/responses/ForbiddenOrCsrfWithAccountBlocked"
         '404':
           $ref: '#/components/responses/UserNotFound'
         '409':
@@ -938,6 +1025,8 @@ paths:
       parameters:
         - $ref: '#/components/parameters/CsrfHeader'
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '204':
           description: Доступ отозван
         '400':
@@ -948,9 +1037,9 @@ paths:
                 $ref: '#/components/schemas/Error'
               example: {error: {code: LAST_ADMIN, message: Нельзя удалить последнего администратора}}
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/ForbiddenOrCsrf'
+          "$ref": "#/components/responses/ForbiddenOrCsrfWithAccountBlocked"
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -981,6 +1070,8 @@ paths:
                   minimum: 1
             example: {version: 4}
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Ступень повышена
           content:
@@ -1001,9 +1092,9 @@ paths:
                 finished:
                   value: {error: {code: ROLLOUT_FINISHED, message: Флаг уже раскатан на 100%}}
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/ForbiddenOrCsrf'
+          "$ref": "#/components/responses/ForbiddenOrCsrfWithAccountBlocked"
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
@@ -1038,6 +1129,8 @@ paths:
                   minimum: 1
             example: {percent: 0, version: 5}
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Откат выполнен
           content:
@@ -1047,9 +1140,9 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/ForbiddenOrCsrf'
+          "$ref": "#/components/responses/ForbiddenOrCsrfWithAccountBlocked"
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
@@ -1060,6 +1153,8 @@ paths:
       tags: [admin-rollout]
       summary: '[extra] Регламенты раскатки'
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Список регламентов
           content:
@@ -1077,9 +1172,9 @@ paths:
                   - {id: 1, name: Стандарт, stages: [1, 10, 25, 50, 100], min_interval_seconds: 60, requires_approval: true, flags_count: 1}
                   - {id: 2, name: Осторожно, stages: [1, 5, 10, 20, 50, 100], min_interval_seconds: 600, requires_approval: true, flags_count: 0}
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/Forbidden'
+          "$ref": "#/components/responses/ForbiddenWithAccountBlocked"
     post:
       tags: [admin-rollout]
       summary: '[extra] Создать регламент'
@@ -1094,6 +1189,8 @@ paths:
               $ref: '#/components/schemas/RolloutPolicyInput'
             example: {name: Осторожно, stages: [1, 5, 10, 20, 50, 100], min_interval_seconds: 600, requires_approval: true}
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '201':
           description: Создано
           content:
@@ -1103,10 +1200,9 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/ForbiddenOrCsrf'
-
+          "$ref": "#/components/responses/ForbiddenOrCsrfWithAccountBlocked"
   /api/v1/admin/rollout-policies/{policy_id}:
     parameters:
       - name: policy_id
@@ -1129,6 +1225,8 @@ paths:
             schema:
               $ref: '#/components/schemas/RolloutPolicyInput'
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '200':
           description: Изменено
           content:
@@ -1138,9 +1236,9 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/ForbiddenOrCsrf'
+          "$ref": "#/components/responses/ForbiddenOrCsrfWithAccountBlocked"
         '404':
           $ref: '#/components/responses/NotFound'
     delete:
@@ -1149,12 +1247,14 @@ paths:
       parameters:
         - $ref: '#/components/parameters/CsrfHeader'
       responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
         '204':
           description: Удалено
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          "$ref": "#/components/responses/AccessUnauthorized"
         '403':
-          $ref: '#/components/responses/ForbiddenOrCsrf'
+          "$ref": "#/components/responses/ForbiddenOrCsrfWithAccountBlocked"
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
@@ -1795,3 +1895,92 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
           example: {error: {code: INTERNAL_SERVER_ERROR, message: Внутренняя ошибка сервера}}
+    AccountBlocked:
+      description: Аккаунт заблокирован. Фронт показывает блокировку и не вызывает refresh.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+          examples:
+            blocked:
+              value:
+                error:
+                  code: ACCOUNT_BLOCKED
+                  message: Ваш аккаунт заблокирован
+    AccessUnauthorized:
+      description: Нет действительной авторизации. Refresh допускается при ACCESS_TOKEN_EXPIRED;
+        при SESSION_REVOKED требуется новый вход, повторять refresh нельзя.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+          examples:
+            missing:
+              value:
+                error:
+                  code: UNAUTHORIZED
+                  message: Необходима авторизация
+            expired:
+              value:
+                error:
+                  code: ACCESS_TOKEN_EXPIRED
+                  message: Срок действия access-токена истёк
+            revoked:
+              value:
+                error:
+                  code: SESSION_REVOKED
+                  message: Сессия отозвана. Войдите заново
+    AuthUnavailable:
+      description: Не удалось проверить доступ через Auth или его хранилища. Запрос не
+        выполняется; завершать авторизацию или запускать refresh не нужно.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+          examples:
+            unavailable:
+              value:
+                error:
+                  code: AUTH_UNAVAILABLE
+                  message: Сервис авторизации временно недоступен
+    ForbiddenWithAccountBlocked:
+      description: Пользователь не администратор Также возвращается при блокировке аккаунта;
+        refresh не выполнять.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+          examples:
+            existing:
+              value:
+                error:
+                  code: FORBIDDEN
+                  message: Нет доступа к админке
+            accountBlocked:
+              value:
+                error:
+                  code: ACCOUNT_BLOCKED
+                  message: Ваш аккаунт заблокирован
+    ForbiddenOrCsrfWithAccountBlocked:
+      description: Пользователь не администратор или неверный CSRF-токен Также возвращается
+        при блокировке аккаунта; refresh не выполнять.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+          examples:
+            forbidden:
+              value:
+                error:
+                  code: FORBIDDEN
+                  message: Нет доступа к админке
+            csrf:
+              value:
+                error:
+                  code: CSRF_INVALID
+                  message: Отсутствует или неверный CSRF-токен
+            accountBlocked:
+              value:
+                error:
+                  code: ACCOUNT_BLOCKED
+                  message: Ваш аккаунт заблокирован

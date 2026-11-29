@@ -18,6 +18,7 @@ const (
 )
 
 var ErrInvalidToken = errors.New("invalid token")
+var ErrAccessTokenExpired = errors.New("access token expired")
 
 type accessClaims struct {
 	SessionID string `json:"sid"`
@@ -56,6 +57,13 @@ func (j *JWTIssuer) Issue(userID int64, sessionID string) (string, time.Time, er
 
 // Parse проверяет подпись и срок действия, возвращает id пользователя и сессии
 func (j *JWTIssuer) Parse(tokenString string) (int64, string, error) {
+
+	userID, sessionID, _, err := j.ParseWithExpiry(tokenString)
+
+	return userID, sessionID, err
+}
+
+func (j *JWTIssuer) ParseWithExpiry(tokenString string) (int64, string, time.Time, error) {
 	var claims accessClaims
 	_, err := jwt.ParseWithClaims(tokenString, &claims,
 		func(*jwt.Token) (any, error) { return j.secret, nil },
@@ -64,14 +72,17 @@ func (j *JWTIssuer) Parse(tokenString string) (int64, string, error) {
 		jwt.WithTimeFunc(j.now),
 	)
 	if err != nil {
-		return 0, "", fmt.Errorf("%w: %w", ErrInvalidToken, err)
+		if errors.Is(err, jwt.ErrTokenExpired) && !errors.Is(err, jwt.ErrTokenSignatureInvalid) && !errors.Is(err, jwt.ErrTokenUnverifiable) {
+			return 0, "", time.Time{}, fmt.Errorf("%w: %w: %w", ErrInvalidToken, ErrAccessTokenExpired, err)
+		}
+		return 0, "", time.Time{}, fmt.Errorf("%w: %w", ErrInvalidToken, err)
 	}
 
 	userID, err := strconv.ParseInt(claims.Subject, 10, 64)
 	if err != nil || userID <= 0 {
-		return 0, "", fmt.Errorf("%w: bad subject %q", ErrInvalidToken, claims.Subject)
+		return 0, "", time.Time{}, fmt.Errorf("%w: bad subject %q", ErrInvalidToken, claims.Subject)
 	}
-	return userID, claims.SessionID, nil
+	return userID, claims.SessionID, claims.ExpiresAt.Time, nil
 }
 
 func NewRefreshToken() (string, error) {

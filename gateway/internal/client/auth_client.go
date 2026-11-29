@@ -5,7 +5,7 @@ import (
 	"dating-app/gateway/internal/client/mapper"
 	"dating-app/gateway/internal/grpcerr"
 	"dating-app/gateway/internal/model"
-	authpb "dating-app/gen/go/auth/v1"
+	authpb "dating-app/services/auth/api/gen/go/auth/v1"
 	"errors"
 	"strconv"
 )
@@ -65,4 +65,11 @@ func (a *AuthAdapter) Refresh(ctx context.Context, refreshToken string) (model.T
 	}
 
 	return mapper.TokensFromProto(response.GetTokens())
+}
+
+func (a *AuthAdapter) CheckAccess(ctx context.Context, userID int64, sessionID string) error {
+
+	_, err := a.client.CheckAccess(ctx, &authpb.CheckAccessRequest{UserId: userID, SessionId: sessionID})
+
+	return err
 }

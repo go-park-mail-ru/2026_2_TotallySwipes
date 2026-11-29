@@ -26,6 +26,8 @@ type ProfileMissingChecker interface {
 }
 
 type SessionRepository interface {
+	GetByID(ctx context.Context, id string) (*model.Session, error)
+	RevokeAll(ctx context.Context, userID int64) error
 	Create(ctx context.Context, s *model.Session) error
 	// GetByTokenHash возвращает сессию или model.ErrNotFound, в том числе после истечения TTL.
 	GetByTokenHash(ctx context.Context, tokenHash string) (*model.Session, error)
@@ -158,7 +160,7 @@ func (s *AuthService) Refresh(ctx context.Context, refreshToken string) (model.T
 	if err != nil {
 		return model.Tokens{}, fmt.Errorf("get session: %w", err)
 	}
-	if session.Revoked || !s.now().Before(session.ExpiresAt) {
+	if !s.now().Before(session.ExpiresAt) {
 		return model.Tokens{}, fmt.Errorf("refresh session id=%s: %w", session.ID, model.ErrInvalidSession)
 	}
 
@@ -174,6 +176,10 @@ func (s *AuthService) Refresh(ctx context.Context, refreshToken string) (model.T
 
 	if user.IsDisabled {
 		return model.Tokens{}, model.ErrAccountBlocked
+	}
+
+	if session.Revoked {
+		return model.Tokens{}, fmt.Errorf("refresh: %w", model.ErrSessionRevoked)
 	}
 
 	// При гонке двух refresh новую пару получит только запрос, отозвавший старую сессию
@@ -243,5 +249,46 @@ func (s *AuthService) BlockUser(ctx context.Context, actorID, userID int64) erro
 		return model.ErrAccountAdminRequired
 	}
 
-	return s.users.BlockUser(ctx, userID)
+	if err := s.users.BlockUser(ctx, userID); err != nil {
+		return err
+	}
+
+	return s.sessions.RevokeAll(ctx, userID)
+}
+
+func (s *AuthService) CheckAccess(ctx context.Context, userID int64, sessionID string) error {
+
+	if userID <= 0 || sessionID == "" {
+		return model.ErrSessionRevoked
+	}
+
+	user, err := s.users.GetUserByID(ctx, userID)
+
+	if errors.Is(err, model.ErrNotFound) {
+		return model.ErrSessionRevoked
+	}
+
+	if err != nil {
+		return fmt.Errorf("check access user: %w", err)
+	}
+
+	if user.IsDisabled {
+		return model.ErrAccountBlocked
+	}
+
+	session, err := s.sessions.GetByID(ctx, sessionID)
+
+	if errors.Is(err, model.ErrNotFound) {
+		return model.ErrSessionRevoked
+	}
+
+	if err != nil {
+		return fmt.Errorf("check access session: %w", err)
+	}
+
+	if session.UserID != userID || session.Revoked || !s.now().Before(session.ExpiresAt) {
+		return model.ErrSessionRevoked
+	}
+
+	return nil
 }

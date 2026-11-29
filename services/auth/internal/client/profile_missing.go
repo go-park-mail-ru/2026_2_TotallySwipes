@@ -5,7 +5,7 @@ import (
 	"context"
 	"fmt"
 
-	profilepb "dating-app/gen/go/profile/v1"
+	profilepb "dating-app/services/profile/api/gen/go/profile/v1"
 )
 
 // ProfileMissing узнаёт у сервиса анкет, каких обязательных полей не хватает анкете;

@@ -76,7 +76,7 @@ func TestProtectedTestRoutes(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := &psychoTestServiceStub{}
 			r := mux.NewRouter()
-			requireAuth := middleware.Auth(issuer)
+			requireAuth := middleware.Auth(issuer, allowedAccess{})
 			tests := handler.NewPsychoTestHandler(svc)
 			r.Handle("/api/v1/tests/current", requireAuth(handler.WithUser(tests.Current))).Methods(http.MethodGet)
 			r.Handle("/api/v1/tests/results/me", requireAuth(handler.WithUser(tests.MyResult))).Methods(http.MethodGet)
@@ -121,3 +121,7 @@ func TestProtectedTestRoutes(t *testing.T) {
 		})
 	}
 }
+
+type allowedAccess struct{}
+
+func (allowedAccess) CheckAccess(context.Context, int64, string) error { return nil }

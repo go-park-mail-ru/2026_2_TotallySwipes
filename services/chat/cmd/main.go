@@ -7,9 +7,9 @@ import (
 	"net/http"
 	"os/exec"
 
-	authpb "dating-app/gen/go/auth/v1"
-	profilepb "dating-app/gen/go/profile/v1"
 	"dating-app/pkg/telemetry"
+	authpb "dating-app/services/auth/api/gen/go/auth/v1"
+	profilepb "dating-app/services/profile/api/gen/go/profile/v1"
 
 	chatpb "dating-app/services/chat/api/gen/go/chat/v1"
 	"dating-app/services/chat/internal/broker"

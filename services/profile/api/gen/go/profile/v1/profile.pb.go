@@ -3258,7 +3258,7 @@ const file_profile_v1_profile_proto_rawDesc = "" +
 	"\vGetLocation\x12,.totallyswipes.profile.v1.GetLocationRequest\x1a-.totallyswipes.profile.v1.GetLocationResponse\x12y\n" +
 	"\x10SearchCandidates\x121.totallyswipes.profile.v1.SearchCandidatesRequest\x1a2.totallyswipes.profile.v1.SearchCandidatesResponse\x12y\n" +
 	"\x10GetProfilesBatch\x121.totallyswipes.profile.v1.GetProfilesBatchRequest\x1a2.totallyswipes.profile.v1.GetProfilesBatchResponse\x12\x8e\x01\n" +
-	"\x17GetProfileChatSummaries\x128.totallyswipes.profile.v1.GetProfileChatSummariesRequest\x1a9.totallyswipes.profile.v1.GetProfileChatSummariesResponseB(Z&dating-app/gen/go/profile/v1;profilepbb\x06proto3"
+	"\x17GetProfileChatSummaries\x128.totallyswipes.profile.v1.GetProfileChatSummariesRequest\x1a9.totallyswipes.profile.v1.GetProfileChatSummariesResponseB=Z;dating-app/services/profile/api/gen/go/profile/v1;profilepbb\x06proto3"
 
 var (
 	file_profile_v1_profile_proto_rawDescOnce sync.Once

@@ -6,9 +6,9 @@ import (
 	"errors"
 	"strconv"
 
-	authpb "dating-app/gen/go/auth/v1"
 	"dating-app/internal/grpcerr"
 	"dating-app/internal/model"
+	authpb "dating-app/services/auth/api/gen/go/auth/v1"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -16,6 +16,7 @@ import (
 )
 
 type AuthService interface {
+	CheckAccess(ctx context.Context, userID int64, sessionID string) error
 	BlockUser(ctx context.Context, actorID, userID int64) error
 	Register(ctx context.Context, in model.RegisterInput) (model.AuthResult, error)
 	Login(ctx context.Context, email, password string) (model.AuthResult, error)
@@ -99,4 +100,17 @@ func (s *Server) BlockUser(ctx context.Context, req *authpb.BlockUserRequest) (*
 	}
 
 	return &authpb.BlockUserResponse{}, nil
+}
+
+func (s *Server) CheckAccess(ctx context.Context, req *authpb.CheckAccessRequest) (*authpb.CheckAccessResponse, error) {
+
+	if req == nil {
+		return nil, status.Error(codes.Unauthenticated, "missing access request")
+	}
+
+	if err := s.auth.CheckAccess(ctx, req.GetUserId(), req.GetSessionId()); err != nil {
+		return nil, err
+	}
+
+	return &authpb.CheckAccessResponse{}, nil
 }

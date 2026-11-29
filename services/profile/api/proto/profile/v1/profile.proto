@@ -2,7 +2,7 @@ syntax="proto3";
 
 package totallyswipes.profile.v1;
 
-option go_package = "dating-app/gen/go/profile/v1;profilepb";
+option go_package = "dating-app/services/profile/api/gen/go/profile/v1;profilepb";
 
 import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";

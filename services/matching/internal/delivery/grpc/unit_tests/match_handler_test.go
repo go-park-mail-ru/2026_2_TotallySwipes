@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	profilepb "dating-app/gen/go/profile/v1"
 	matchpb "dating-app/services/matching/api/gen/go/match/v1"
 	delivery "dating-app/services/matching/internal/delivery/grpc"
 	"dating-app/services/matching/internal/model"
+	profilepb "dating-app/services/profile/api/gen/go/profile/v1"
 	"github.com/google/uuid"
 	"go.uber.org/mock/gomock"
 	"google.golang.org/grpc/codes"

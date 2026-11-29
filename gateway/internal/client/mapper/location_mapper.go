@@ -2,7 +2,7 @@ package mapper
 
 import (
 	"dating-app/gateway/internal/model"
-	profilepb "dating-app/gen/go/profile/v1"
+	profilepb "dating-app/services/profile/api/gen/go/profile/v1"
 	"fmt"
 )
 
