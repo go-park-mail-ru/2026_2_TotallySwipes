@@ -50,11 +50,8 @@ func (s *MatchService) GetMatches(ctx context.Context, userID int64, limit int, 
 		return nil, model.ErrInvalidMatchesRequest
 	}
 
-	if filter.AgeFrom != nil && (*filter.AgeFrom < 18 || *filter.AgeFrom > 100) ||
-		filter.AgeTo != nil && (*filter.AgeTo < 18 || *filter.AgeTo > 100) ||
-		filter.AgeFrom != nil && filter.AgeTo != nil && *filter.AgeFrom > *filter.AgeTo ||
-		filter.Sex != nil && *filter.Sex != "all" && *filter.Sex != "male" && *filter.Sex != "female" {
-		return nil, model.ErrInvalidMatchesRequest
+	if err := filter.Validate(); err != nil {
+		return nil, err
 	}
 
 	viewer, err := s.profiles.GetProfilesBatch(ctx, []int64{userID}, model.MatchFilter{})

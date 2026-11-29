@@ -18,6 +18,13 @@ type MatchPage struct {
 	NextCursor *int64
 }
 
+type MatchFilter struct {
+	Name    *string
+	AgeFrom *int
+	AgeTo   *int
+	Sex     *SearchSex
+}
+
 type Match struct {
 	ID              int64
 	ChatID          *int64

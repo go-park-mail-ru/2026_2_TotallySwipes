@@ -3,7 +3,9 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -13,7 +15,6 @@ import (
 	onlineconfpb "dating-app/gen/go/onlineconf/v1"
 	profilepb "dating-app/gen/go/profile/v1"
 	"dating-app/internal/geocoder"
-	"dating-app/internal/grpcserver"
 	"dating-app/internal/logging"
 	"dating-app/internal/psychotest"
 	"dating-app/internal/repository/postgres"
@@ -23,12 +24,19 @@ import (
 	redisstorage "dating-app/internal/storage/redis"
 	"dating-app/internal/storage/s3"
 	"dating-app/pkg/onlineconf"
+	"dating-app/pkg/telemetry"
 	"dating-app/services/profile/internal/client"
 	"dating-app/services/profile/internal/config"
 	"dating-app/services/profile/internal/grpchandler"
+	"dating-app/services/profile/internal/grpcserver"
 
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
+	"go.opentelemetry.io/otel"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/health"
+	healthpb "google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/reflection"
 )
 
 const connectTimeout = 5 * time.Second
@@ -119,8 +127,74 @@ func run(ctx context.Context, cfg *config.Config, logger *slog.Logger) error {
 		),
 	)
 
-	srv := grpcserver.New()
+	metrics, err := telemetry.New("profile")
+
+	if err != nil {
+		return err
+	}
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
+		defer cancel()
+
+		if err := metrics.Shutdown(shutdownCtx); err != nil {
+			slog.Warn("shutdown auth telemetry", "error", err)
+		}
+	}()
+
+	otel.SetMeterProvider(metrics.Provider)
+
+	srv := grpc.NewServer(
+		grpc.StatsHandler(
+			otelgrpc.NewServerHandler(
+				otelgrpc.WithMeterProvider(metrics.Provider),
+			),
+		),
+
+		grpc.MaxRecvMsgSize(grpcserver.MaxMsgSize),
+		grpc.MaxSendMsgSize(grpcserver.MaxMsgSize),
+		grpc.ChainUnaryInterceptor(
+			grpcserver.RecoveryInterceptor,
+			grpcserver.RequestIDInterceptor,
+			grpcserver.LoggingInterceptor,
+			grpcserver.ErrorInterceptor,
+		),
+	)
 	profilepb.RegisterProfileServiceServer(srv, server)
 
-	return grpcserver.Run(ctx, srv, cfg.GRPCPort, cfg.ShutdownTimeout)
+	healthServer := health.NewServer()
+	healthpb.RegisterHealthServer(srv, healthServer)
+	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)
+	healthServer.SetServingStatus(profilepb.ProfileService_ServiceDesc.ServiceName, healthpb.HealthCheckResponse_SERVING)
+	defer healthServer.Shutdown()
+
+	reflection.Register(srv)
+
+	listener, err := net.Listen("tcp", ":"+cfg.GRPCPort)
+
+	if err != nil {
+		return fmt.Errorf("listen profile grpc: %w", err)
+	}
+	defer listener.Close()
+
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
+		defer cancel()
+
+		if err := metrics.Shutdown(shutdownCtx); err != nil {
+			slog.Warn("shutdown profile telemetry", "error", err)
+		}
+	}()
+
+	metricsRouter := http.NewServeMux()
+	metricsRouter.Handle("/metrics", metrics.Handler)
+
+	metricsServer := &http.Server{
+		Addr:              ":" + cfg.MetricsAddr,
+		Handler:           metricsRouter,
+		ReadHeaderTimeout: cfg.MetricsReadHeaderTimeout,
+	}
+
+	slog.Info("profile grpc server started", "port", cfg.GRPCPort)
+
+	return serveGRPC(ctx, srv, metricsServer, listener, cfg.ShutdownTimeout, healthServer.Shutdown)
 }

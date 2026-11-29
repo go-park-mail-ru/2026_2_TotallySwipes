@@ -13,6 +13,7 @@ import (
 	onlineconfpb "dating-app/gen/go/onlineconf/v1"
 	profilepb "dating-app/gen/go/profile/v1"
 	"dating-app/pkg/onlineconf"
+	"dating-app/pkg/telemetry"
 	chatpb "dating-app/services/chat/api/gen/go/chat/v1"
 	matchpb "dating-app/services/matching/api/gen/go/match/v1"
 	"fmt"
@@ -24,6 +25,7 @@ import (
 	"syscall"
 
 	"github.com/gorilla/mux"
+	"go.opentelemetry.io/otel"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -40,6 +42,7 @@ type handlers struct {
 	event      *handler.EventHandler
 	photo      *handler.PhotoHandler
 	chat       *handler.ChatHTTPHandler
+	report     *handler.ReportHandler
 	ws         *handler.WSHandler
 	config     *handler.ClientConfigHandler
 	onlineConf *handler.OnlineConfHandler
@@ -196,6 +199,7 @@ func run(ctx context.Context, cfg *config.Config) error {
 	chatClient := chatpb.NewChatServiceClient(chatConn)
 	chatAdapter := client.NewChatAdapter(chatClient)
 	chatHandler := handler.NewChatHandler(chatAdapter)
+	reportHandler := handler.NewReportHandler(chatAdapter)
 	wsHandler := handler.NewWSHandler(cfg.WebSocket, chatAdapter)
 
 	h := handlers{
@@ -210,21 +214,41 @@ func run(ctx context.Context, cfg *config.Config) error {
 		event:      eventHandler,
 		photo:      photoHandler,
 		chat:       chatHandler,
+		report:     reportHandler,
 		ws:         wsHandler,
 		config:     handler.NewClientConfigHandler(runtimeSettings),
 		onlineConf: handler.NewOnlineConfHandler(onlineConfAdapter),
 		admins:     onlineConfAdapter,
 	}
 
+	metrics, err := telemetry.New("gateway")
+
+	if err != nil {
+		return err
+	}
+
+	otel.SetMeterProvider(metrics.Provider)
+	metricsRouter := http.NewServeMux()
+	metricsRouter.Handle("/metrics", metrics.Handler)
+	metricsServer := &http.Server{
+		Addr:              ":" + cfg.MetricsAddr,
+		Handler:           metricsRouter,
+		ReadHeaderTimeout: cfg.MetricsReadHeaderTimeout,
+	}
+
 	issuer := auth.NewJWTIssuer(cfg.Auth.JWTSecret, cfg.Auth.JWTAccessTTL)
 
-	var root http.Handler = newRouter(cfg, issuer, h)
+	router := newRouter(cfg, issuer, h)
+
+	metricsMiddleware, err := middleware.NewMetrics(router, metrics.Provider)
+
+	var root http.Handler = router
 	root = middleware.CSRF(root)
 	root = middleware.CORS(cfg.HTTP.CORSOrigins)(root)
 	root = middleware.Logging(root)
 	root = middleware.RequestID(root)
 	root = middleware.Recovery(root)
-
+	root = metricsMiddleware(root)
 	srv := &http.Server{
 		Addr:              ":" + cfg.HTTP.Port,
 		Handler:           root,
@@ -243,7 +267,7 @@ func run(ctx context.Context, cfg *config.Config) error {
 	defer listener.Close()
 	slog.Info("starting server", "port", cfg.HTTP.Port)
 
-	return serveHTTP(ctx, srv, listener, wsHandler, cfg)
+	return serveHTTP(ctx, srv, metricsServer, listener, wsHandler, cfg)
 }
 
 func newRouter(cfg *config.Config, issuer *auth.JWTIssuer, h handlers) *mux.Router {
@@ -269,6 +293,7 @@ func newRouter(cfg *config.Config, issuer *auth.JWTIssuer, h handlers) *mux.Rout
 
 	api.Handle("/feed", authed(h.feed.Get)).Methods(http.MethodGet)
 	api.Handle("/feed/swipe", authed(h.swipe.Swipe)).Methods(http.MethodPost)
+	api.Handle("/report", authed(h.report.Create)).Methods(http.MethodPost)
 
 	api.Handle("/matches", authed(h.match.List)).Methods(http.MethodGet)
 	api.Handle("/matches/summary", authed(h.match.Summary)).Methods(http.MethodGet)

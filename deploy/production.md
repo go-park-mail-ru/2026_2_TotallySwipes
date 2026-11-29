@@ -77,6 +77,7 @@ SHA используется тот же Compose-проект.
 | `POSTGRES_ENV` | Содержимое `deploy/env/postgres.env` |
 | `MINIO_ENV` | Содержимое `deploy/env/minio.env` |
 | `ONLINECONF_ENV` | Содержимое `deploy/env/onlineconf.env` (роль `onlineconf_app`) |
+| `GRAFANA_ENV` | Содержимое `deploy/env/grafana.env`, включая логин и пароль Grafana |
 
 Все секреты должны содержать заполненные значения, а не `replace-*`.
 Пароли пяти ролей PostgreSQL устанавливаются при каждом деплое из env сервисов.

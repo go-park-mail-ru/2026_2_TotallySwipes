@@ -9,13 +9,15 @@ import (
 )
 
 type Config struct {
-	GRPCPort        string
-	DatabaseURL     string
-	RedisAddr       string
-	ConnectTimeout  time.Duration
-	ShutdownTimeout time.Duration
-	LogDir          string
-	LogLevel        slog.Level
+	MetricsAddr              string
+	MetricsReadHeaderTimeout time.Duration
+	GRPCPort                 string
+	DatabaseURL              string
+	RedisAddr                string
+	ConnectTimeout           time.Duration
+	ShutdownTimeout          time.Duration
+	LogDir                   string
+	LogLevel                 slog.Level
 }
 
 func Load() (*Config, error) {
@@ -23,12 +25,20 @@ func Load() (*Config, error) {
 	var r envReader
 
 	cfg := &Config{
-		GRPCPort:        r.str("GRPC_PORT", "50051"),
-		DatabaseURL:     r.required("DATABASE_URL"),
-		RedisAddr:       r.str("REDIS_ADDR", "redis:6379"),
-		ConnectTimeout:  r.positiveDuration("CONNECT_TIMEOUT", 5*time.Second),
-		ShutdownTimeout: r.positiveDuration("SHUTDOWN_TIMEOUT", 10*time.Second),
-		LogDir:          r.str("LOG_DIR", "./logs/onlineconf"),
+		MetricsAddr:              r.str("METRICS_ADDR", "9091"),
+		MetricsReadHeaderTimeout: r.positiveDuration("METRICS_READ_HEADER_TIMEOUT", 5*time.Second),
+		GRPCPort:                 r.str("GRPC_PORT", "50051"),
+		DatabaseURL:              r.required("DATABASE_URL"),
+		RedisAddr:                r.str("REDIS_ADDR", "redis:6379"),
+		ConnectTimeout:           r.positiveDuration("CONNECT_TIMEOUT", 5*time.Second),
+		ShutdownTimeout:          r.positiveDuration("SHUTDOWN_TIMEOUT", 10*time.Second),
+		LogDir:                   r.str("LOG_DIR", "./logs/onlineconf"),
+	}
+
+	metricsPort, metricsErr := strconv.Atoi(cfg.MetricsAddr)
+
+	if metricsErr != nil || metricsPort < 1 || metricsPort > 65535 {
+		r.fail("METRICS_ADDR", cfg.MetricsAddr, errors.New("must be an integer between 1 and 65535"))
 	}
 
 	port, err := strconv.Atoi(cfg.GRPCPort)

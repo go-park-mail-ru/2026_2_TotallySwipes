@@ -2742,6 +2742,102 @@ func (x *GetChatsResponse) GetPage() *ChatPage {
 	return nil
 }
 
+type CreateReportRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	TargetUserId  int64                  `protobuf:"varint,2,opt,name=target_user_id,json=targetUserId,proto3" json:"target_user_id,omitempty"`
+	Text          string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateReportRequest) Reset() {
+	*x = CreateReportRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateReportRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateReportRequest) ProtoMessage() {}
+
+func (x *CreateReportRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateReportRequest.ProtoReflect.Descriptor instead.
+func (*CreateReportRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *CreateReportRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *CreateReportRequest) GetTargetUserId() int64 {
+	if x != nil {
+		return x.TargetUserId
+	}
+	return 0
+}
+
+func (x *CreateReportRequest) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+type CreateReportResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateReportResponse) Reset() {
+	*x = CreateReportResponse{}
+	mi := &file_chat_v1_chat_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateReportResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateReportResponse) ProtoMessage() {}
+
+func (x *CreateReportResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateReportResponse.ProtoReflect.Descriptor instead.
+func (*CreateReportResponse) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{42}
+}
+
 var File_chat_v1_chat_proto protoreflect.FileDescriptor
 
 const file_chat_v1_chat_proto_rawDesc = "" +
@@ -2953,7 +3049,12 @@ const file_chat_v1_chat_proto_rawDesc = "" +
 	"\x06_limitB\t\n" +
 	"\a_cursor\"G\n" +
 	"\x10GetChatsResponse\x123\n" +
-	"\x04page\x18\x01 \x01(\v2\x1f.totallyswipes.chat.v1.ChatPageR\x04page*\xad\x01\n" +
+	"\x04page\x18\x01 \x01(\v2\x1f.totallyswipes.chat.v1.ChatPageR\x04page\"h\n" +
+	"\x13CreateReportRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12$\n" +
+	"\x0etarget_user_id\x18\x02 \x01(\x03R\ftargetUserId\x12\x12\n" +
+	"\x04text\x18\x03 \x01(\tR\x04text\"\x16\n" +
+	"\x14CreateReportResponse*\xad\x01\n" +
 	"\x0fChatMessageType\x12!\n" +
 	"\x1dCHAT_MESSAGE_TYPE_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16CHAT_MESSAGE_TYPE_TEXT\x10\x01\x12\x1b\n" +
@@ -2963,7 +3064,7 @@ const file_chat_v1_chat_proto_rawDesc = "" +
 	"\x11ChatPageDirection\x12#\n" +
 	"\x1fCHAT_PAGE_DIRECTION_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19CHAT_PAGE_DIRECTION_OLDER\x10\x01\x12\x1d\n" +
-	"\x19CHAT_PAGE_DIRECTION_NEWER\x10\x022\x85\n" +
+	"\x19CHAT_PAGE_DIRECTION_NEWER\x10\x022\xee\n" +
 	"\n" +
 	"\vChatService\x12a\n" +
 	"\n" +
@@ -2980,7 +3081,8 @@ const file_chat_v1_chat_proto_rawDesc = "" +
 	"\n" +
 	"EnsureChat\x12(.totallyswipes.chat.v1.EnsureChatRequest\x1a).totallyswipes.chat.v1.EnsureChatResponse\x12^\n" +
 	"\tSendMedia\x12'.totallyswipes.chat.v1.SendMediaRequest\x1a(.totallyswipes.chat.v1.SendMediaResponse\x12[\n" +
-	"\bGetChats\x12&.totallyswipes.chat.v1.GetChatsRequest\x1a'.totallyswipes.chat.v1.GetChatsResponseB4Z2dating-app/services/chat/api/gen/go/chat/v1;chatpbb\x06proto3"
+	"\bGetChats\x12&.totallyswipes.chat.v1.GetChatsRequest\x1a'.totallyswipes.chat.v1.GetChatsResponse\x12g\n" +
+	"\fCreateReport\x12*.totallyswipes.chat.v1.CreateReportRequest\x1a+.totallyswipes.chat.v1.CreateReportResponseB4Z2dating-app/services/chat/api/gen/go/chat/v1;chatpbb\x06proto3"
 
 var (
 	file_chat_v1_chat_proto_rawDescOnce sync.Once
@@ -2995,7 +3097,7 @@ func file_chat_v1_chat_proto_rawDescGZIP() []byte {
 }
 
 var file_chat_v1_chat_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_chat_v1_chat_proto_msgTypes = make([]protoimpl.MessageInfo, 41)
+var file_chat_v1_chat_proto_msgTypes = make([]protoimpl.MessageInfo, 43)
 var file_chat_v1_chat_proto_goTypes = []any{
 	(ChatMessageType)(0),           // 0: totallyswipes.chat.v1.ChatMessageType
 	(ChatPageDirection)(0),         // 1: totallyswipes.chat.v1.ChatPageDirection
@@ -3040,7 +3142,9 @@ var file_chat_v1_chat_proto_goTypes = []any{
 	(*ChatPage)(nil),               // 40: totallyswipes.chat.v1.ChatPage
 	(*GetChatsRequest)(nil),        // 41: totallyswipes.chat.v1.GetChatsRequest
 	(*GetChatsResponse)(nil),       // 42: totallyswipes.chat.v1.GetChatsResponse
-	(*timestamppb.Timestamp)(nil),  // 43: google.protobuf.Timestamp
+	(*CreateReportRequest)(nil),    // 43: totallyswipes.chat.v1.CreateReportRequest
+	(*CreateReportResponse)(nil),   // 44: totallyswipes.chat.v1.CreateReportResponse
+	(*timestamppb.Timestamp)(nil),  // 45: google.protobuf.Timestamp
 }
 var file_chat_v1_chat_proto_depIdxs = []int32{
 	3,  // 0: totallyswipes.chat.v1.ChatEvent.message_created:type_name -> totallyswipes.chat.v1.MessageCreated
@@ -3060,15 +3164,15 @@ var file_chat_v1_chat_proto_depIdxs = []int32{
 	23, // 14: totallyswipes.chat.v1.DeleteMessageResponse.message:type_name -> totallyswipes.chat.v1.ChatMessage
 	0,  // 15: totallyswipes.chat.v1.ChatMessage.type:type_name -> totallyswipes.chat.v1.ChatMessageType
 	24, // 16: totallyswipes.chat.v1.ChatMessage.attachment:type_name -> totallyswipes.chat.v1.ChatAttachment
-	43, // 17: totallyswipes.chat.v1.ChatMessage.created_at:type_name -> google.protobuf.Timestamp
-	43, // 18: totallyswipes.chat.v1.ChatMessage.edited_at:type_name -> google.protobuf.Timestamp
-	43, // 19: totallyswipes.chat.v1.ChatMessage.deleted_at:type_name -> google.protobuf.Timestamp
+	45, // 17: totallyswipes.chat.v1.ChatMessage.created_at:type_name -> google.protobuf.Timestamp
+	45, // 18: totallyswipes.chat.v1.ChatMessage.edited_at:type_name -> google.protobuf.Timestamp
+	45, // 19: totallyswipes.chat.v1.ChatMessage.deleted_at:type_name -> google.protobuf.Timestamp
 	27, // 20: totallyswipes.chat.v1.ChatCard.peer:type_name -> totallyswipes.chat.v1.ChatPeer
 	28, // 21: totallyswipes.chat.v1.ChatCard.last_message:type_name -> totallyswipes.chat.v1.ChatLastMessage
-	43, // 22: totallyswipes.chat.v1.ChatCard.created_at:type_name -> google.protobuf.Timestamp
-	43, // 23: totallyswipes.chat.v1.ChatCard.last_activity_at:type_name -> google.protobuf.Timestamp
+	45, // 22: totallyswipes.chat.v1.ChatCard.created_at:type_name -> google.protobuf.Timestamp
+	45, // 23: totallyswipes.chat.v1.ChatCard.last_activity_at:type_name -> google.protobuf.Timestamp
 	0,  // 24: totallyswipes.chat.v1.ChatLastMessage.type:type_name -> totallyswipes.chat.v1.ChatMessageType
-	43, // 25: totallyswipes.chat.v1.ChatLastMessage.created_at:type_name -> google.protobuf.Timestamp
+	45, // 25: totallyswipes.chat.v1.ChatLastMessage.created_at:type_name -> google.protobuf.Timestamp
 	31, // 26: totallyswipes.chat.v1.GetMessagesResponse.page:type_name -> totallyswipes.chat.v1.ChatMessagesPage
 	23, // 27: totallyswipes.chat.v1.ChatMessagesPage.items:type_name -> totallyswipes.chat.v1.ChatMessage
 	1,  // 28: totallyswipes.chat.v1.ChatMessagesPage.direction:type_name -> totallyswipes.chat.v1.ChatPageDirection
@@ -3091,21 +3195,23 @@ var file_chat_v1_chat_proto_depIdxs = []int32{
 	36, // 45: totallyswipes.chat.v1.ChatService.EnsureChat:input_type -> totallyswipes.chat.v1.EnsureChatRequest
 	38, // 46: totallyswipes.chat.v1.ChatService.SendMedia:input_type -> totallyswipes.chat.v1.SendMediaRequest
 	41, // 47: totallyswipes.chat.v1.ChatService.GetChats:input_type -> totallyswipes.chat.v1.GetChatsRequest
-	8,  // 48: totallyswipes.chat.v1.ChatService.GetSummary:output_type -> totallyswipes.chat.v1.GetSummaryResponse
-	10, // 49: totallyswipes.chat.v1.ChatService.GetChat:output_type -> totallyswipes.chat.v1.GetChatResponse
-	12, // 50: totallyswipes.chat.v1.ChatService.MarkSeen:output_type -> totallyswipes.chat.v1.MarkSeenResponse
-	30, // 51: totallyswipes.chat.v1.ChatService.GetMessages:output_type -> totallyswipes.chat.v1.GetMessagesResponse
-	19, // 52: totallyswipes.chat.v1.ChatService.DeleteMessage:output_type -> totallyswipes.chat.v1.DeleteMessageResponse
-	21, // 53: totallyswipes.chat.v1.ChatService.ReadChat:output_type -> totallyswipes.chat.v1.ReadChatResponse
-	15, // 54: totallyswipes.chat.v1.ChatService.SendMessage:output_type -> totallyswipes.chat.v1.SendMessageResponse
-	17, // 55: totallyswipes.chat.v1.ChatService.EditMessage:output_type -> totallyswipes.chat.v1.EditMessageResponse
-	2,  // 56: totallyswipes.chat.v1.ChatService.SubscribeEvents:output_type -> totallyswipes.chat.v1.ChatEvent
-	35, // 57: totallyswipes.chat.v1.ChatService.GetMedia:output_type -> totallyswipes.chat.v1.GetMediaResponse
-	37, // 58: totallyswipes.chat.v1.ChatService.EnsureChat:output_type -> totallyswipes.chat.v1.EnsureChatResponse
-	39, // 59: totallyswipes.chat.v1.ChatService.SendMedia:output_type -> totallyswipes.chat.v1.SendMediaResponse
-	42, // 60: totallyswipes.chat.v1.ChatService.GetChats:output_type -> totallyswipes.chat.v1.GetChatsResponse
-	48, // [48:61] is the sub-list for method output_type
-	35, // [35:48] is the sub-list for method input_type
+	43, // 48: totallyswipes.chat.v1.ChatService.CreateReport:input_type -> totallyswipes.chat.v1.CreateReportRequest
+	8,  // 49: totallyswipes.chat.v1.ChatService.GetSummary:output_type -> totallyswipes.chat.v1.GetSummaryResponse
+	10, // 50: totallyswipes.chat.v1.ChatService.GetChat:output_type -> totallyswipes.chat.v1.GetChatResponse
+	12, // 51: totallyswipes.chat.v1.ChatService.MarkSeen:output_type -> totallyswipes.chat.v1.MarkSeenResponse
+	30, // 52: totallyswipes.chat.v1.ChatService.GetMessages:output_type -> totallyswipes.chat.v1.GetMessagesResponse
+	19, // 53: totallyswipes.chat.v1.ChatService.DeleteMessage:output_type -> totallyswipes.chat.v1.DeleteMessageResponse
+	21, // 54: totallyswipes.chat.v1.ChatService.ReadChat:output_type -> totallyswipes.chat.v1.ReadChatResponse
+	15, // 55: totallyswipes.chat.v1.ChatService.SendMessage:output_type -> totallyswipes.chat.v1.SendMessageResponse
+	17, // 56: totallyswipes.chat.v1.ChatService.EditMessage:output_type -> totallyswipes.chat.v1.EditMessageResponse
+	2,  // 57: totallyswipes.chat.v1.ChatService.SubscribeEvents:output_type -> totallyswipes.chat.v1.ChatEvent
+	35, // 58: totallyswipes.chat.v1.ChatService.GetMedia:output_type -> totallyswipes.chat.v1.GetMediaResponse
+	37, // 59: totallyswipes.chat.v1.ChatService.EnsureChat:output_type -> totallyswipes.chat.v1.EnsureChatResponse
+	39, // 60: totallyswipes.chat.v1.ChatService.SendMedia:output_type -> totallyswipes.chat.v1.SendMediaResponse
+	42, // 61: totallyswipes.chat.v1.ChatService.GetChats:output_type -> totallyswipes.chat.v1.GetChatsResponse
+	44, // 62: totallyswipes.chat.v1.ChatService.CreateReport:output_type -> totallyswipes.chat.v1.CreateReportResponse
+	49, // [49:63] is the sub-list for method output_type
+	35, // [35:49] is the sub-list for method input_type
 	35, // [35:35] is the sub-list for extension type_name
 	35, // [35:35] is the sub-list for extension extendee
 	0,  // [0:35] is the sub-list for field type_name
@@ -3147,7 +3253,7 @@ func file_chat_v1_chat_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chat_v1_chat_proto_rawDesc), len(file_chat_v1_chat_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   41,
+			NumMessages:   43,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

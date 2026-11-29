@@ -4,15 +4,18 @@ import (
 	"context"
 	"database/sql"
 	"net"
+	"net/http"
 	"os/exec"
 
 	profilepb "dating-app/gen/go/profile/v1"
+	"dating-app/pkg/telemetry"
 
 	chatpb "dating-app/services/chat/api/gen/go/chat/v1"
 	"dating-app/services/chat/internal/broker"
 	"dating-app/services/chat/internal/client"
 	"dating-app/services/chat/internal/config"
 	delivery "dating-app/services/chat/internal/delivery/grpc"
+	"dating-app/services/chat/internal/grpcserver"
 	"dating-app/services/chat/internal/logging"
 	"dating-app/services/chat/internal/provider"
 	"dating-app/services/chat/internal/repository"
@@ -25,6 +28,8 @@ import (
 	"syscall"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
+	"go.opentelemetry.io/otel"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/health"
@@ -113,7 +118,33 @@ func run(ctx context.Context, cfg *config.Config) error {
 	chatService := service.NewChatService(repo, profiles, eventBroker, storage, mediaLinks, inspector)
 	chatHandler := delivery.NewChatHandler(chatService)
 
-	server := grpc.NewServer(grpc.MaxRecvMsgSize(maxGRPCMessageSize))
+	metrics, err := telemetry.New("chat")
+
+	if err != nil {
+		return err
+	}
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
+		defer cancel()
+
+		if err := metrics.Shutdown(shutdownCtx); err != nil {
+			slog.Warn("shutdown auth telemetry", "error", err)
+		}
+	}()
+
+	otel.SetMeterProvider(metrics.Provider)
+
+	server := grpc.NewServer(
+		grpc.StatsHandler(otelgrpc.NewServerHandler(
+			otelgrpc.WithMeterProvider(metrics.Provider),
+		)),
+		grpc.MaxRecvMsgSize(maxGRPCMessageSize),
+		grpc.ChainUnaryInterceptor(
+			grpcserver.RecoveryInterceptor,
+			grpcserver.RequestIDInterceptor,
+			grpcserver.LoggingInterceptor,
+		),
+	)
 	chatpb.RegisterChatServiceServer(server, chatHandler)
 
 	healthServer := health.NewServer()
@@ -131,5 +162,13 @@ func run(ctx context.Context, cfg *config.Config) error {
 
 	slog.Info("chat grpc started", "port", cfg.GRPCPort)
 
-	return serveGRPC(ctx, server, listener, cfg.ShutdownTimeout, healthServer.Shutdown)
+	metricsRouter := http.NewServeMux()
+	metricsRouter.Handle("/metrics", metrics.Handler)
+	metricsServer := &http.Server{
+		Addr:              ":" + cfg.MetricsAddr,
+		Handler:           metricsRouter,
+		ReadHeaderTimeout: cfg.MetricsReadHeaderTimeout,
+	}
+
+	return serveGRPC(ctx, server, metricsServer, listener, cfg.ShutdownTimeout, healthServer.Shutdown)
 }

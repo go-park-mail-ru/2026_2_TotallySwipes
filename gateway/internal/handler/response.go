@@ -4,6 +4,8 @@ import (
 	"context"
 	"dating-app/gateway/internal/handler/dto"
 	"encoding/json"
+	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 )
@@ -42,4 +44,37 @@ func writeJSON(ctx context.Context, w http.ResponseWriter, status int, payload a
 // writeError отдаёт ошибку; fields - ошибки по полям запроса или nil
 func writeError(ctx context.Context, w http.ResponseWriter, status int, code, message string, fields map[string]string) {
 	writeJSON(ctx, w, status, dto.ErrorResponse{Error: dto.ErrorBody{Code: code, Message: message, Fields: fields}})
+}
+
+// writeChatMediaResponse передаёт медиа от хранилища или формирует ответ об ошибке.
+func writeChatMediaResponse(ctx context.Context, w http.ResponseWriter, response *http.Response) {
+
+	switch response.StatusCode {
+
+	case http.StatusOK, http.StatusPartialContent:
+		for _, header := range []string{"Content-Type", "Content-Length", "Content-Range"} {
+			if value := response.Header.Get(header); value != "" {
+				w.Header().Set(header, value)
+			}
+		}
+		w.Header().Set("Accept-Ranges", "bytes")
+		w.WriteHeader(response.StatusCode)
+
+		if _, err := io.Copy(w, response.Body); err != nil {
+			slog.ErrorContext(ctx, "copy chat media response", "error", err)
+		}
+
+	case http.StatusRequestedRangeNotSatisfiable:
+		w.Header().Set("Accept-Ranges", "bytes")
+		if value := response.Header.Get("Content-Range"); value != "" {
+			w.Header().Set("Content-Range", value)
+		}
+		w.WriteHeader(http.StatusRequestedRangeNotSatisfiable)
+
+	case http.StatusNotFound:
+		writeError(ctx, w, http.StatusNotFound, "MEDIA_NOT_FOUND", "Медиафайл не найден", nil)
+
+	default:
+		writeChatServiceError(ctx, w, "download chat media", fmt.Errorf("storage returned status %d", response.StatusCode), true)
+	}
 }

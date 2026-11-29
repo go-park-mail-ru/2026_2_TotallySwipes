@@ -145,6 +145,9 @@ done
 # MinIO применяет новые учётные данные из env при пересоздании контейнера.
 "${compose[@]}" -p "$core_project" up -d --no-deps --wait minio
 
+# Мониторинг сохраняет метрики, пользователей и дашборды в постоянном проекте.
+"${compose[@]}" -p "$core_project" --profile monitoring up -d --no-build --no-deps --wait node_exporter prometheus grafana
+
 "${compose[@]}" -p "$project" pull "${apps[@]}"
 "${compose[@]}" -p "$core_project" --profile tools run --rm -T --no-deps migrate
 "${compose[@]}" -p "$core_project" exec -T postgres \

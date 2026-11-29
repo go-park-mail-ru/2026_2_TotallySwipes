@@ -2,8 +2,6 @@ package handler
 
 import (
 	"fmt"
-	"io"
-	"log/slog"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -66,34 +64,8 @@ func (h *ChatHTTPHandler) GetMedia(w http.ResponseWriter, r *http.Request, userI
 	}
 	defer response.Body.Close()
 
-	switch response.StatusCode {
+	writeChatMediaResponse(r.Context(), w, response)
 
-	case http.StatusOK, http.StatusPartialContent:
-		for _, header := range []string{"Content-Type", "Content-Length", "Content-Range"} {
-			if value := response.Header.Get(header); value != "" {
-				w.Header().Set(header, value)
-			}
-		}
-		w.Header().Set("Accept-Ranges", "bytes")
-		w.WriteHeader(response.StatusCode)
-
-		if _, err := io.Copy(w, response.Body); err != nil {
-			slog.ErrorContext(r.Context(), "copy chat media response", "error", err)
-		}
-
-	case http.StatusRequestedRangeNotSatisfiable:
-		w.Header().Set("Accept-Ranges", "bytes")
-		if value := response.Header.Get("Content-Range"); value != "" {
-			w.Header().Set("Content-Range", value)
-		}
-		w.WriteHeader(http.StatusRequestedRangeNotSatisfiable)
-
-	case http.StatusNotFound:
-		writeError(r.Context(), w, http.StatusNotFound, "MEDIA_NOT_FOUND", "Медиафайл не найден", nil)
-
-	default:
-		writeChatServiceError(r.Context(), w, "download chat media", fmt.Errorf("storage returned status %d", response.StatusCode), true)
-	}
 }
 
 func validSingleByteRange(value string) bool {

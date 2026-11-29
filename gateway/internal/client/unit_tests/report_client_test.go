@@ -1,0 +1,46 @@
+package client_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"dating-app/gateway/internal/client"
+	"dating-app/gateway/internal/model"
+	chatpb "dating-app/services/chat/api/gen/go/chat/v1"
+	"google.golang.org/grpc"
+)
+
+type stubReportClient struct {
+	chatpb.ChatServiceClient
+	request *chatpb.CreateReportRequest
+	err     error
+}
+
+func (s *stubReportClient) CreateReport(_ context.Context, request *chatpb.CreateReportRequest, _ ...grpc.CallOption) (*chatpb.CreateReportResponse, error) {
+
+	s.request = request
+
+	return &chatpb.CreateReportResponse{}, s.err
+}
+
+func TestChatAdapterCreateReport(t *testing.T) {
+
+	remote := &stubReportClient{}
+	adapter := client.NewChatAdapter(remote)
+	input := model.ReportInput{TargetUserID: 42, Text: "Жалоба"}
+
+	if err := adapter.CreateReport(context.Background(), 1, input); err != nil {
+		t.Fatal(err)
+	}
+
+	if remote.request.GetUserId() != 1 || remote.request.GetTargetUserId() != 42 || remote.request.GetText() != input.Text {
+		t.Fatalf("unexpected request: %v", remote.request)
+	}
+
+	remote.err = errors.New("rpc failed")
+
+	if err := adapter.CreateReport(context.Background(), 1, input); !errors.Is(err, remote.err) {
+		t.Fatalf("expected RPC error, got %v", err)
+	}
+}

@@ -6,6 +6,7 @@ import (
 
 	matchpb "dating-app/services/matching/api/gen/go/match/v1"
 	"dating-app/services/matching/internal/model"
+
 	"github.com/google/uuid"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -37,8 +38,6 @@ type MatchHandler struct {
 	swipes  SwipeService
 	events  EventService
 }
-
-var _ matchpb.MatchServiceServer = (*MatchHandler)(nil)
 
 func NewMatchHandler(matches MatchService, feed FeedService, swipes SwipeService, events EventService) *MatchHandler {
 
@@ -173,19 +172,12 @@ func (h *MatchHandler) Swipe(ctx context.Context, request *matchpb.SwipeRequest)
 
 	switch request.GetAction() {
 	case matchpb.SwipeAction_SWIPE_ACTION_LIKE:
-
 		action = model.SwipeLike
-
 	case matchpb.SwipeAction_SWIPE_ACTION_DISLIKE:
-
 		action = model.SwipeDislike
-
 	case matchpb.SwipeAction_SWIPE_ACTION_SUPER_LIKE:
-
 		action = model.SwipeSuperLike
-
 	default:
-
 		return nil, matchError(ctx, model.ErrInvalidSwipe)
 	}
 

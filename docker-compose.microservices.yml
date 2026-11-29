@@ -230,6 +230,54 @@ services:
       onlineconf:
         condition: service_started
 
+  node_exporter:
+    image: prom/node-exporter:v1.13.1
+    restart: unless-stopped
+    profiles: [monitoring]
+    pid: host
+    command:
+      - --path.rootfs=/host
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run/credentials/.+|var/lib/docker/.+|var/lib/containers/storage/.+)($|/)
+    volumes:
+      - /:/host:ro,rslave
+    networks: [monitoring]
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    restart: unless-stopped
+    profiles: [monitoring]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./deploy/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - microservices_prometheus:/prometheus
+    networks: [data, edge, monitoring]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    restart: unless-stopped
+    profiles: [monitoring]
+    env_file:
+      - path: ./deploy/env/grafana.env
+        format: raw
+    volumes:
+      - microservices_grafana:/var/lib/grafana
+      - ./deploy/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+    networks: [edge]
+    depends_on:
+      prometheus:
+        condition: service_healthy
+
   nginx:
     image: nginx:1.28-alpine
     container_name: totallyswipes-nginx
@@ -267,6 +315,8 @@ networks:
     name: totallyswipes-edge
     external: true
   backend:
+  monitoring:
+    internal: true
   data:
     name: totallyswipes-data
     external: true
@@ -276,3 +326,5 @@ volumes:
   microservices_redisdata:
   microservices_miniodata:
   microservices_logs:
+  microservices_grafana:
+  microservices_prometheus:
