@@ -116,6 +116,22 @@ GRANT SELECT (id, is_disabled) ON TABLE public."user"
 GRANT USAGE ON SEQUENCE public.chat_id_seq, public.message_id_seq
     TO chat_app;
 
+-- Chat читает очередь, создаёт жалобы и сохраняет результат рассмотрения.
+GRANT SELECT, INSERT, UPDATE ON TABLE public.report
+    TO chat_app;
+
+-- Chat использует генератор ID жалоб.
+GRANT USAGE ON SEQUENCE public.report_id_seq
+    TO chat_app;
+
+-- Chat обращается к схеме с таблицей администраторов.
+GRANT USAGE ON SCHEMA onlineconf
+    TO chat_app;
+
+-- Chat проверяет права администратора перед просмотром и рассмотрением жалоб.
+GRANT SELECT ON TABLE onlineconf.admins
+    TO chat_app;
+
 -- Мониторинг читает статистику PostgreSQL без прав изменения прикладных таблиц.
 GRANT pg_monitor TO monitor;
 

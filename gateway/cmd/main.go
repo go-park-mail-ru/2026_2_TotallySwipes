@@ -38,6 +38,7 @@ type handlers struct {
 	event      *handler.EventHandler
 	photo      *handler.PhotoHandler
 	chat       *handler.ChatHTTPHandler
+	report     *handler.ReportHandler
 	ws         *handler.WSHandler
 }
 
@@ -172,6 +173,8 @@ func run(ctx context.Context, cfg *config.Config) error {
 	chatClient := chatpb.NewChatServiceClient(chatConn)
 	chatAdapter := client.NewChatAdapter(chatClient)
 	chatHandler := handler.NewChatHandler(chatAdapter)
+	reportAdapter := client.NewReportAdapter(chatClient)
+	reportHandler := handler.NewReportHandler(reportAdapter)
 	wsHandler := handler.NewWSHandler(cfg.WebSocket, chatAdapter)
 
 	h := handlers{
@@ -186,6 +189,7 @@ func run(ctx context.Context, cfg *config.Config) error {
 		event:      eventHandler,
 		photo:      photoHandler,
 		chat:       chatHandler,
+		report:     reportHandler,
 		ws:         wsHandler,
 	}
 
@@ -242,6 +246,7 @@ func newRouter(cfg *config.Config, issuer *auth.JWTIssuer, h handlers) *mux.Rout
 
 	api.Handle("/feed", authed(h.feed.Get)).Methods(http.MethodGet)
 	api.Handle("/feed/swipe", authed(h.swipe.Swipe)).Methods(http.MethodPost)
+	api.Handle("/admin/reports", authed(h.report.List)).Methods(http.MethodGet)
 
 	api.Handle("/matches", authed(h.match.List)).Methods(http.MethodGet)
 	api.Handle("/matches/summary", authed(h.match.Summary)).Methods(http.MethodGet)
