@@ -57,7 +57,7 @@ func (f *fakeProfiles) ReorderPhotos(_ context.Context, _ int64, photoIDs []int6
 }
 
 func profileRouter(svc *fakeProfiles) http.Handler {
-	h := NewProfileHandler(svc)
+	h := NewProfileHandler(svc, nil)
 	withUser := func(fn UserHandlerFunc) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fn(w, r, 7) })
 	}
@@ -266,7 +266,7 @@ func TestProfileHandler_ReorderPhotos(t *testing.T) {
 		t.Fatalf("status = %d, order = %v, body = %v", rec.Code, svc.order, resp)
 	}
 
-	for _, body := range []string{`{}`, `{"photo_ids": []}`, `{"photo_ids": [1, 1]}`, `{"photo_ids": [0]}`, `{"photo_ids": [1, 2, 3, 4, 5, 6, 7]}`} {
+	for _, body := range []string{`{}`, `{"photo_ids": []}`, `{"photo_ids": [1, 1]}`, `{"photo_ids": [0]}`, `{"photo_ids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]}`} {
 		svc := &fakeProfiles{}
 		rec, resp := put(svc, body)
 		if rec.Code != http.StatusBadRequest || svc.order != nil || errFields(resp)["photo_ids"] == nil {

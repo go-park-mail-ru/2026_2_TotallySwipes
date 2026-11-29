@@ -38,6 +38,8 @@ func matchingAPIError(err error) (apiError, bool) {
 			result.status, result.message = http.StatusConflict, "Результат уже принят. Получите актуальное состояние подбора."
 		case "SEARCH_STATE_CONFLICT":
 			result.status, result.message = http.StatusConflict, "Подбор уже завершён или отменён"
+		case "FEATURE_DISABLED":
+			result.status, result.message = http.StatusForbidden, "Подбор мест временно недоступен"
 		case "TIMEPAD_TIMEOUT":
 			result.status, result.message = http.StatusRequestTimeout, "Сервис подбора событий временно недоступен. Попробуйте позже."
 		default:

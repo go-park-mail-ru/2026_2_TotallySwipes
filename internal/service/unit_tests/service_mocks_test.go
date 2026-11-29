@@ -43,17 +43,17 @@ func (m *MockProfileRepository) EXPECT() *MockProfileRepositoryMockRecorder {
 }
 
 // AddPhoto mocks base method.
-func (m *MockProfileRepository) AddPhoto(ctx context.Context, userID int64, storageKey string) error {
+func (m *MockProfileRepository) AddPhoto(ctx context.Context, userID int64, storageKey string, limit int) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "AddPhoto", ctx, userID, storageKey)
+	ret := m.ctrl.Call(m, "AddPhoto", ctx, userID, storageKey, limit)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // AddPhoto indicates an expected call of AddPhoto.
-func (mr *MockProfileRepositoryMockRecorder) AddPhoto(ctx, userID, storageKey any) *gomock.Call {
+func (mr *MockProfileRepositoryMockRecorder) AddPhoto(ctx, userID, storageKey, limit any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddPhoto", reflect.TypeOf((*MockProfileRepository)(nil).AddPhoto), ctx, userID, storageKey)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddPhoto", reflect.TypeOf((*MockProfileRepository)(nil).AddPhoto), ctx, userID, storageKey, limit)
 }
 
 // DeletePhoto mocks base method.

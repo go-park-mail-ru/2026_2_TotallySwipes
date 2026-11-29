@@ -8,18 +8,21 @@ import (
 )
 
 type Config struct {
-	GRPCPort        string
-	Database        DatabaseConfig
-	Redis           RedisConfig
-	ProfileGRPCAddr string
-	ChatGRPCAddr    string
-	TimepadBaseURL  string
-	TimepadToken    string
-	TimepadTimeout  time.Duration
-	ConnectTimeout  time.Duration
-	ShutdownTimeout time.Duration
-	LogDir          string
-	LogLevel        slog.Level
+	MetricsAddr              string
+	MetricsReadHeaderTimeout time.Duration
+	GRPCPort                 string
+	Database                 DatabaseConfig
+	Redis                    RedisConfig
+	ProfileGRPCAddr          string
+	ChatGRPCAddr             string
+	OnlineConfAddr           string
+	TimepadBaseURL           string
+	TimepadToken             string
+	TimepadTimeout           time.Duration
+	ConnectTimeout           time.Duration
+	ShutdownTimeout          time.Duration
+	LogDir                   string
+	LogLevel                 slog.Level
 }
 
 type DatabaseConfig struct {
@@ -37,7 +40,9 @@ func Load() (*Config, error) {
 	var r envReader
 
 	cfg := &Config{
-		GRPCPort: r.str("GRPC_PORT", "50051"),
+		MetricsAddr:              r.str("METRICS_ADDR", "9091"),
+		MetricsReadHeaderTimeout: r.positiveDuration("METRICS_READ_HEADER_TIMEOUT", 5*time.Second),
+		GRPCPort:                 r.str("GRPC_PORT", "50051"),
 		Database: DatabaseConfig{
 			URL: r.required("DATABASE_URL"),
 		},
@@ -47,12 +52,19 @@ func Load() (*Config, error) {
 		},
 		ProfileGRPCAddr: r.str("PROFILE_GRPC_ADDR", "profile:50051"),
 		ChatGRPCAddr:    r.str("CHAT_GRPC_ADDR", "chat:50051"),
+		OnlineConfAddr:  r.str("ONLINECONF_GRPC_ADDR", "onlineconf:50051"),
 		TimepadBaseURL:  r.str("TIMEPAD_BASE_URL", "https://api.timepad.ru/v1/events.json"),
 		TimepadToken:    r.required("TIMEPAD_API_TOKEN"),
 		TimepadTimeout:  r.positiveDuration("TIMEPAD_HTTP_CLIENT_TIMEOUT", 5*time.Second),
 		ConnectTimeout:  r.positiveDuration("CONNECT_TIMEOUT", 5*time.Second),
 		ShutdownTimeout: r.positiveDuration("SHUTDOWN_TIMEOUT", 10*time.Second),
 		LogDir:          r.str("LOG_DIR", "./logs/matching"),
+	}
+
+	metricsPort, metricsErr := strconv.Atoi(cfg.MetricsAddr)
+
+	if metricsErr != nil || metricsPort < 1 || metricsPort > 65535 {
+		r.fail("METRICS_ADDR", cfg.MetricsAddr, errors.New("must be an integer between 1 and 65535"))
 	}
 
 	port, err := strconv.Atoi(cfg.GRPCPort)

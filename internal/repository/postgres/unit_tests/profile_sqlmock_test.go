@@ -234,7 +234,7 @@ func TestProfileRepo_AddPhoto(t *testing.T) {
 				}
 			}
 			// Act
-			err := repo.AddPhoto(context.Background(), 42, "new.jpg")
+			err := repo.AddPhoto(context.Background(), 42, "new.jpg", model.MaxPhotos)
 			// Assert
 			if !errors.Is(err, tc.wantErr) {
 				t.Fatalf("err=%v want=%v", err, tc.wantErr)

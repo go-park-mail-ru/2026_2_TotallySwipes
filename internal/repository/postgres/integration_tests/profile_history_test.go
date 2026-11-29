@@ -102,11 +102,11 @@ func TestProfileTagHistory(t *testing.T) {
 	}
 
 	for i := 1; i <= model.MaxPhotos; i++ {
-		if err := repo.AddPhoto(ctx, userID, fmt.Sprintf("history/%d.jpg", i)); err != nil {
+		if err := repo.AddPhoto(ctx, userID, fmt.Sprintf("history/%d.jpg", i), model.MaxPhotos); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := repo.AddPhoto(ctx, userID, "history/extra.jpg"); !errors.Is(err, model.ErrPhotoLimit) {
+	if err := repo.AddPhoto(ctx, userID, "history/extra.jpg", model.MaxPhotos); !errors.Is(err, model.ErrPhotoLimit) {
 		t.Fatalf("photo limit: %v", err)
 	}
 	withPhotos, err := repo.GetByUserIDCurrentProfile(ctx, userID)

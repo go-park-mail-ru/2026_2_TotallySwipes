@@ -42,6 +42,20 @@ func (m *MockChatService) EXPECT() *MockChatServiceMockRecorder {
 	return m.recorder
 }
 
+// CreateReport mocks base method.
+func (m *MockChatService) CreateReport(ctx context.Context, userID int64, in model.ReportInput) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateReport", ctx, userID, in)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// CreateReport indicates an expected call of CreateReport.
+func (mr *MockChatServiceMockRecorder) CreateReport(ctx, userID, in any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateReport", reflect.TypeOf((*MockChatService)(nil).CreateReport), ctx, userID, in)
+}
+
 // EnsureChat mocks base method.
 func (m *MockChatService) EnsureChat(ctx context.Context, matchID, firstUserID, secondUserID int64) (int64, bool, error) {
 	m.ctrl.T.Helper()

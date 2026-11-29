@@ -36,6 +36,15 @@ type BigFive struct {
 	Neuroticism       *float64
 }
 
+const (
+	MinSearchAge = 18
+	MaxSearchAge = 100
+
+	SearchSexAll    = "all"
+	SearchSexMale   = "male"
+	SearchSexFemale = "female"
+)
+
 type MatchFilter struct {
 	Name    *string
 	AgeFrom *int
@@ -44,8 +53,33 @@ type MatchFilter struct {
 }
 
 func (f MatchFilter) IsEmpty() bool {
+	return f.Name == nil && f.AgeFrom == nil && f.AgeTo == nil && (f.Sex == nil || *f.Sex == SearchSexAll)
+}
 
-	return f.Name == nil && f.AgeFrom == nil && f.AgeTo == nil && (f.Sex == nil || *f.Sex == "all")
+func (f MatchFilter) Validate() error {
+
+	if f.AgeFrom != nil && (*f.AgeFrom < MinSearchAge || *f.AgeFrom > MaxSearchAge) {
+		return ErrInvalidMatchesRequest
+	}
+
+	if f.AgeTo != nil && (*f.AgeTo < MinSearchAge || *f.AgeTo > MaxSearchAge) {
+		return ErrInvalidMatchesRequest
+	}
+
+	if f.AgeFrom != nil && f.AgeTo != nil && *f.AgeFrom > *f.AgeTo {
+		return ErrInvalidMatchesRequest
+	}
+
+	if f.Sex != nil {
+
+		switch *f.Sex {
+		case SearchSexAll, SearchSexMale, SearchSexFemale:
+		default:
+			return ErrInvalidMatchesRequest
+		}
+	}
+
+	return nil
 }
 
 type SwipeState struct {

@@ -1,0 +1,9 @@
+[
+  {"scope": "matching", "name": "timepad_enabled", "salt": "k3f9a1", "user_id": "1", "bucket": 2881},
+  {"scope": "matching", "name": "timepad_enabled", "salt": "k3f9a1", "user_id": "104", "bucket": 7613},
+  {"scope": "matching", "name": "timepad_enabled", "salt": "k3f9a1", "user_id": "311", "bucket": 865},
+  {"scope": "matching", "name": "timepad_enabled", "salt": "k3f9a1", "user_id": "412", "bucket": 2099},
+  {"scope": "matching", "name": "timepad_enabled", "salt": "k3f9a1", "user_id": "12345", "bucket": 4370},
+  {"scope": "frontend", "name": "map_enabled", "salt": "p0m2x7", "user_id": "104", "bucket": 9036},
+  {"scope": "frontend", "name": "map_enabled", "salt": "p0m2x7", "user_id": "12345", "bucket": 7877}
+]

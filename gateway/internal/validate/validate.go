@@ -343,9 +343,12 @@ func ValidatePhoto(p model.PhotoUpload) error {
 	return nil
 }
 
-// ValidatePhotoOrder - непустой список положительных id без повторов, не длиннее model.MaxPhotos
+// PhotoOrderMaxLen - верхняя граница profile.max_photos
+const PhotoOrderMaxLen = 20
+
+// ValidatePhotoOrder - непустой список положительных id без повторов, не длиннее PhotoOrderMaxLen
 func ValidatePhotoOrder(ids []int64) error {
-	if len(ids) == 0 || len(ids) > model.MaxPhotos {
+	if len(ids) == 0 || len(ids) > PhotoOrderMaxLen {
 		return ErrPhotoOrder
 	}
 	seen := make(map[int64]struct{}, len(ids))
@@ -356,6 +359,14 @@ func ValidatePhotoOrder(ids []int64) error {
 		seen[id] = struct{}{}
 	}
 	return nil
+}
+
+// PhotoContentTypes - форматы фото, которые умеет обрабатывать приложение
+var PhotoContentTypes = []string{"image/jpeg", "image/png", "image/webp"}
+
+// DefaultPhotoPolicy - встроенные ограничения фото, profile.photo_upload_policy может их только ужесточать
+func DefaultPhotoPolicy() model.PhotoPolicy {
+	return model.PhotoPolicy{MaxFileSizeMB: PhotoMaxSize >> 20, AllowedMimeTypes: slices.Clone(PhotoContentTypes)}
 }
 
 // PhotoExt определяет формат по содержимому файла

@@ -8,17 +8,19 @@ import (
 )
 
 type Config struct {
-	GRPCPort        string
-	ProfileGRPCAddr string
-	MinIO           MinIOConfig
-	BrokerQueueSize int
-	FFprobePath     string
-	ConnectTimeout  time.Duration
-	ShutdownTimeout time.Duration
-	LogDir          string
-	LogLevel        slog.Level
-	Database        DatabaseConfig
-	Redis           RedisConfig
+	MetricsAddr              string
+	MetricsReadHeaderTimeout time.Duration
+	GRPCPort                 string
+	ProfileGRPCAddr          string
+	MinIO                    MinIOConfig
+	BrokerQueueSize          int
+	FFprobePath              string
+	ConnectTimeout           time.Duration
+	ShutdownTimeout          time.Duration
+	LogDir                   string
+	LogLevel                 slog.Level
+	Database                 DatabaseConfig
+	Redis                    RedisConfig
 }
 
 type DatabaseConfig struct {
@@ -35,8 +37,10 @@ func Load() (*Config, error) {
 	var r envReader
 
 	cfg := &Config{
-		GRPCPort:        r.str("GRPC_PORT", "50051"),
-		ProfileGRPCAddr: r.str("PROFILE_GRPC_ADDR", "profile:50051"),
+		MetricsAddr:              r.str("METRICS_ADDR", "9091"),
+		MetricsReadHeaderTimeout: r.positiveDuration("METRICS_READ_HEADER_TIMEOUT", 5*time.Second),
+		GRPCPort:                 r.str("GRPC_PORT", "50051"),
+		ProfileGRPCAddr:          r.str("PROFILE_GRPC_ADDR", "profile:50051"),
 		MinIO: MinIOConfig{
 			Endpoint:       r.str("MINIO_ENDPOINT", "minio:9000"),
 			AccessKey:      r.str("MINIO_ACCESS_KEY", "minioadmin"),
@@ -55,6 +59,12 @@ func Load() (*Config, error) {
 		Redis: RedisConfig{
 			Addr: r.str("REDIS_ADDR", "localhost:6379"),
 		},
+	}
+
+	metricsPort, metricsErr := strconv.Atoi(cfg.MetricsAddr)
+
+	if metricsErr != nil || metricsPort < 1 || metricsPort > 65535 {
+		r.fail("METRICS_ADDR", cfg.MetricsAddr, errors.New("must be an integer between 1 and 65535"))
 	}
 
 	port, err := strconv.Atoi(cfg.GRPCPort)

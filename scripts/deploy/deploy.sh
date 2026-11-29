@@ -18,7 +18,7 @@ fi
 release_dir="$app_dir/releases/$IMAGE_TAG"
 project="totallyswipes-${IMAGE_TAG:0:12}"
 core_project="totallyswipes-microservices"
-apps=(auth profile matching chat gateway)
+apps=(onlineconf auth profile matching chat gateway)
 compose=(docker compose -f "$release_dir/docker-compose.microservices.yml")
 export DEPLOYMENT_ID="${IMAGE_TAG:0:12}"
 export NGINX_CONFIG_DIR="$app_dir/nginx/conf.d"
@@ -145,6 +145,9 @@ done
 # MinIO применяет новые учётные данные из env при пересоздании контейнера.
 "${compose[@]}" -p "$core_project" up -d --no-deps --wait minio
 
+# Мониторинг сохраняет метрики, пользователей и дашборды в постоянном проекте.
+"${compose[@]}" -p "$core_project" --profile monitoring up -d --no-build --no-deps --wait node_exporter prometheus grafana
+
 "${compose[@]}" -p "$project" pull "${apps[@]}"
 "${compose[@]}" -p "$core_project" --profile tools run --rm -T --no-deps migrate
 "${compose[@]}" -p "$core_project" exec -T postgres \
@@ -209,7 +212,7 @@ completed=1
 
 # Завершаем только приложения: api у монолита или пять прежних микросервисов.
 if [[ "$previous_project" != "$project" ]]; then
-  for service in gateway api matching chat profile auth; do
+  for service in gateway api matching chat profile auth onlineconf; do
     old_ids=$(docker ps -q \
       --filter "label=com.docker.compose.project=$previous_project" \
       --filter "label=com.docker.compose.service=$service")

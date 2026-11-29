@@ -46,7 +46,7 @@ func TestMatchRepositoryGetMatches(t *testing.T) {
 		}
 		if withPhoto {
 			for i := range 2 {
-				if err := profiles.AddPhoto(ctx, id, fmt.Sprintf("match/%d-%d.jpg", id, i)); err != nil {
+				if err := profiles.AddPhoto(ctx, id, fmt.Sprintf("match/%d-%d.jpg", id, i), model.MaxPhotos); err != nil {
 					t.Fatal(err)
 				}
 			}

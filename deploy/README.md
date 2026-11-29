@@ -31,6 +31,66 @@ done
 - `matching.env` — роль `matching_app`, Redis, Profile, Chat и Timepad.
 - `chat.env` — роль `chat_app`, Profile и медиа.
 - `minio.env` — административная учётная запись MinIO.
+- `grafana.env` — логин, пароль и публичный URL Grafana.
+
+Grafana запускается деплоем в постоянном проекте `totallyswipes-microservices`,
+сохраняет данные в volume `microservices_grafana` и доступна nginx в сети
+`totallyswipes-edge` по адресу `http://grafana:3000`. Порт на сервер не публикуется.
+Для ручного запуска:
+
+```bash
+docker compose -f docker-compose.microservices.yml --profile monitoring up -d node_exporter prometheus grafana
+```
+
+В GitHub Actions секрет `GRAFANA_ENV` должен содержать весь `deploy/env/grafana.env`.
+Параметры `GF_SECURITY_ADMIN_USER` и `GF_SECURITY_ADMIN_PASSWORD` создают администратора
+при первом запуске с пустым хранилищем. Для существующей учётной записи пароль
+меняется в Grafana, а не повторным изменением env.
+
+Публичный адрес — `https://totally-swipes.ru/admin/monitoring/`. Для него нужно отдельно
+добавить маршрут nginx с проксированием на `http://grafana:3000`, сохраняя префикс
+`/admin/monitoring/`, поскольку включён `GF_SERVER_SERVE_FROM_SUB_PATH`.
+Вход выполняется через собственную форму Grafana; JWT основного приложения не используется.
+Источник данных Prometheus подключается автоматически из
+`deploy/monitoring/grafana/provisioning/datasources/prometheus.yml`.
+Prometheus опрашивает Gateway, Auth, Profile, Matching и Chat каждые 15 секунд
+и хранит метрики 15 дней в отдельном volume. Он подключён к сетям `data` и `edge`,
+чтобы обращаться к сервисам по их DNS-именам. OnlineConf пока не опрашивается.
+При переключении релиза в общих сетях временно присутствуют обе версии сервисов;
+статические targets не гарантируют сбор метрик с каждой из них до остановки старой версии.
+Порты Prometheus и Grafana наружу не публикуются. Дашборды настраиваются отдельно.
+
+node_exporter собирает CPU, память, размер и свободное место файловых систем,
+а также дисковые операции всей Linux-машины. Prometheus читает
+`node_exporter:9100/metrics` по внутренней сети `monitoring`; порт наружу не публикуется.
+Для доступа к данным хоста подключены его корень в `/host` только для чтения
+и пространство PID хоста. Docker socket не нужен.
+Конфигурация рассчитана на Linux-сервер; на Docker Desktop метрики относятся к Linux VM.
+
+В Grafana Explore выбрать Prometheus и проверить `up{job="node_exporter"}` — должно быть `1`.
+Общая загрузка CPU машины, проценты:
+
+```promql
+100 * (1 - avg by (instance) (
+  rate(node_cpu_seconds_total{job="node_exporter", mode="idle"}[5m])
+))
+```
+
+Использованная оперативная память машины, проценты:
+
+```promql
+100 * (1 - node_memory_MemAvailable_bytes{job="node_exporter"}
+  / node_memory_MemTotal_bytes{job="node_exporter"})
+```
+
+Занятое место корневой файловой системы, проценты (по доступному обычному пользователю месту):
+
+```promql
+100 * (1 - node_filesystem_avail_bytes{job="node_exporter", mountpoint="/", fstype!="rootfs"}
+  / node_filesystem_size_bytes{job="node_exporter", mountpoint="/", fstype!="rootfs"})
+```
+
+Метрики отдельных Docker-контейнеров после замены cAdvisor не собираются.
 
 `JWT_SECRET` в Auth и Gateway должен совпадать. Пароли в DATABASE_URL должны совпадать
 с паролями соответствующих ролей PostgreSQL. Спецсимволы в паролях внутри URL кодируются.

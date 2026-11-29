@@ -19,4 +19,5 @@ var (
 	ErrTimepadStatusCode      = errors.New("timepad status code")
 	ErrResultAlreadySubmitted = errors.New("result already submitted")
 	ErrSearchStateConflict    = errors.New("search state conflict")
+	ErrFeatureDisabled        = errors.New("feature disabled")
 )

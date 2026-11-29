@@ -300,7 +300,8 @@ func TestValidatePhotoOrder(t *testing.T) {
 		{nil, ErrPhotoOrder},
 		{[]int64{1, 1}, ErrPhotoOrder},
 		{[]int64{-1}, ErrPhotoOrder},
-		{[]int64{1, 2, 3, 4, 5, 6, 7}, ErrPhotoOrder},
+		{[]int64{1, 2, 3, 4, 5, 6, 7}, nil},
+		{[]int64{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21}, ErrPhotoOrder},
 	} {
 		if got := ValidatePhotoOrder(tt.ids); !errors.Is(got, tt.want) {
 			t.Errorf("ValidatePhotoOrder(%v) = %v, want %v", tt.ids, got, tt.want)

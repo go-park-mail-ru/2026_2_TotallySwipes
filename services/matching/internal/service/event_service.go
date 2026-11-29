@@ -28,10 +28,18 @@ type EventRepository interface {
 	CreateSearch(ctx context.Context, state *model.PlaceSearch) (actual *model.PlaceSearch, created bool, err error)
 }
 
+// TimepadSettings - настройки подбора мест из OnlineConf
+type TimepadSettings interface {
+	Timepad(ctx context.Context, userID int64) (enabled bool, limit int, err error)
+}
+
+const defaultEventsLimit = 10
+
 type EventService struct {
 	provider  EventProvider
 	matchRepo EventMatchRepository
 	eventRepo EventRepository
+	settings  TimepadSettings
 }
 
 func NewEvenService(provider EventProvider, mathRepo EventMatchRepository, eventRepo EventRepository) *EventService {
@@ -39,9 +47,9 @@ func NewEvenService(provider EventProvider, mathRepo EventMatchRepository, event
 	return &EventService{provider: provider, matchRepo: mathRepo, eventRepo: eventRepo}
 }
 
-func NewEventService(provider EventProvider, matchRepo EventMatchRepository, eventRepo EventRepository) *EventService {
+func NewEventService(provider EventProvider, matchRepo EventMatchRepository, eventRepo EventRepository, settings TimepadSettings) *EventService {
 
-	return &EventService{provider: provider, matchRepo: matchRepo, eventRepo: eventRepo}
+	return &EventService{provider: provider, matchRepo: matchRepo, eventRepo: eventRepo, settings: settings}
 }
 
 // SearchEventsByCity проверяет участие в мэтче и возвращает активный подбор или создаёт новый по городу; bool сообщает о создании
@@ -69,6 +77,23 @@ func (s *EventService) SearchEventsByCity(ctx context.Context, userID int64, mat
 		return state, false, nil
 	}
 
+	// Активный подбор доступен обоим участникам независимо от флага.
+	limit := defaultEventsLimit
+
+	if s.settings != nil {
+		enabled, configuredLimit, err := s.settings.Timepad(ctx, userID)
+
+		if err != nil {
+			return nil, false, err
+		}
+
+		if !enabled {
+			return nil, false, model.ErrFeatureDisabled
+		}
+
+		limit = configuredLimit
+	}
+
 	city = strings.TrimSpace(city)
 
 	if city == "" {
@@ -93,7 +118,6 @@ func (s *EventService) SearchEventsByCity(ctx context.Context, userID int64, mat
 	}
 
 	var skip int = 0
-	var limit int = 10
 	var expiries time.Duration = 24 * time.Hour
 
 	eventQuery := model.EventQuery{
