@@ -38,3 +38,19 @@ func (a *ReportAdapter) GetReports(ctx context.Context, userID int64, query mode
 
 	return mapper.ReportPageFromProto(response.GetPage())
 }
+
+func (a *ChatAdapter) CreateReport(ctx context.Context, userID int64, in model.ReportInput) error {
+
+	_, err := a.client.CreateReport(ctx, &chatpb.CreateReportRequest{
+		UserId:       userID,
+		TargetUserId: in.TargetUserID,
+		Text:         in.Text,
+	})
+
+	return err
+}
+
+func (a *ReportAdapter) CreateReport(ctx context.Context, userID int64, in model.ReportInput) error {
+
+	return NewChatAdapter(a.client).CreateReport(ctx, userID, in)
+}

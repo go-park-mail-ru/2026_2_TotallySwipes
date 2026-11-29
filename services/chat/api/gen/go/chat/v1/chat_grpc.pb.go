@@ -33,6 +33,7 @@ const (
 	ChatService_SendMedia_FullMethodName       = "/totallyswipes.chat.v1.ChatService/SendMedia"
 	ChatService_GetChats_FullMethodName        = "/totallyswipes.chat.v1.ChatService/GetChats"
 	ChatService_GetReports_FullMethodName      = "/totallyswipes.chat.v1.ChatService/GetReports"
+	ChatService_CreateReport_FullMethodName    = "/totallyswipes.chat.v1.ChatService/CreateReport"
 )
 
 // ChatServiceClient is the client API for ChatService service.
@@ -53,6 +54,7 @@ type ChatServiceClient interface {
 	SendMedia(ctx context.Context, in *SendMediaRequest, opts ...grpc.CallOption) (*SendMediaResponse, error)
 	GetChats(ctx context.Context, in *GetChatsRequest, opts ...grpc.CallOption) (*GetChatsResponse, error)
 	GetReports(ctx context.Context, in *GetReportsRequest, opts ...grpc.CallOption) (*GetReportsResponse, error)
+	CreateReport(ctx context.Context, in *CreateReportRequest, opts ...grpc.CallOption) (*CreateReportResponse, error)
 }
 
 type chatServiceClient struct {
@@ -212,6 +214,16 @@ func (c *chatServiceClient) GetReports(ctx context.Context, in *GetReportsReques
 	return out, nil
 }
 
+func (c *chatServiceClient) CreateReport(ctx context.Context, in *CreateReportRequest, opts ...grpc.CallOption) (*CreateReportResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateReportResponse)
+	err := c.cc.Invoke(ctx, ChatService_CreateReport_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ChatServiceServer is the server API for ChatService service.
 // All implementations must embed UnimplementedChatServiceServer
 // for forward compatibility.
@@ -230,6 +242,7 @@ type ChatServiceServer interface {
 	SendMedia(context.Context, *SendMediaRequest) (*SendMediaResponse, error)
 	GetChats(context.Context, *GetChatsRequest) (*GetChatsResponse, error)
 	GetReports(context.Context, *GetReportsRequest) (*GetReportsResponse, error)
+	CreateReport(context.Context, *CreateReportRequest) (*CreateReportResponse, error)
 	mustEmbedUnimplementedChatServiceServer()
 }
 
@@ -281,6 +294,9 @@ func (UnimplementedChatServiceServer) GetChats(context.Context, *GetChatsRequest
 }
 func (UnimplementedChatServiceServer) GetReports(context.Context, *GetReportsRequest) (*GetReportsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetReports not implemented")
+}
+func (UnimplementedChatServiceServer) CreateReport(context.Context, *CreateReportRequest) (*CreateReportResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateReport not implemented")
 }
 func (UnimplementedChatServiceServer) mustEmbedUnimplementedChatServiceServer() {}
 func (UnimplementedChatServiceServer) testEmbeddedByValue()                     {}
@@ -548,6 +564,24 @@ func _ChatService_GetReports_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ChatService_CreateReport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateReportRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ChatServiceServer).CreateReport(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ChatService_CreateReport_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ChatServiceServer).CreateReport(ctx, req.(*CreateReportRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ChatService_ServiceDesc is the grpc.ServiceDesc for ChatService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -606,6 +640,10 @@ var ChatService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetReports",
 			Handler:    _ChatService_GetReports_Handler,
+		},
+		{
+			MethodName: "CreateReport",
+			Handler:    _ChatService_CreateReport_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

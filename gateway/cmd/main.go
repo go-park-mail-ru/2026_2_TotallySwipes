@@ -10,7 +10,10 @@ import (
 	"dating-app/gateway/internal/logging"
 	"dating-app/gateway/internal/middleware"
 	authpb "dating-app/gen/go/auth/v1"
+	onlineconfpb "dating-app/gen/go/onlineconf/v1"
 	profilepb "dating-app/gen/go/profile/v1"
+	"dating-app/pkg/onlineconf"
+	"dating-app/pkg/telemetry"
 	chatpb "dating-app/services/chat/api/gen/go/chat/v1"
 	matchpb "dating-app/services/matching/api/gen/go/match/v1"
 	"fmt"
@@ -22,6 +25,7 @@ import (
 	"syscall"
 
 	"github.com/gorilla/mux"
+	"go.opentelemetry.io/otel"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -40,6 +44,9 @@ type handlers struct {
 	chat       *handler.ChatHTTPHandler
 	report     *handler.ReportHandler
 	ws         *handler.WSHandler
+	config     *handler.ClientConfigHandler
+	onlineConf *handler.OnlineConfHandler
+	admins     middleware.AdminChecker
 }
 
 const maxChatGRPCMessageSize = 12 << 20
@@ -115,6 +122,25 @@ func run(ctx context.Context, cfg *config.Config) error {
 	}
 	defer profileConn.Close()
 
+	onlineConfConn, err := grpc.NewClient(
+		cfg.GRPC.OnlineConfAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(onlineconf.MaxSnapshotSize)),
+		grpc.WithChainUnaryInterceptor(
+			grpcclient.UnaryInterceptor(0),
+			client.UnaryTimeoutInterceptor(cfg.GRPC.RequestTimeout),
+		),
+	)
+
+	if err != nil {
+		return fmt.Errorf("create onlineconf client: %w", err)
+	}
+	defer onlineConfConn.Close()
+
+	runtimeConfig := onlineconf.New(onlineconfpb.NewConfigReaderClient(onlineConfConn))
+	runtimeSettings := client.NewRuntimeSettings(runtimeConfig)
+	onlineConfAdapter := client.NewOnlineConfAdapter(onlineconfpb.NewConfigAdminClient(onlineConfConn))
+
 	profileClient := profilepb.NewProfileServiceClient(profileConn)
 	profileAdapter := client.NewProfileAdapter(profileClient)
 	photoAdapter := client.NewPhotoAdapter(profileClient)
@@ -122,7 +148,7 @@ func run(ctx context.Context, cfg *config.Config) error {
 	filterAdapter := client.NewFilterAdapter(profileClient)
 	locationAdapter := client.NewLocationAdapter(profileClient)
 
-	profileHandler := handler.NewProfileHandler(profileAdapter)
+	profileHandler := handler.NewProfileHandler(profileAdapter, runtimeSettings)
 	photoHandler := handler.NewPhotoHandler(photoAdapter)
 	psychoHandler := handler.NewPsychoTestHandler(psychoAdapter)
 	filterHandler := handler.NewFilterHandler(filterAdapter)
@@ -191,17 +217,39 @@ func run(ctx context.Context, cfg *config.Config) error {
 		chat:       chatHandler,
 		report:     reportHandler,
 		ws:         wsHandler,
+		config:     handler.NewClientConfigHandler(runtimeSettings),
+		onlineConf: handler.NewOnlineConfHandler(onlineConfAdapter),
+		admins:     onlineConfAdapter,
+	}
+
+	metrics, err := telemetry.New("gateway")
+
+	if err != nil {
+		return err
+	}
+
+	otel.SetMeterProvider(metrics.Provider)
+	metricsRouter := http.NewServeMux()
+	metricsRouter.Handle("/metrics", metrics.Handler)
+	metricsServer := &http.Server{
+		Addr:              ":" + cfg.MetricsAddr,
+		Handler:           metricsRouter,
+		ReadHeaderTimeout: cfg.MetricsReadHeaderTimeout,
 	}
 
 	issuer := auth.NewJWTIssuer(cfg.Auth.JWTSecret, cfg.Auth.JWTAccessTTL)
 
-	var root http.Handler = newRouter(cfg, issuer, h)
+	router := newRouter(cfg, issuer, h)
+
+	metricsMiddleware, err := middleware.NewMetrics(router, metrics.Provider)
+
+	var root http.Handler = router
 	root = middleware.CSRF(root)
 	root = middleware.CORS(cfg.HTTP.CORSOrigins)(root)
 	root = middleware.Logging(root)
 	root = middleware.RequestID(root)
 	root = middleware.Recovery(root)
-
+	root = metricsMiddleware(root)
 	srv := &http.Server{
 		Addr:              ":" + cfg.HTTP.Port,
 		Handler:           root,
@@ -220,7 +268,7 @@ func run(ctx context.Context, cfg *config.Config) error {
 	defer listener.Close()
 	slog.Info("starting server", "port", cfg.HTTP.Port)
 
-	return serveHTTP(ctx, srv, listener, wsHandler, cfg)
+	return serveHTTP(ctx, srv, metricsServer, listener, wsHandler, cfg)
 }
 
 func newRouter(cfg *config.Config, issuer *auth.JWTIssuer, h handlers) *mux.Router {
@@ -246,7 +294,7 @@ func newRouter(cfg *config.Config, issuer *auth.JWTIssuer, h handlers) *mux.Rout
 
 	api.Handle("/feed", authed(h.feed.Get)).Methods(http.MethodGet)
 	api.Handle("/feed/swipe", authed(h.swipe.Swipe)).Methods(http.MethodPost)
-	api.Handle("/admin/reports", authed(h.report.List)).Methods(http.MethodGet)
+	api.Handle("/report", authed(h.report.Create)).Methods(http.MethodPost)
 
 	api.Handle("/matches", authed(h.match.List)).Methods(http.MethodGet)
 	api.Handle("/matches/summary", authed(h.match.Summary)).Methods(http.MethodGet)
@@ -281,6 +329,32 @@ func newRouter(cfg *config.Config, issuer *auth.JWTIssuer, h handlers) *mux.Rout
 	api.Handle("/matches/{match_id}/search-places", authed(h.event.CreateSearch)).Methods(http.MethodPost)
 	api.Handle("/matches/{match_id}/place-searches/{search_id}", authed(h.event.GetSearch)).Methods(http.MethodGet)
 	api.Handle("/matches/{match_id}/place-searches/{search_id}/results", authed(h.event.Submit)).Methods(http.MethodPost)
+
+	api.Handle("/config", middleware.OptionalAuth(issuer)(http.HandlerFunc(h.config.Get))).Methods(http.MethodGet)
+
+	// админка OnlineConf
+	admin := api.PathPrefix("/admin").Subrouter()
+	requireAdmin := middleware.RequireAdmin(h.admins)
+	adminOnly := func(fn handler.UserHandlerFunc) http.Handler {
+		return requireAuth(requireAdmin(handler.WithUser(fn)))
+	}
+	admin.Handle("/reports", adminOnly(h.report.List)).Methods(http.MethodGet)
+	oc := h.onlineConf
+	admin.Handle("/me", authed(oc.Me)).Methods(http.MethodGet)
+	admin.Handle("/scopes", adminOnly(oc.Scopes)).Methods(http.MethodGet)
+	admin.Handle("/configs", adminOnly(oc.ListConfigs)).Methods(http.MethodGet)
+	admin.Handle("/configs", adminOnly(oc.CreateConfig)).Methods(http.MethodPost)
+	admin.Handle("/configs/{config_id}", adminOnly(oc.GetConfig)).Methods(http.MethodGet)
+	admin.Handle("/configs/{config_id}", adminOnly(oc.UpdateConfig)).Methods(http.MethodPut)
+	admin.Handle("/configs/{config_id}", adminOnly(oc.DeleteConfig)).Methods(http.MethodDelete)
+	admin.Handle("/configs/{config_id}/evaluate", adminOnly(oc.Evaluate)).Methods(http.MethodGet)
+	admin.Handle("/configs/{config_id}/overrides", adminOnly(oc.SetOverride)).Methods(http.MethodPost)
+	admin.Handle("/configs/{config_id}/overrides/{user_id}", adminOnly(oc.DeleteOverride)).Methods(http.MethodDelete)
+	admin.Handle("/history", adminOnly(oc.History)).Methods(http.MethodGet)
+	admin.Handle("/history/{history_id}/revert", adminOnly(oc.RevertHistory)).Methods(http.MethodPost)
+	admin.Handle("/admins", adminOnly(oc.ListAdmins)).Methods(http.MethodGet)
+	admin.Handle("/admins", adminOnly(oc.AddAdmin)).Methods(http.MethodPost)
+	admin.Handle("/admins/{user_id}", adminOnly(oc.RemoveAdmin)).Methods(http.MethodDelete)
 
 	return r
 }

@@ -11,14 +11,16 @@ import (
 )
 
 type Config struct {
-	LogDir          string
-	HTTP            HTTPConfig
-	GRPC            GRPCConfig
-	Auth            AuthConfig
-	TLS             TLSConfig
-	WebSocket       WebSocketConfig
-	Logging         LoggingConfig
-	ShutdownTimeout time.Duration
+	MetricsAddr              string
+	MetricsReadHeaderTimeout time.Duration
+	LogDir                   string
+	HTTP                     HTTPConfig
+	GRPC                     GRPCConfig
+	Auth                     AuthConfig
+	TLS                      TLSConfig
+	WebSocket                WebSocketConfig
+	Logging                  LoggingConfig
+	ShutdownTimeout          time.Duration
 }
 
 type HTTPConfig struct {
@@ -35,6 +37,7 @@ type GRPCConfig struct {
 	ProfileAddr    string
 	MatchingAddr   string
 	ChatAddr       string
+	OnlineConfAddr string
 	RequestTimeout time.Duration
 }
 
@@ -70,7 +73,9 @@ func Load() (*Config, error) {
 	var r envReader
 
 	cfg := &Config{
-		LogDir: r.str("LOG_DIR", "./logs/gateway"),
+		MetricsAddr:              r.str("METRICS_ADDR", "9091"),
+		MetricsReadHeaderTimeout: r.positiveDuration("METRICS_READ_HEADER_TIMEOUT", 5*time.Second),
+		LogDir:                   r.str("LOG_DIR", "./logs/gateway"),
 		HTTP: HTTPConfig{
 			Port:              r.str("PORT", "8080"),
 			CORSOrigins:       r.list("CORS_ORIGINS", "http://localhost:5173,https://totally-swipes.ru"),
@@ -84,6 +89,7 @@ func Load() (*Config, error) {
 			ProfileAddr:    r.str("PROFILE_GRPC_ADDR", "profile:50051"),
 			MatchingAddr:   r.str("MATCHING_GRPC_ADDR", "matching:50051"),
 			ChatAddr:       r.str("CHAT_GRPC_ADDR", "chat:50051"),
+			OnlineConfAddr: r.str("ONLINECONF_GRPC_ADDR", "onlineconf:50051"),
 			RequestTimeout: r.positiveDuration("GRPC_REQUEST_TIMEOUT", 5*time.Second),
 		},
 		Auth: AuthConfig{
@@ -110,6 +116,12 @@ func Load() (*Config, error) {
 			Level: r.logLevel("LOG_LEVEL", slog.LevelInfo),
 		},
 		ShutdownTimeout: r.positiveDuration("SHUTDOWN_TIMEOUT", 10*time.Second),
+	}
+
+	metricsPort, metricsErr := strconv.Atoi(cfg.MetricsAddr)
+
+	if metricsErr != nil || metricsPort < 1 || metricsPort > 65535 {
+		r.fail("METRICS_ADDR", cfg.MetricsAddr, errors.New("must be an integer between 1 and 65535"))
 	}
 
 	port, err := strconv.Atoi(cfg.HTTP.Port)

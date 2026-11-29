@@ -1,46 +1,32 @@
 #!/usr/bin/env bash
+# Делает пользователя админом OnlineConf: scripts/onlineconf/grant-admin.sh admin@example.com
 set -euo pipefail
 
-if [[ $# != 1 || -z "$1" ]]; then
-    echo "Использование: bash scripts/onlineconf/grant-admin.sh <email>" >&2
-    exit 1
+if [[ $# -ne 1 || -z "$1" ]]; then
+  echo "usage: $0 <email>" >&2
+  exit 1
 fi
 
 repository_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
-project="${PROJECT:-totallyswipes-microservices}"
+compose_file="${COMPOSE_FILE:-$repository_dir/docker-compose.microservices.yml}"
+project="${COMPOSE_PROJECT:-${PROJECT:-totallyswipes-microservices}}"
 
-# Подключаемся к работающему PostgreSQL под владельцем БД.
-docker compose -p "$project" -f "$repository_dir/docker-compose.microservices.yml" \
-    exec -T -e "ONLINECONF_ADMIN_EMAIL=$1" postgres sh -ec '
-        exec psql -X -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1
-    ' <<'SQL'
-\getenv admin_email ONLINECONF_ADMIN_EMAIL
-
+docker compose -f "$compose_file" -p "$project" exec -T postgres \
+  sh -ec 'exec psql -X -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -v email="$1"' sh "$1" <<'SQL'
 BEGIN;
-
-SELECT revision FROM onlineconf.state WHERE id = 1 FOR UPDATE;
-
-SELECT id AS target_user_id
-FROM public."user"
-WHERE email = lower(btrim(:'admin_email'))
-\gset
-
--- Нет пользователя — psql завершится с ошибкой, транзакция будет отменена.
-WITH inserted AS (
-    INSERT INTO onlineconf.admins (user_id)
-    VALUES (:'target_user_id'::BIGINT)
-    ON CONFLICT (user_id) DO NOTHING
-    RETURNING *
-), recorded AS (
-    INSERT INTO onlineconf.history (entity, action, "after")
-    SELECT 'admin', 'grant', to_jsonb(inserted) FROM inserted
-    RETURNING id
+SELECT COALESCE((SELECT id FROM public."user" WHERE lower(email) = lower(btrim(:'email'))), 0) AS admin_user_id,
+       EXISTS (SELECT 1 FROM public."user" WHERE lower(email) = lower(btrim(:'email'))) AS admin_found \gset
+\if :admin_found
+WITH ins AS (
+    INSERT INTO onlineconf.admin (user_id, granted_by) VALUES (:admin_user_id, NULL)
+    ON CONFLICT DO NOTHING
+    RETURNING user_id
 )
-UPDATE onlineconf.state SET revision = revision + 1
-WHERE id = 1 AND EXISTS (SELECT 1 FROM recorded);
-
-SELECT user_id AS admin_user_id FROM onlineconf.admins
-WHERE user_id = :'target_user_id'::BIGINT;
-
+INSERT INTO onlineconf.history (action, after, actor_id)
+SELECT 'admin_add', jsonb_build_object('user_id', user_id, 'email', :'email', 'source', 'grant-admin.sh'), user_id FROM ins;
+\echo 'OnlineConf: доступ к админке выдан'
+\else
+\echo 'OnlineConf: пользователь с таким email не найден'
+\endif
 COMMIT;
 SQL

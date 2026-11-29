@@ -12,9 +12,10 @@ import (
 	"dating-app/gateway/internal/handler"
 )
 
-func serveHTTP(ctx context.Context, server *http.Server, listener net.Listener, ws *handler.WSHandler, cfg *config.Config) error {
+func serveHTTP(ctx context.Context, server, metrics *http.Server, listener net.Listener, ws *handler.WSHandler, cfg *config.Config) error {
 
 	defer server.Close()
+	defer metrics.Close()
 
 	serveErr := make(chan error, 1)
 
@@ -29,12 +30,19 @@ func serveHTTP(ctx context.Context, server *http.Server, listener net.Listener, 
 	}()
 
 	var serverErr error
-	var serveFinished bool
+	var metricsServerErr error
+	var serveFinished, metricsFinished bool
+
+	metricsErr := make(chan error, 1)
+	go func() {
+		metricsErr <- metrics.ListenAndServe()
+	}()
 
 	select {
 	case serverErr = <-serveErr:
 		serveFinished = true
-
+	case metricsServerErr = <-metricsErr:
+		metricsFinished = true
 	case <-ctx.Done():
 	}
 
@@ -50,6 +58,12 @@ func serveHTTP(ctx context.Context, server *http.Server, listener net.Listener, 
 		httpDone <- server.Shutdown(shutdownCtx)
 	}()
 
+	metricsDone := make(chan error, 1)
+
+	go func() {
+		metricsDone <- metrics.Shutdown(shutdownCtx)
+	}()
+
 	var wsErr error
 
 	if ws != nil {
@@ -63,8 +77,23 @@ func serveHTTP(ctx context.Context, server *http.Server, listener net.Listener, 
 		_ = server.Close()
 	}
 
+	metricsShutdownErr := <-metricsDone
+
+	if metricsShutdownErr != nil {
+		slog.Warn("gateway metrics shutdown failed; closing active HTTP connections", "error", metricsShutdownErr)
+		_ = metrics.Close()
+	}
+
 	if !serveFinished {
 		serverErr = <-serveErr
+	}
+
+	if !metricsFinished {
+		metricsServerErr = <-metricsErr
+	}
+
+	if errors.Is(metricsServerErr, http.ErrServerClosed) {
+		metricsServerErr = nil
 	}
 
 	if errors.Is(serverErr, http.ErrServerClosed) {
@@ -77,8 +106,16 @@ func serveHTTP(ctx context.Context, server *http.Server, listener net.Listener, 
 		result = errors.Join(result, fmt.Errorf("serve gateway http: %w", serverErr))
 	}
 
+	if metricsServerErr != nil {
+		result = errors.Join(result, fmt.Errorf("serve gateway metrics: %w", metricsServerErr))
+	}
+
 	if httpErr != nil {
 		result = errors.Join(result, fmt.Errorf("shutdown gateway http: %w", httpErr))
+	}
+
+	if metricsShutdownErr != nil {
+		result = errors.Join(result, fmt.Errorf("shutdown gateway metrics: %w", metricsShutdownErr))
 	}
 
 	if wsErr != nil {

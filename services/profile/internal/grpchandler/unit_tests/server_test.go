@@ -12,10 +12,10 @@ import (
 
 	profilepb "dating-app/gen/go/profile/v1"
 	"dating-app/internal/grpcclient"
-	"dating-app/internal/grpcserver"
 	"dating-app/internal/model"
 	"dating-app/internal/validate"
 	"dating-app/services/profile/internal/grpchandler"
+	"dating-app/services/profile/internal/grpcserver"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -142,7 +142,16 @@ func startServer(t *testing.T, d deps) profilepb.ProfileServiceClient {
 	}
 
 	lis := bufconn.Listen(grpcserver.MaxMsgSize * 2)
-	srv := grpcserver.New()
+	srv := grpc.NewServer(
+		grpc.MaxRecvMsgSize(grpcserver.MaxMsgSize),
+		grpc.MaxSendMsgSize(grpcserver.MaxMsgSize),
+		grpc.ChainUnaryInterceptor(
+			grpcserver.RecoveryInterceptor,
+			grpcserver.RequestIDInterceptor,
+			grpcserver.LoggingInterceptor,
+			grpcserver.ErrorInterceptor,
+		),
+	)
 	profilepb.RegisterProfileServiceServer(srv, grpchandler.NewServer(d.profiles, d.photos, fakeFilters{}, d.tests, d.locations))
 	go func() { _ = srv.Serve(lis) }()
 	t.Cleanup(srv.Stop)

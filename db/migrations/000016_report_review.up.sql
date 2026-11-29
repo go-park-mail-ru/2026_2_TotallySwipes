@@ -1,23 +1,11 @@
 BEGIN;
 
 ALTER TABLE public.report
-    DROP CONSTRAINT report_status_valid,
-    DROP CONSTRAINT report_review_state,
-    ALTER COLUMN report_type_id DROP NOT NULL,
-    ALTER COLUMN body SET NOT NULL,
     ADD COLUMN reason TEXT NOT NULL DEFAULT 'other',
+    ADD COLUMN status TEXT NOT NULL DEFAULT 'pending',
+    ADD COLUMN reviewed_by BIGINT,
+    ADD COLUMN reviewed_at TIMESTAMPTZ,
     ADD COLUMN review_comment TEXT;
-
-UPDATE public.report SET status = 'resolved' WHERE status = 'accepted';
-
-UPDATE public.report AS report
-SET reason = category.name
-FROM public.report_type AS category
-WHERE category.id = report.report_type_id
-    AND category.name IN (
-        'spam', 'scam', 'fake_profile', 'harassment',
-        'threats', 'inappropriate_content', 'other'
-    );
 
 ALTER TABLE public.report
     ADD CONSTRAINT report_reason_valid CHECK (
@@ -33,7 +21,7 @@ ALTER TABLE public.report
         OR
         (status IN ('resolved', 'rejected') AND reviewed_by IS NOT NULL AND reviewed_by > 0
             AND reviewed_at IS NOT NULL AND isfinite(reviewed_at)
-            AND reviewed_at >= created_at AND reviewed_at <= updated_at)
+            AND reviewed_at >= created_at)
     );
 
 CREATE INDEX report_pending_page_idx
@@ -53,7 +41,7 @@ BEGIN
         GRANT USAGE ON SCHEMA onlineconf TO chat_app;
 
         -- Chat проверяет права администратора перед просмотром и рассмотрением жалоб.
-        GRANT SELECT ON TABLE onlineconf.admins TO chat_app;
+        GRANT SELECT ON TABLE onlineconf.admin TO chat_app;
     END IF;
 END;
 $$;

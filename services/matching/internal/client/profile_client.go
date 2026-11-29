@@ -24,7 +24,13 @@ func (a *ProfileAdapter) GetProfilesBatch(ctx context.Context, ids []int64, filt
 	request := &profilepb.GetProfilesBatchRequest{UserIds: ids}
 
 	if !filter.IsEmpty() {
-		request.Filter = &profilepb.MatchFilter{Name: filter.Name, Sex: filter.Sex}
+
+		sex := filter.Sex
+		if sex != nil && *sex == "all" {
+			sex = nil
+		}
+
+		request.Filter = &profilepb.MatchFilter{Name: filter.Name, Sex: sex}
 
 		if filter.AgeFrom != nil {
 			value := int32(*filter.AgeFrom)

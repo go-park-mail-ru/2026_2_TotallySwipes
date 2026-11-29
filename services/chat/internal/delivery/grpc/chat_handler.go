@@ -17,6 +17,7 @@ import (
 )
 
 type ChatService interface {
+	CreateReport(ctx context.Context, userID int64, in model.ReportInput) error
 	SendMedia(ctx context.Context, userID int64, command model.ChatSendMedia) (*model.ChatMessage, bool, error)
 	EnsureChat(ctx context.Context, matchID, firstUserID, secondUserID int64) (int64, bool, error)
 	GetSummary(ctx context.Context, userID int64) (*model.ChatSummary, error)

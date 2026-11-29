@@ -30,7 +30,7 @@ func ServeGRPC(ctx context.Context, server *grpc.Server, listener net.Listener, 
 	}
 
 	markNotServing()
-	slog.Info("stopping matching grpc server")
+	slog.Info("stopping onlineconf grpc server")
 
 	done := make(chan struct{})
 
@@ -44,10 +44,10 @@ func ServeGRPC(ctx context.Context, server *grpc.Server, listener net.Listener, 
 
 	select {
 	case <-done:
-		slog.Info("matching grpc server stopped gracefully")
+		slog.Info("onlineconf grpc server stopped gracefully")
 
 	case <-timer.C:
-		slog.Warn("matching shutdown timeout exceeded; stopping active RPCs")
+		slog.Warn("onlineconf shutdown timeout exceeded; stopping active RPCs")
 		server.Stop()
 		<-done
 	}

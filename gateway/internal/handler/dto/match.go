@@ -2,15 +2,12 @@ package dto
 
 import (
 	"dating-app/gateway/internal/model"
+	"dating-app/gateway/internal/validate"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 )
-
-// ParseMatchesQuery разбирает необязательные limit и cursor списка мэтчей
-func ParseMatchesQuery(q url.Values) (PageQuery, map[string]string) {
-	return parsePageQuery(q, model.MatchesDefaultLimit, model.MatchesMaxLimit)
-}
 
 type MatchesSummaryResponse struct {
 	Total    int  `json:"total"`
@@ -40,6 +37,78 @@ type MatchItem struct {
 	PartnerFinished bool      `json:"partner_finished"`
 	CanMeetup       bool      `json:"can_meetup"`
 	CreatedAt       time.Time `json:"created_at"`
+}
+
+type MatchesQuery struct {
+	PageQuery
+	Filter model.MatchFilter
+}
+
+func ParseMatchesQuery(q url.Values) (MatchesQuery, map[string]string) {
+
+	page, errs := parsePageQuery(
+		q,
+		model.MatchesDefaultLimit,
+		model.MatchesMaxLimit,
+	)
+
+	query := MatchesQuery{PageQuery: page}
+
+	if value, ok := singleParam(q, "name", errs); ok {
+
+		name := strings.TrimSpace(value)
+
+		if name != "" {
+			query.Filter.Name = &name
+		}
+	}
+
+	for _, field := range []struct {
+		name string
+		dst  **int
+	}{
+		{name: "age_from", dst: &query.Filter.AgeFrom},
+		{name: "age_to", dst: &query.Filter.AgeTo},
+	} {
+
+		value, ok := singleParam(q, field.name, errs)
+
+		if !ok {
+			continue
+		}
+
+		age, err := strconv.Atoi(value)
+
+		if err != nil ||
+			age < model.MinSearchAge ||
+			age > model.MaxSearchAge {
+
+			errs[field.name] = "возраст должен быть целым числом от 18 до 100"
+			continue
+		}
+
+		*field.dst = &age
+	}
+
+	if query.Filter.AgeFrom != nil && query.Filter.AgeTo != nil {
+
+		if *query.Filter.AgeTo < *query.Filter.AgeFrom {
+			errs["age_to"] = "не может быть меньше age_from"
+		}
+	}
+
+	if value, ok := singleParam(q, "sex", errs); ok {
+
+		if err := validate.ValidateSearchSex(value); err != nil {
+			errs["sex"] = "допустимые значения: female, male, all"
+		} else if value != string(model.SearchSexAll) {
+
+			sex := model.SearchSex(value)
+			query.Filter.Sex = &sex
+		}
+	}
+
+	return query, errs
 }
 
 func NewMatchesResponse(page *model.MatchPage) MatchesResponse {

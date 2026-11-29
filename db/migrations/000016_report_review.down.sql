@@ -10,9 +10,12 @@ BEGIN
 
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'chat_app') THEN
         REVOKE SELECT, INSERT, UPDATE ON TABLE public.report FROM chat_app;
-        REVOKE USAGE ON SEQUENCE public.report_id_seq FROM chat_app;
-        REVOKE SELECT ON TABLE onlineconf.admins FROM chat_app;
+        REVOKE SELECT ON TABLE onlineconf.admin FROM chat_app;
         REVOKE USAGE ON SCHEMA onlineconf FROM chat_app;
+
+        -- Chat сохраняет жалобы согласно контракту до добавления рассмотрения.
+        GRANT INSERT (author_id, reported_user_id, body), SELECT (id)
+            ON TABLE public.report TO chat_app;
     END IF;
 END;
 $$;
@@ -26,15 +29,8 @@ ALTER TABLE public.report
     DROP CONSTRAINT report_review_state,
     DROP COLUMN reason,
     DROP COLUMN review_comment,
-    ALTER COLUMN report_type_id SET NOT NULL,
-    ALTER COLUMN body DROP NOT NULL,
-    ADD CONSTRAINT report_status_valid CHECK (status IN ('pending', 'accepted', 'rejected')),
-    ADD CONSTRAINT report_review_state CHECK (
-        (status = 'pending' AND reviewed_by IS NULL AND reviewed_at IS NULL)
-        OR
-        (status IN ('accepted', 'rejected') AND reviewed_by IS NOT NULL AND reviewed_by > 0
-            AND reviewed_at IS NOT NULL AND isfinite(reviewed_at)
-            AND reviewed_at >= created_at AND reviewed_at <= updated_at)
-    );
+    DROP COLUMN status,
+    DROP COLUMN reviewed_by,
+    DROP COLUMN reviewed_at;
 
 COMMIT;

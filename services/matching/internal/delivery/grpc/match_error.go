@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 
+	"dating-app/pkg/onlineconf"
 	"dating-app/services/matching/internal/model"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
@@ -44,6 +45,7 @@ func matchError(ctx context.Context, err error) error {
 		{model.ErrResultAlreadySubmitted, codes.AlreadyExists, "RESULT_ALREADY_SUBMITTED"},
 		{model.ErrSearchStateConflict, codes.FailedPrecondition, "SEARCH_STATE_CONFLICT"},
 		{model.ErrTimepadTimeout, codes.DeadlineExceeded, "TIMEPAD_TIMEOUT"},
+		{model.ErrFeatureDisabled, codes.FailedPrecondition, "FEATURE_DISABLED"},
 	} {
 		if errors.Is(err, mapping.err) {
 			result, detailsErr := status.New(mapping.code, mapping.err.Error()).WithDetails(&errdetails.ErrorInfo{Reason: mapping.reason, Domain: "matching"})
@@ -52,6 +54,10 @@ func matchError(ctx context.Context, err error) error {
 				return result.Err()
 			}
 		}
+	}
+
+	if onlineconf.IsUnavailable(err) {
+		return status.Convert(err).Err()
 	}
 
 	// Ошибки недоступного Profile сохраняют транспортный код без внутренних подробностей.

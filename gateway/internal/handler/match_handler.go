@@ -12,7 +12,7 @@ import (
 
 type MatchService interface {
 	GetMatchedProfile(ctx context.Context, viewerID, targetID int64) (*model.MatchedProfile, error)
-	GetMatches(ctx context.Context, userID int64, limit int, cursor *int64) (*model.MatchPage, error)
+	GetMatches(ctx context.Context, userID int64, limit int, cursor *int64, filter model.MatchFilter) (*model.MatchPage, error)
 	MarkSeen(ctx context.Context, userID, matchID int64) error
 	GetSummary(ctx context.Context, userID int64) (*model.MatchSummary, error)
 }
@@ -33,7 +33,7 @@ func (h *MatchHandler) List(w http.ResponseWriter, r *http.Request, userID int64
 		return
 	}
 
-	page, err := h.svc.GetMatches(r.Context(), userID, query.Limit, query.Cursor)
+	page, err := h.svc.GetMatches(r.Context(), userID, query.Limit, query.Cursor, query.Filter)
 	if err != nil {
 		writeServiceError(r.Context(), w, "get matches", err)
 		return

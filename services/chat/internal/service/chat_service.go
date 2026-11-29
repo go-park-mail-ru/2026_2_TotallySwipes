@@ -20,6 +20,7 @@ const (
 )
 
 type ChatRepository interface {
+	CreateReport(ctx context.Context, userID int64, in model.ReportInput) error
 	GetMediaByClientID(ctx context.Context, userID, chatID int64, clientMessageID string) (*model.StoredMediaMessage, error)
 	CreateMediaMessage(ctx context.Context, userID int64, command model.ChatCreateMedia) (*model.StoredMessage, bool, error)
 

@@ -75,7 +75,7 @@ func TestProfileServiceGetMatchedProfile(t *testing.T) {
 			if tc.setup != nil {
 				tc.setup(d)
 			}
-			got, err := NewProfileService(d.repo, d.compat, d.urls, nil).GetMatchedProfile(ctx, tc.viewerID, tc.targetID)
+			got, err := NewProfileService(d.repo, d.compat, d.urls, nil, nil).GetMatchedProfile(ctx, tc.viewerID, tc.targetID)
 			if tc.wantErr != nil {
 				if !errors.Is(err, tc.wantErr) || got != nil {
 					t.Fatalf("got = %+v, err = %v; want %v", got, err, tc.wantErr)

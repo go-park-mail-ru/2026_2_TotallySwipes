@@ -126,3 +126,7 @@ func TestReportHandlerList(t *testing.T) {
 		})
 	}
 }
+
+func (f *fakeReportService) CreateReport(context.Context, int64, model.ReportInput) error {
+	panic("unexpected CreateReport call")
+}

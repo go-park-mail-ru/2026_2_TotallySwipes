@@ -1,0 +1,126 @@
+// Сервис OnlineConf: конфиги и feature flags для сервисов (ConfigReader) и админки (ConfigAdmin).
+package main
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"log/slog"
+	"net"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	pb "dating-app/gen/go/onlineconf/v1"
+	"dating-app/services/onlineconf/internal/config"
+	delivery "dating-app/services/onlineconf/internal/delivery/grpc"
+	"dating-app/services/onlineconf/internal/grpcserver"
+	"dating-app/services/onlineconf/internal/logging"
+	"dating-app/services/onlineconf/internal/repository/postgres"
+	redisrepo "dating-app/services/onlineconf/internal/repository/redis"
+	"dating-app/services/onlineconf/internal/service"
+
+	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/redis/go-redis/v9"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/health"
+	healthpb "google.golang.org/grpc/health/grpc_health_v1"
+)
+
+func main() {
+
+	if err := start(); err != nil {
+		os.Exit(1)
+	}
+}
+
+func start() error {
+
+	cfg, err := config.Load()
+
+	if err != nil {
+		slog.Error("load onlineconf config", "error", err)
+		return err
+	}
+
+	logger, logFile, err := logging.New(cfg.LogDir, cfg.LogLevel)
+
+	if err != nil {
+		slog.Error("init onlineconf logger", "error", err)
+		return fmt.Errorf("init logger: %w", err)
+	}
+
+	defer logFile.Close()
+
+	slog.SetDefault(logger)
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+
+	defer stop()
+
+	if err := run(ctx, cfg); err != nil {
+		logger.Error("onlineconf stopped", "error", err)
+		return err
+	}
+
+	return nil
+}
+
+func run(ctx context.Context, cfg *config.Config) error {
+
+	db, err := sql.Open("pgx", cfg.DatabaseURL)
+
+	if err != nil {
+		return fmt.Errorf("open postgres: %w", err)
+	}
+
+	defer db.Close()
+
+	connectCtx, cancel := context.WithTimeout(ctx, cfg.ConnectTimeout)
+	err = db.PingContext(connectCtx)
+	cancel()
+
+	if err != nil {
+		return fmt.Errorf("connect postgres: %w", err)
+	}
+
+	rdb := redis.NewClient(&redis.Options{
+		Addr: cfg.RedisAddr, DialTimeout: 500 * time.Millisecond,
+		ReadTimeout: 500 * time.Millisecond, WriteTimeout: 500 * time.Millisecond,
+		MaxRetries: -1, ContextTimeoutEnabled: true,
+	})
+	defer rdb.Close()
+
+	repo := postgres.NewConfigRepository(db)
+	snapshots := redisrepo.NewSnapshotRepository(rdb, repo)
+	handler := delivery.NewConfigHandler(service.New(repo, snapshots))
+
+	// ErrorInterceptor не нужен: delivery сам переводит ошибки в статусы домена onlineconf
+	server := grpc.NewServer(grpc.ChainUnaryInterceptor(
+		grpcserver.RecoveryInterceptor,
+		grpcserver.RequestIDInterceptor,
+		grpcserver.LoggingInterceptor,
+	))
+	pb.RegisterConfigReaderServer(server, handler)
+	pb.RegisterConfigAdminServer(server, handler)
+
+	healthServer := health.NewServer()
+	healthpb.RegisterHealthServer(server, healthServer)
+	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)
+	healthServer.SetServingStatus(pb.ConfigReader_ServiceDesc.ServiceName, healthpb.HealthCheckResponse_SERVING)
+	healthServer.SetServingStatus(pb.ConfigAdmin_ServiceDesc.ServiceName, healthpb.HealthCheckResponse_SERVING)
+
+	defer healthServer.Shutdown()
+
+	listener, err := net.Listen("tcp", ":"+cfg.GRPCPort)
+
+	if err != nil {
+		return fmt.Errorf("listen grpc: %w", err)
+	}
+
+	defer listener.Close()
+
+	slog.Info("onlineconf grpc started", "port", cfg.GRPCPort)
+	return delivery.ServeGRPC(ctx, server, listener, cfg.ShutdownTimeout, healthServer.Shutdown)
+}

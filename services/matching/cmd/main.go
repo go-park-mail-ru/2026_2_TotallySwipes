@@ -11,12 +11,16 @@ import (
 	"os/signal"
 	"syscall"
 
+	onlineconfpb "dating-app/gen/go/onlineconf/v1"
 	profilepb "dating-app/gen/go/profile/v1"
+	"dating-app/pkg/onlineconf"
+	"dating-app/pkg/telemetry"
 	chatpb "dating-app/services/chat/api/gen/go/chat/v1"
 	matchpb "dating-app/services/matching/api/gen/go/match/v1"
 	"dating-app/services/matching/internal/client"
 	"dating-app/services/matching/internal/config"
 	delivery "dating-app/services/matching/internal/delivery/grpc"
+	"dating-app/services/matching/internal/grpcserver"
 	"dating-app/services/matching/internal/logging"
 	"dating-app/services/matching/internal/provider/timepad"
 	"dating-app/services/matching/internal/repository/postgres"
@@ -25,6 +29,8 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/redis/go-redis/v9"
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
+	"go.opentelemetry.io/otel"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/health"
@@ -108,6 +114,18 @@ func run(ctx context.Context, cfg *config.Config) error {
 	}
 	defer chatConn.Close()
 
+	onlineConfConn, err := grpc.NewClient(cfg.OnlineConfAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(onlineconf.MaxSnapshotSize)),
+	)
+
+	if err != nil {
+		return fmt.Errorf("create onlineconf client: %w", err)
+	}
+	defer onlineConfConn.Close()
+
+	runtimeConfig := onlineconf.New(onlineconfpb.NewConfigReaderClient(onlineConfConn))
+
 	profiles := client.NewProfileAdapter(profilepb.NewProfileServiceClient(profileConn))
 	chat := client.NewChatAdapter(chatpb.NewChatServiceClient(chatConn))
 	timepadProvider := timepad.NewTimepadProvider(
@@ -125,10 +143,35 @@ func run(ctx context.Context, cfg *config.Config) error {
 	matches := service.NewMatchService(matchRepo, profiles, compatibility, eventRepo)
 	feed := service.NewFeedService(profiles, feedRepo, compatibility)
 	swipes := service.NewSwipeService(swipeRepo, profiles, chat)
-	events := service.NewEventService(timepadProvider, matchRepo, eventRepo)
+	events := service.NewEventService(timepadProvider, matchRepo, eventRepo, client.NewOnlineConfAdapter(runtimeConfig))
 	matchHandler := delivery.NewMatchHandler(matches, feed, swipes, events)
 
-	server := grpc.NewServer()
+	metrics, err := telemetry.New("matching")
+
+	if err != nil {
+		return err
+	}
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
+		defer cancel()
+
+		if err := metrics.Shutdown(shutdownCtx); err != nil {
+			slog.Warn("shutdown auth telemetry", "error", err)
+		}
+	}()
+
+	otel.SetMeterProvider(metrics.Provider)
+
+	server := grpc.NewServer(
+		grpc.StatsHandler(otelgrpc.NewServerHandler(
+			otelgrpc.WithMeterProvider(metrics.Provider),
+		)),
+		grpc.ChainUnaryInterceptor(
+			grpcserver.RecoveryInterceptor,
+			grpcserver.RequestIDInterceptor,
+			grpcserver.LoggingInterceptor,
+		),
+	)
 	matchpb.RegisterMatchServiceServer(server, matchHandler)
 	healthServer := health.NewServer()
 	healthpb.RegisterHealthServer(server, healthServer)
@@ -145,5 +188,13 @@ func run(ctx context.Context, cfg *config.Config) error {
 
 	slog.Info("matching grpc started", "port", cfg.GRPCPort)
 
-	return delivery.ServeGRPC(ctx, server, listener, cfg.ShutdownTimeout, healthServer.Shutdown)
+	metricsRouter := http.NewServeMux()
+	metricsRouter.Handle("/metrics", metrics.Handler)
+	metricsServer := &http.Server{
+		Addr:              ":" + cfg.MetricsAddr,
+		Handler:           metricsRouter,
+		ReadHeaderTimeout: cfg.MetricsReadHeaderTimeout,
+	}
+
+	return serveGRPC(ctx, server, metricsServer, listener, cfg.ShutdownTimeout, healthServer.Shutdown)
 }

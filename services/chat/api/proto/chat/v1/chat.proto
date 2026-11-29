@@ -316,6 +316,14 @@ message GetReportsResponse {
   ReportPage page = 1;
 }
 
+message CreateReportRequest {
+  int64 user_id = 1;
+  int64 target_user_id = 2;
+  string text = 3;
+}
+
+message CreateReportResponse {}
+
 service ChatService {
 
     rpc GetSummary(GetSummaryRequest) returns (GetSummaryResponse);
@@ -335,4 +343,5 @@ service ChatService {
     rpc SendMedia(SendMediaRequest) returns (SendMediaResponse);
     rpc GetChats(GetChatsRequest) returns (GetChatsResponse);
     rpc GetReports(GetReportsRequest) returns (GetReportsResponse);
+    rpc CreateReport(CreateReportRequest) returns (CreateReportResponse);
 }

@@ -125,37 +125,37 @@ GRANT USAGE ON SEQUENCE public.report_id_seq
     TO chat_app;
 
 -- Chat обращается к схеме с таблицей администраторов.
-GRANT USAGE ON SCHEMA onlineconf
-    TO chat_app;
+GRANT USAGE ON SCHEMA onlineconf TO chat_app;
 
 -- Chat проверяет права администратора перед просмотром и рассмотрением жалоб.
-GRANT SELECT ON TABLE onlineconf.admins
-    TO chat_app;
+GRANT SELECT ON TABLE onlineconf.admin TO chat_app;
+
+-- OnlineConf хранит настройки в своей схеме; другие сервисы читают их только через gRPC.
+GRANT USAGE ON SCHEMA onlineconf
+    TO onlineconf_app;
+
+-- OnlineConf читает и меняет настройки, исключения, админов, историю и общую revision.
+GRANT SELECT, INSERT, UPDATE
+    ON TABLE onlineconf.config
+    TO onlineconf_app;
+GRANT SELECT, INSERT, UPDATE, DELETE
+    ON TABLE onlineconf.flag_override, onlineconf.admin
+    TO onlineconf_app;
+GRANT SELECT, UPDATE (revision) ON TABLE onlineconf.state
+    TO onlineconf_app;
+GRANT SELECT, INSERT
+    ON TABLE onlineconf.history
+    TO onlineconf_app;
+GRANT USAGE ON SEQUENCE onlineconf.config_id_seq, onlineconf.history_id_seq
+    TO onlineconf_app;
+
+-- OnlineConf находит пользователя по email (исключения, выдача админки) и показывает автора изменений.
+GRANT USAGE ON SCHEMA public
+    TO onlineconf_app;
+GRANT SELECT (id, email) ON TABLE public."user"
+    TO onlineconf_app;
 
 -- Мониторинг читает статистику PostgreSQL без прав изменения прикладных таблиц.
 GRANT pg_monitor TO monitor;
-
--- OnlineConf обращается к собственным таблицам без права создавать объекты схемы.
-GRANT USAGE ON SCHEMA onlineconf TO onlineconf_app;
-
--- OnlineConf ищет пользователя по email, не получая доступ к хешам паролей.
-GRANT SELECT (id, email) ON TABLE public."user" TO onlineconf_app;
-
--- OnlineConf создаёт и изменяет параметры и политики; конфигурации удаляются через deleted_at.
-GRANT SELECT, INSERT, UPDATE
-    ON TABLE onlineconf.configs, onlineconf.rollout_policies TO onlineconf_app;
-
--- OnlineConf управляет персональными исключениями и доступом администраторов.
-GRANT SELECT, INSERT, UPDATE, DELETE
-    ON TABLE onlineconf.flag_overrides, onlineconf.admins TO onlineconf_app;
-
--- OnlineConf добавляет и читает аудит без возможности менять или удалять историю.
-GRANT SELECT, INSERT ON TABLE onlineconf.history TO onlineconf_app;
-
--- OnlineConf читает ревизию настроек и блокирует строку состояния в транзакциях изменения.
-GRANT SELECT, UPDATE (revision) ON TABLE onlineconf.state TO onlineconf_app;
-
--- OnlineConf использует генераторы ID конфигураций, политик и записей истории.
-GRANT USAGE ON ALL SEQUENCES IN SCHEMA onlineconf TO onlineconf_app;
 
 COMMIT;

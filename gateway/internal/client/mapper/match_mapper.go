@@ -2,10 +2,39 @@ package mapper
 
 import (
 	"dating-app/gateway/internal/model"
+	profilepb "dating-app/gen/go/profile/v1"
 	matchpb "dating-app/services/matching/api/gen/go/match/v1"
 	"fmt"
 	"strconv"
 )
+
+func MatchFilterToProto(filter model.MatchFilter) *profilepb.MatchFilter {
+
+	if filter.Name == nil && filter.AgeFrom == nil && filter.AgeTo == nil && filter.Sex == nil {
+		return nil
+	}
+
+	result := &profilepb.MatchFilter{
+		Name: filter.Name,
+	}
+
+	if filter.AgeFrom != nil {
+		age := int32(*filter.AgeFrom)
+		result.AgeFrom = &age
+	}
+
+	if filter.AgeTo != nil {
+		age := int32(*filter.AgeTo)
+		result.AgeTo = &age
+	}
+
+	if filter.Sex != nil {
+		sex := string(*filter.Sex)
+		result.Sex = &sex
+	}
+
+	return result
+}
 
 func MatchPageFromProto(response *matchpb.GetMatchesResponse) (*model.MatchPage, error) {
 	if response == nil {

@@ -29,3 +29,10 @@ type Report struct {
 	ReviewedAt     *time.Time
 	ReviewComment  *string
 }
+
+const MaxReportTextLength = 10000
+
+type ReportInput struct {
+	TargetUserID int64
+	Text         string
+}
