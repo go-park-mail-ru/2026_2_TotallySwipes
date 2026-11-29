@@ -116,6 +116,18 @@ GRANT SELECT (id, is_disabled) ON TABLE public."user"
 GRANT USAGE ON SEQUENCE public.chat_id_seq, public.message_id_seq
     TO chat_app;
 
+-- Chat сохраняет автора, адресата и текст жалобы.
+GRANT INSERT (author_id, reported_user_id, body) ON TABLE public.report
+    TO chat_app;
+
+-- Chat получает ID созданной жалобы через RETURNING id.
+GRANT SELECT (id) ON TABLE public.report
+    TO chat_app;
+
+-- Chat использует генератор ID жалоб.
+GRANT USAGE ON SEQUENCE public.report_id_seq
+    TO chat_app;
+
 -- OnlineConf хранит настройки в своей схеме; другие сервисы читают их только через gRPC.
 GRANT USAGE ON SCHEMA onlineconf
     TO onlineconf_app;

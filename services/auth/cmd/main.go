@@ -3,7 +3,10 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
+	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
@@ -13,16 +16,24 @@ import (
 	profilepb "dating-app/gen/go/profile/v1"
 	"dating-app/internal/auth"
 	"dating-app/internal/grpcclient"
-	"dating-app/internal/grpcserver"
 	"dating-app/internal/logging"
 	"dating-app/internal/repository/postgres"
 	redisrepo "dating-app/internal/repository/redis"
 	"dating-app/internal/service"
 	pgstorage "dating-app/internal/storage/postgres"
 	redisstorage "dating-app/internal/storage/redis"
+	"dating-app/pkg/telemetry"
 	"dating-app/services/auth/internal/client"
 	"dating-app/services/auth/internal/config"
 	"dating-app/services/auth/internal/grpchandler"
+	"dating-app/services/auth/internal/grpcserver"
+
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
+	"go.opentelemetry.io/otel"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/health"
+	healthpb "google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/reflection"
 )
 
 const connectTimeout = 5 * time.Second
@@ -89,8 +100,62 @@ func run(ctx context.Context, cfg *config.Config, logger *slog.Logger) error {
 		cfg.JWTRefreshTTL,
 	)
 
-	srv := grpcserver.New()
+	metrics, err := telemetry.New("auth")
+
+	if err != nil {
+		return err
+	}
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
+		defer cancel()
+
+		if err := metrics.Shutdown(shutdownCtx); err != nil {
+			slog.Warn("shutdown auth telemetry", "error", err)
+		}
+	}()
+	otel.SetMeterProvider(metrics.Provider)
+
+	srv := grpc.NewServer(
+		grpc.StatsHandler(otelgrpc.NewServerHandler(
+			otelgrpc.WithMeterProvider(metrics.Provider),
+		)),
+
+		grpc.MaxRecvMsgSize(grpcserver.MaxMsgSize),
+		grpc.MaxSendMsgSize(grpcserver.MaxMsgSize),
+		grpc.ChainUnaryInterceptor(
+			grpcserver.RecoveryInterceptor,
+			grpcserver.RequestIDInterceptor,
+			grpcserver.LoggingInterceptor,
+			grpcserver.ErrorInterceptor,
+		),
+	)
 	authpb.RegisterAuthServiceServer(srv, grpchandler.NewServer(authSvc))
 
-	return grpcserver.Run(ctx, srv, cfg.GRPCPort, cfg.ShutdownTimeout)
+	healthServer := health.NewServer()
+	healthpb.RegisterHealthServer(srv, healthServer)
+	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)
+	healthServer.SetServingStatus(authpb.AuthService_ServiceDesc.ServiceName, healthpb.HealthCheckResponse_SERVING)
+	defer healthServer.Shutdown()
+
+	reflection.Register(srv)
+
+	listener, err := net.Listen("tcp", ":"+cfg.GRPCPort)
+
+	if err != nil {
+		return fmt.Errorf("listen auth grpc: %w", err)
+	}
+	defer listener.Close()
+
+	metricsRouter := http.NewServeMux()
+	metricsRouter.Handle("/metrics", metrics.Handler)
+
+	metricsServer := &http.Server{
+		Addr:              ":" + cfg.MetricsAddr,
+		Handler:           metricsRouter,
+		ReadHeaderTimeout: cfg.MetricsReadHeaderTimeout,
+	}
+
+	slog.Info("auth grpc server started", "port", cfg.GRPCPort)
+
+	return serveGRPC(ctx, srv, metricsServer, listener, cfg.ShutdownTimeout, healthServer.Shutdown)
 }

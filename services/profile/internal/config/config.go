@@ -10,14 +10,16 @@ import (
 )
 
 type Config struct {
-	GRPCPort        string
-	DatabaseURL     string
-	RedisAddr       string
-	PublicURL       string
-	OnlineConfAddr  string
-	LogDir          string
-	LogLevel        slog.Level
-	ShutdownTimeout time.Duration
+	MetricsAddr              string
+	MetricsReadHeaderTimeout time.Duration
+	GRPCPort                 string
+	DatabaseURL              string
+	RedisAddr                string
+	PublicURL                string
+	OnlineConfAddr           string
+	LogDir                   string
+	LogLevel                 slog.Level
+	ShutdownTimeout          time.Duration
 
 	LocationPreviewTTL time.Duration
 	MinIO              appconfig.MinIOConfig
@@ -28,14 +30,16 @@ func Load() (*Config, error) {
 	var r envreader.Reader
 
 	cfg := &Config{
-		GRPCPort:        r.Port("GRPC_PORT", "50051"),
-		DatabaseURL:     r.Required("DATABASE_URL"),
-		RedisAddr:       r.Str("REDIS_ADDR", "localhost:6379"),
-		PublicURL:       r.Required("PUBLIC_URL"),
-		OnlineConfAddr:  r.Str("ONLINECONF_GRPC_ADDR", "onlineconf:50051"),
-		LogDir:          r.Str("LOG_DIR", "./logs/profile"),
-		LogLevel:        r.LogLevel("LOG_LEVEL", slog.LevelInfo),
-		ShutdownTimeout: r.PositiveDuration("SHUTDOWN_TIMEOUT", 10*time.Second),
+		MetricsAddr:              r.Port("METRICS_ADDR", "9091"),
+		MetricsReadHeaderTimeout: r.PositiveDuration("METRICS_READ_HEADER_TIMEOUT", 5*time.Second),
+		GRPCPort:                 r.Port("GRPC_PORT", "50051"),
+		DatabaseURL:              r.Required("DATABASE_URL"),
+		RedisAddr:                r.Str("REDIS_ADDR", "localhost:6379"),
+		PublicURL:                r.Required("PUBLIC_URL"),
+		OnlineConfAddr:           r.Str("ONLINECONF_GRPC_ADDR", "onlineconf:50051"),
+		LogDir:                   r.Str("LOG_DIR", "./logs/profile"),
+		LogLevel:                 r.LogLevel("LOG_LEVEL", slog.LevelInfo),
+		ShutdownTimeout:          r.PositiveDuration("SHUTDOWN_TIMEOUT", 10*time.Second),
 
 		LocationPreviewTTL: r.PositiveDuration("LOCATION_PREVIEW_TTL", 10*time.Minute),
 		MinIO: appconfig.MinIOConfig{

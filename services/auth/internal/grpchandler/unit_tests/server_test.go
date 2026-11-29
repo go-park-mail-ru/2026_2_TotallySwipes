@@ -12,9 +12,9 @@ import (
 	authpb "dating-app/gen/go/auth/v1"
 	"dating-app/internal/grpcclient"
 	"dating-app/internal/grpcerr"
-	"dating-app/internal/grpcserver"
 	"dating-app/internal/model"
 	"dating-app/services/auth/internal/grpchandler"
+	"dating-app/services/auth/internal/grpcserver"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -49,7 +49,16 @@ func (f *fakeAuth) Refresh(_ context.Context, token string) (model.Tokens, error
 func startServer(t *testing.T, auth *fakeAuth) authpb.AuthServiceClient {
 	t.Helper()
 	lis := bufconn.Listen(1 << 20)
-	srv := grpcserver.New()
+	srv := grpc.NewServer(
+		grpc.MaxRecvMsgSize(grpcserver.MaxMsgSize),
+		grpc.MaxSendMsgSize(grpcserver.MaxMsgSize),
+		grpc.ChainUnaryInterceptor(
+			grpcserver.RecoveryInterceptor,
+			grpcserver.RequestIDInterceptor,
+			grpcserver.LoggingInterceptor,
+			grpcserver.ErrorInterceptor,
+		),
+	)
 	authpb.RegisterAuthServiceServer(srv, grpchandler.NewServer(auth))
 	go func() { _ = srv.Serve(lis) }()
 	t.Cleanup(srv.Stop)

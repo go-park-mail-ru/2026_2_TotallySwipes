@@ -13,9 +13,9 @@ import (
 	"time"
 
 	pb "dating-app/gen/go/onlineconf/v1"
-	"dating-app/internal/grpcserver"
 	"dating-app/services/onlineconf/internal/config"
 	delivery "dating-app/services/onlineconf/internal/delivery/grpc"
+	"dating-app/services/onlineconf/internal/grpcserver"
 	"dating-app/services/onlineconf/internal/logging"
 	"dating-app/services/onlineconf/internal/repository/postgres"
 	redisrepo "dating-app/services/onlineconf/internal/repository/redis"

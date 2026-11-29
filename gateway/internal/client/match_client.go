@@ -15,9 +15,14 @@ func NewMatchAdapter(client matchpb.MatchServiceClient) *MatchAdapter {
 	return &MatchAdapter{client: client}
 }
 
-func (a *MatchAdapter) GetMatches(ctx context.Context, userID int64, limit int, cursor *int64) (*model.MatchPage, error) {
+func (a *MatchAdapter) GetMatches(ctx context.Context, userID int64, limit int, cursor *int64, filter model.MatchFilter) (*model.MatchPage, error) {
 	l := int32(limit)
-	response, err := a.client.GetMatches(ctx, &matchpb.GetMatchesRequest{UserId: userID, Limit: &l, Cursor: cursor})
+	response, err := a.client.GetMatches(ctx,
+		&matchpb.GetMatchesRequest{
+			UserId: userID,
+			Limit:  &l,
+			Cursor: cursor,
+			Filter: mapper.MatchFilterToProto(filter)})
 
 	if err != nil {
 		return nil, err

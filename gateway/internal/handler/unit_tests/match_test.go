@@ -23,6 +23,7 @@ type fakeMatchService struct {
 	userID   int64
 	limit    int
 	cursor   *int64
+	filter   model.MatchFilter
 	matchID  int64
 	summary  *model.MatchSummary
 }
@@ -37,8 +38,8 @@ func (f *fakeMatchService) MarkSeen(_ context.Context, userID, matchID int64) er
 	return f.err
 }
 
-func (f *fakeMatchService) GetMatches(_ context.Context, userID int64, limit int, cursor *int64) (*model.MatchPage, error) {
-	f.userID, f.limit, f.cursor = userID, limit, cursor
+func (f *fakeMatchService) GetMatches(_ context.Context, userID int64, limit int, cursor *int64, filter model.MatchFilter) (*model.MatchPage, error) {
+	f.userID, f.limit, f.cursor, f.filter = userID, limit, cursor, filter
 	return f.page, f.err
 }
 
@@ -88,8 +89,8 @@ func TestMatchHandlerList(t *testing.T) {
 		svc := &fakeMatchService{page: &model.MatchPage{}}
 		rec := httptest.NewRecorder()
 		NewMatchHandler(svc).List(rec, httptest.NewRequest(http.MethodGet, "/api/v1/matches", nil), 7)
-		if svc.limit != model.MatchesDefaultLimit || svc.cursor != nil {
-			t.Fatalf("service got limit=%d cursor=%v", svc.limit, svc.cursor)
+		if svc.limit != model.MatchesDefaultLimit || svc.cursor != nil || !reflect.DeepEqual(svc.filter, model.MatchFilter{}) {
+			t.Fatalf("service got limit=%d cursor=%v filter=%+v", svc.limit, svc.cursor, svc.filter)
 		}
 		if rec.Code != http.StatusOK || rec.Body.String() != `{"items":[],"total":0,"next_cursor":null}` {
 			t.Fatalf("status = %d, body = %s", rec.Code, rec.Body)
@@ -113,6 +114,78 @@ func TestMatchHandlerList(t *testing.T) {
 			NewMatchHandler(&fakeMatchService{err: tc.err}).List(rec, httptest.NewRequest(http.MethodGet, tc.target, nil), 7)
 			if rec.Code != tc.status {
 				t.Fatalf("status = %d, want %d, body = %s", rec.Code, tc.status, rec.Body)
+			}
+		})
+	}
+}
+
+func TestMatchHandlerListFilters(t *testing.T) {
+
+	name := "ал"
+	ageFrom, ageTo := 25, 27
+	sex := model.SearchSexMale
+
+	for _, tc := range []struct {
+		query string
+		want  model.MatchFilter
+	}{
+		{"name=%20%D0%B0%D0%BB%20&age_from=25&age_to=27&sex=male", model.MatchFilter{Name: &name, AgeFrom: &ageFrom, AgeTo: &ageTo, Sex: &sex}},
+		{"sex=all", model.MatchFilter{}},
+		{"name=%20%20", model.MatchFilter{}},
+		{"name=%D0%B0%D0%BB&sex=all", model.MatchFilter{Name: &name}},
+	} {
+		t.Run(tc.query, func(t *testing.T) {
+
+			svc := &fakeMatchService{page: &model.MatchPage{}}
+			rec := httptest.NewRecorder()
+			NewMatchHandler(svc).List(rec, httptest.NewRequest(http.MethodGet, "/api/v1/matches?"+tc.query, nil), 7)
+
+			if rec.Code != http.StatusOK || svc.userID != 7 || !reflect.DeepEqual(svc.filter, tc.want) {
+				t.Fatalf("status=%d user=%d filter=%+v want=%+v body=%s", rec.Code, svc.userID, svc.filter, tc.want, rec.Body)
+			}
+		})
+	}
+}
+
+func TestMatchHandlerListInvalidFilters(t *testing.T) {
+
+	for _, tc := range []struct {
+		query string
+		field string
+	}{
+		{"age_from=17", "age_from"},
+		{"age_to=101", "age_to"},
+		{"age_from=30&age_to=20", "age_to"},
+		{"age_from=abc", "age_from"},
+		{"sex=other", "sex"},
+		{"name=a&name=b", "name"},
+		{"age_from=20&age_from=25", "age_from"},
+		{"age_to=25&age_to=30", "age_to"},
+		{"sex=male&sex=female", "sex"},
+	} {
+		t.Run(tc.query, func(t *testing.T) {
+
+			svc := &fakeMatchService{}
+			rec := httptest.NewRecorder()
+			NewMatchHandler(svc).List(rec, httptest.NewRequest(http.MethodGet, "/api/v1/matches?"+tc.query, nil), 7)
+
+			if rec.Code != http.StatusBadRequest || svc.userID != 0 {
+				t.Fatalf("status=%d user=%d body=%s", rec.Code, svc.userID, rec.Body)
+			}
+
+			var body struct {
+				Error struct {
+					Code   string            `json:"code"`
+					Fields map[string]string `json:"fields"`
+				} `json:"error"`
+			}
+
+			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+				t.Fatal(err)
+			}
+
+			if body.Error.Code != "VALIDATION_ERROR" || body.Error.Fields[tc.field] == "" {
+				t.Fatalf("unexpected error: %s", rec.Body)
 			}
 		})
 	}
