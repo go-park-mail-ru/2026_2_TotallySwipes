@@ -20,6 +20,15 @@ GRANT SELECT (id, email, password_hash, is_disabled), INSERT (email, password_ha
     ON TABLE public."user"
     TO auth_app;
 
+-- Auth блокирует аккаунты по решению администратора.
+GRANT UPDATE (is_disabled, updated_at) ON TABLE public."user" TO auth_app;
+
+-- Auth проверяет права администратора перед блокировкой аккаунта.
+GRANT USAGE ON SCHEMA onlineconf TO auth_app;
+
+-- Auth читает список администраторов без права изменять его.
+GRANT SELECT ON TABLE onlineconf.admin TO auth_app;
+
 -- Auth создаёт пустую анкету в той же транзакции, что и аккаунт.
 GRANT INSERT (user_id)
     ON TABLE public.profile

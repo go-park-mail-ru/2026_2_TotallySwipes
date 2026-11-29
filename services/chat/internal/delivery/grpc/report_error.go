@@ -16,8 +16,20 @@ func reportError(ctx context.Context, err error) error {
 	case err == nil:
 		return nil
 
-	case errors.Is(err, model.ErrInvalidUserID), errors.Is(err, model.ErrInvalidReportTarget), errors.Is(err, model.ErrInvalidReportText):
+	case errors.Is(err, model.ErrInvalidUserID), errors.Is(err, model.ErrInvalidReportTarget), errors.Is(err, model.ErrInvalidReportText), errors.Is(err, model.ErrInvalidReportsQuery), errors.Is(err, model.ErrInvalidReportReview), errors.Is(err, model.ErrInvalidReportReason):
 		return status.Error(codes.InvalidArgument, "invalid report request")
+
+	case errors.Is(err, model.ErrReportAdminRequired):
+		return status.Error(codes.PermissionDenied, "admin access denied")
+
+	case errors.Is(err, model.ErrReportNotFound):
+		return status.Error(codes.NotFound, "report not found")
+
+	case errors.Is(err, model.ErrReportAlreadyReviewed):
+		return status.Error(codes.AlreadyExists, "report already reviewed")
+
+	case errors.Is(err, model.ErrReportAuthUnavailable):
+		return status.Error(codes.Unavailable, "account blocking unavailable")
 
 	case errors.Is(err, model.ErrReportTargetNotFound):
 		return status.Error(codes.NotFound, "user not found")

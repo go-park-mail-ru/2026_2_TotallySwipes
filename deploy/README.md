@@ -146,7 +146,18 @@ docker compose -f docker-compose.microservices.yml up -d --build auth profile ma
 Готовность приложений проверяется через gRPC Health Check и HTTP `/health` Gateway.
 
 `GRPC_REQUEST_TIMEOUT` ограничивает длительность обычных RPC Gateway, включая команды
-из WebSocket. Подписка `SubscribeEvents` живёт до закрытия соединения и этим таймаутом
+из WebSocket. Для Chat этот параметр также задаёт таймаут вызова Auth при рассмотрении
+жалобы с блокировкой аккаунта (по умолчанию 5 секунд). Адрес задаётся через
+`AUTH_GRPC_ADDR`, Compose подставляет адрес Auth текущего релиза. Для блокировки
+нужны права из миграции `000018_auth_account_block`.
+
+При создании жалобы `POST /api/v1/report` обязательно поле `reason` из списка в OpenAPI.
+Рассмотрение выполняется через `POST /api/v1/admin/reports/{id}/review`.
+Блокировка запрещает login и refresh, но уже выданный access JWT продолжает действовать
+до истечения срока: немедленный отзыв токенов и закрытие WebSocket требуют отдельной реализации.
+
+Подписка
+`SubscribeEvents` живёт до закрытия соединения и этим таймаутом
 не ограничивается. Более короткий дедлайн входящего контекста сохраняется.
 
 При SIGINT/SIGTERM Gateway перестаёт принимать запросы, отправляет открытым WebSocket

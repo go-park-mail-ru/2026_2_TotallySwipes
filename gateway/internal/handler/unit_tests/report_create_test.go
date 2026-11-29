@@ -40,15 +40,17 @@ func TestReportHandlerCreate(t *testing.T) {
 		wantCode    string
 		wantCalls   int
 	}{
-		{name: "created", body: `{"target_user_id":42,"text":"Оскорбления"}`, wantStatus: 201, wantCalls: 1},
-		{name: "self", body: `{"target_user_id":1,"text":"Жалоба"}`, wantStatus: 400, wantCode: "VALIDATION_ERROR"},
+		{name: "created", body: `{"reason":"other","target_user_id":42,"text":"Оскорбления"}`, wantStatus: 201, wantCalls: 1},
+		{name: "missing reason", body: `{"target_user_id":42,"text":"Жалоба"}`, wantStatus: 400, wantCode: "VALIDATION_ERROR"},
+		{name: "unknown reason", body: `{"reason":"unknown","target_user_id":42,"text":"Жалоба"}`, wantStatus: 400, wantCode: "VALIDATION_ERROR"},
+		{name: "self", body: `{"reason":"other","target_user_id":1,"text":"Жалоба"}`, wantStatus: 400, wantCode: "VALIDATION_ERROR"},
 		{name: "missing target", body: `{"text":"Жалоба"}`, wantStatus: 400, wantCode: "VALIDATION_ERROR"},
-		{name: "empty text", body: `{"target_user_id":42,"text":" \t\n"}`, wantStatus: 400, wantCode: "VALIDATION_ERROR"},
-		{name: "unknown field", body: `{"target_user_id":42,"text":"Жалоба","author_id":99}`, wantStatus: 400, wantCode: "VALIDATION_ERROR"},
+		{name: "empty text", body: `{"reason":"other","target_user_id":42,"text":" \t\n"}`, wantStatus: 400, wantCode: "VALIDATION_ERROR"},
+		{name: "unknown field", body: `{"reason":"other","target_user_id":42,"text":"Жалоба","author_id":99}`, wantStatus: 400, wantCode: "VALIDATION_ERROR"},
 		{name: "wrong content type", body: `{}`, contentType: "text/plain", wantStatus: 415, wantCode: "UNSUPPORTED_MEDIA_TYPE"},
-		{name: "user missing", body: `{"target_user_id":42,"text":"Жалоба"}`, err: status.Error(codes.NotFound, "missing"), wantStatus: 404, wantCode: "USER_NOT_FOUND", wantCalls: 1},
-		{name: "invalid", body: `{"target_user_id":42,"text":"Жалоба"}`, err: status.Error(codes.InvalidArgument, "invalid"), wantStatus: 400, wantCode: "VALIDATION_ERROR", wantCalls: 1},
-		{name: "internal", body: `{"target_user_id":42,"text":"Жалоба"}`, err: status.Error(codes.Internal, "private database error"), wantStatus: 500, wantCode: "INTERNAL_SERVER_ERROR", wantCalls: 1},
+		{name: "user missing", body: `{"reason":"other","target_user_id":42,"text":"Жалоба"}`, err: status.Error(codes.NotFound, "missing"), wantStatus: 404, wantCode: "USER_NOT_FOUND", wantCalls: 1},
+		{name: "invalid", body: `{"reason":"other","target_user_id":42,"text":"Жалоба"}`, err: status.Error(codes.InvalidArgument, "invalid"), wantStatus: 400, wantCode: "VALIDATION_ERROR", wantCalls: 1},
+		{name: "internal", body: `{"reason":"other","target_user_id":42,"text":"Жалоба"}`, err: status.Error(codes.Internal, "private database error"), wantStatus: 500, wantCode: "INTERNAL_SERVER_ERROR", wantCalls: 1},
 	}
 
 	for _, tc := range cases {
@@ -99,7 +101,7 @@ func TestReportTextLength(t *testing.T) {
 
 		svc := &fakeCreateReportService{}
 		h := handler.NewReportHandler(svc)
-		body, err := json.Marshal(map[string]any{"target_user_id": 42, "text": strings.Repeat("я", size)})
+		body, err := json.Marshal(map[string]any{"reason": "other", "target_user_id": 42, "text": strings.Repeat("я", size)})
 
 		if err != nil {
 			t.Fatal(err)
@@ -123,4 +125,8 @@ func TestReportTextLength(t *testing.T) {
 
 func (f *fakeCreateReportService) GetReports(context.Context, int64, model.ReportsQuery) (*model.ReportPage, error) {
 	panic("unexpected GetReports call")
+}
+
+func (f *fakeCreateReportService) ReviewReport(context.Context, int64, int64, model.ReportReviewInput) (*model.Report, error) {
+	panic("unexpected ReviewReport call")
 }

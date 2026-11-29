@@ -16,6 +16,7 @@ import (
 )
 
 type AuthService interface {
+	BlockUser(ctx context.Context, actorID, userID int64) error
 	Register(ctx context.Context, in model.RegisterInput) (model.AuthResult, error)
 	Login(ctx context.Context, email, password string) (model.AuthResult, error)
 	Logout(ctx context.Context, refreshToken string) error
@@ -85,4 +86,17 @@ func tokensToProto(t model.Tokens) *authpb.Tokens {
 		RefreshToken:     t.Refresh,
 		RefreshExpiresAt: timestamppb.New(t.RefreshExpiresAt),
 	}
+}
+
+func (s *Server) BlockUser(ctx context.Context, req *authpb.BlockUserRequest) (*authpb.BlockUserResponse, error) {
+
+	if req == nil || req.GetActorId() <= 0 || req.GetUserId() <= 0 {
+		return nil, status.Error(codes.InvalidArgument, "invalid block user request")
+	}
+
+	if err := s.auth.BlockUser(ctx, req.GetActorId(), req.GetUserId()); err != nil {
+		return nil, err
+	}
+
+	return &authpb.BlockUserResponse{}, nil
 }

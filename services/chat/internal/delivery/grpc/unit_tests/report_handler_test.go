@@ -39,8 +39,8 @@ func TestCreateReport(t *testing.T) {
 				serviceErr = fmt.Errorf("repository: %w", serviceErr)
 			}
 
-			svc.EXPECT().CreateReport(gomock.Any(), int64(1), model.ReportInput{TargetUserID: 2, Text: "Жалоба"}).Return(serviceErr)
-			response, err := delivery.NewChatHandler(svc).CreateReport(context.Background(), &chatpb.CreateReportRequest{
+			svc.EXPECT().CreateReport(gomock.Any(), int64(1), model.ReportInput{Reason: model.ReportReasonOther, TargetUserID: 2, Text: "Жалоба"}).Return(serviceErr)
+			response, err := delivery.NewChatHandler(svc).CreateReport(context.Background(), &chatpb.CreateReportRequest{Reason: "other",
 				UserId: 1, TargetUserId: 2, Text: "Жалоба",
 			})
 

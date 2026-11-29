@@ -12,6 +12,8 @@ type Config struct {
 	MetricsReadHeaderTimeout time.Duration
 	GRPCPort                 string
 	ProfileGRPCAddr          string
+	AuthGRPCAddr             string
+	GRPCRequestTimeout       time.Duration
 	MinIO                    MinIOConfig
 	BrokerQueueSize          int
 	FFprobePath              string
@@ -41,6 +43,8 @@ func Load() (*Config, error) {
 		MetricsReadHeaderTimeout: r.positiveDuration("METRICS_READ_HEADER_TIMEOUT", 5*time.Second),
 		GRPCPort:                 r.str("GRPC_PORT", "50051"),
 		ProfileGRPCAddr:          r.str("PROFILE_GRPC_ADDR", "profile:50051"),
+		AuthGRPCAddr:             r.str("AUTH_GRPC_ADDR", "auth:50051"),
+		GRPCRequestTimeout:       r.positiveDuration("GRPC_REQUEST_TIMEOUT", 5*time.Second),
 		MinIO: MinIOConfig{
 			Endpoint:       r.str("MINIO_ENDPOINT", "minio:9000"),
 			AccessKey:      r.str("MINIO_ACCESS_KEY", "minioadmin"),

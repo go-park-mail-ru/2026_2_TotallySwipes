@@ -19,6 +19,7 @@ var now = time.Date(2026, 11, 26, 12, 0, 0, 0, time.UTC)
 func ptr[T any](value T) *T { return &value }
 
 type fixture struct {
+	accounts  *MockAccountBlocker
 	svc       *service.ChatService
 	repo      *MockChatRepository
 	profile   *MockProfileProvider
@@ -33,13 +34,14 @@ func newFixture(t *testing.T) fixture {
 	ctrl := gomock.NewController(t)
 	f := fixture{
 		repo:      NewMockChatRepository(ctrl),
+		accounts:  NewMockAccountBlocker(ctrl),
 		profile:   NewMockProfileProvider(ctrl),
 		broker:    NewMockChatEventBroker(ctrl),
 		storage:   NewMockMediaStorage(ctrl),
 		links:     NewMockMediaLinkBuilder(ctrl),
 		inspector: NewMockMediaInspector(ctrl),
 	}
-	f.svc = service.NewChatService(f.repo, f.profile, f.broker, f.storage, f.links, f.inspector)
+	f.svc = service.NewChatService(f.repo, f.profile, f.broker, f.storage, f.links, f.inspector, f.accounts)
 	return f
 }
 

@@ -132,6 +132,21 @@ func (mr *MockChatServiceMockRecorder) GetMessages(ctx, userID, chatID, query an
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetMessages", reflect.TypeOf((*MockChatService)(nil).GetMessages), ctx, userID, chatID, query)
 }
 
+// GetReports mocks base method.
+func (m *MockChatService) GetReports(ctx context.Context, userID int64, query model.ReportsQuery) (*model.ReportPage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetReports", ctx, userID, query)
+	ret0, _ := ret[0].(*model.ReportPage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetReports indicates an expected call of GetReports.
+func (mr *MockChatServiceMockRecorder) GetReports(ctx, userID, query any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetReports", reflect.TypeOf((*MockChatService)(nil).GetReports), ctx, userID, query)
+}
+
 // GetSummary mocks base method.
 func (m *MockChatService) GetSummary(ctx context.Context, userID int64) (*model.ChatSummary, error) {
 	m.ctrl.T.Helper()
@@ -174,6 +189,21 @@ func (m *MockChatService) ReadChat(ctx context.Context, userID int64, command mo
 func (mr *MockChatServiceMockRecorder) ReadChat(ctx, userID, command any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReadChat", reflect.TypeOf((*MockChatService)(nil).ReadChat), ctx, userID, command)
+}
+
+// ReviewReport mocks base method.
+func (m *MockChatService) ReviewReport(ctx context.Context, userID, reportID int64, command model.ReportReviewInput) (*model.Report, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ReviewReport", ctx, userID, reportID, command)
+	ret0, _ := ret[0].(*model.Report)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ReviewReport indicates an expected call of ReviewReport.
+func (mr *MockChatServiceMockRecorder) ReviewReport(ctx, userID, reportID, command any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReviewReport", reflect.TypeOf((*MockChatService)(nil).ReviewReport), ctx, userID, reportID, command)
 }
 
 // SendMedia mocks base method.

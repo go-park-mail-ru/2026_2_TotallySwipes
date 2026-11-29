@@ -176,6 +176,7 @@ services:
     environment:
       GRPC_PORT: "50051"
       PROFILE_GRPC_ADDR: profile-${DEPLOYMENT_ID:-local}:50051
+      AUTH_GRPC_ADDR: auth-${DEPLOYMENT_ID:-local}:50051
     networks:
       backend:
         aliases: ["chat-${DEPLOYMENT_ID:-local}"]

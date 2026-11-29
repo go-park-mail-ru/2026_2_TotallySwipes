@@ -10,8 +10,8 @@ import (
 )
 
 const createReportQuery = `
-    INSERT INTO public.report (author_id, reported_user_id, body)
-    SELECT $1, target.id, $3
+    INSERT INTO public.report (author_id, reported_user_id, body, reason)
+    SELECT $1, target.id, $3, $4
     FROM public."user" AS target
     WHERE target.id = $2
     RETURNING id`
@@ -34,7 +34,7 @@ func TestCreateReport(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 
 			repo, mock := newRepository(t)
-			query := mock.ExpectQuery(createReportQuery).WithArgs(int64(1), int64(2), "Жалоба")
+			query := mock.ExpectQuery(createReportQuery).WithArgs(int64(1), int64(2), "Жалоба", "other")
 
 			if tc.dbErr != nil {
 				query.WillReturnError(tc.dbErr)
@@ -42,7 +42,7 @@ func TestCreateReport(t *testing.T) {
 				query.WillReturnRows(tc.rows)
 			}
 
-			err := repo.CreateReport(context.Background(), 1, model.ReportInput{TargetUserID: 2, Text: "Жалоба"})
+			err := repo.CreateReport(context.Background(), 1, model.ReportInput{Reason: model.ReportReasonOther, TargetUserID: 2, Text: "Жалоба"})
 
 			if !errors.Is(err, tc.wantErr) {
 				t.Fatalf("error=%v, want %v", err, tc.wantErr)

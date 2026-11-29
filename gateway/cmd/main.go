@@ -339,6 +339,7 @@ func newRouter(cfg *config.Config, issuer *auth.JWTIssuer, h handlers) *mux.Rout
 		return requireAuth(requireAdmin(handler.WithUser(fn)))
 	}
 	admin.Handle("/reports", adminOnly(h.report.List)).Methods(http.MethodGet)
+	admin.Handle("/reports/{id}/review", adminOnly(h.report.Review)).Methods(http.MethodPost)
 	oc := h.onlineConf
 	admin.Handle("/me", authed(oc.Me)).Methods(http.MethodGet)
 	admin.Handle("/scopes", adminOnly(oc.Scopes)).Methods(http.MethodGet)

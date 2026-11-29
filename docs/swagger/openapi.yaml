@@ -202,10 +202,10 @@ paths:
         Меняет refresh-токен из cookie refresh_token на новую пару токенов.
         Старый refresh-токен отзывается и повторно не принимается. Вызывать,
         когда защищённая ручка ответила 401. Если сессия отсутствует, истекла
-        или отозвана, необходимо войти заново.
+        или отозвана, необходимо войти заново. Заблокированный аккаунт получает 403 ACCOUNT_BLOCKED; новые токены не выдаются.
       responses:
         '403':
-          $ref: '#/components/responses/CSRFInvalid'
+          $ref: '#/components/responses/LoginForbidden'
         '204':
           description: Сессия обновлена. Тело ответа отсутствует.
           headers:
@@ -1147,8 +1147,10 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [target_user_id, text]
+              required: [target_user_id, text, reason]
               properties:
+                reason:
+                  $ref: '#/components/schemas/ReportReason'
                 target_user_id:
                   type: integer
                   format: int64
@@ -1158,6 +1160,7 @@ paths:
                 text:
                   type: string
                   minLength: 1
+                  maxLength: 10000
                   pattern: '\S'
                   description: Текст жалобы; должен содержать хотя бы один непробельный символ.
                   example: Пользователь отправляет оскорбительные сообщения.
@@ -1193,8 +1196,8 @@ paths:
       summary: Получить очередь жалоб
       description: >-
         Возвращает только жалобы со статусом pending. Права администратора проверяет backend.
-        Сортировка: created_at DESC, id DESC. Курсор непрозрачный, обозначает позицию
-        последней жалобы предыдущей страницы. Для первой страницы cursor не передаётся.
+        Сортировка: id DESC. Курсор — ID последней жалобы предыдущей страницы.
+        Возвращаются жалобы с id меньше cursor. Для первой страницы cursor не передаётся.
         Рассмотренные жалобы исчезают из очереди; страницы не являются снимком очереди.
       parameters:
         - name: limit
@@ -1206,10 +1209,11 @@ paths:
             default: 20
         - name: cursor
           in: query
-          description: Значение next_cursor из предыдущего ответа.
+          description: ID последней жалобы из предыдущей страницы; значение next_cursor.
           schema:
-            type: string
-            minLength: 1
+            type: integer
+            format: int64
+            minimum: 1
       responses:
         '200':
           description: Страница жалоб, ожидающих рассмотрения.
@@ -1229,7 +1233,7 @@ paths:
                     reviewed_by: null
                     reviewed_at: null
                     review_comment: null
-                next_cursor: eyJpZCI6MTIzLCJjcmVhdGVkX2F0IjoiMjAyNi0xMS0yOVQxMjowMDowMFoifQ
+                next_cursor: 123
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -1252,7 +1256,9 @@ paths:
         жалобы; блокировка разрешена только для resolved. Chat управляет жалобой,
         Auth выполняет блокировку аккаунта. Успешный ответ при block_user=true
         подтверждает выполнение блокировки. При ошибке блокировки успешный ответ
-        не возвращается. Необходимы cookie csrf_token и заголовок X-CSRF-Token.
+        не возвращается. Если аккаунт уже заблокирован, но сохранить решение по
+        жалобе не удалось, блокировка сохраняется, а жалобу можно рассмотреть повторно.
+        Повторная блокировка безопасна. Необходимы cookie csrf_token и заголовок X-CSRF-Token.
       parameters:
         - name: id
           in: path
@@ -2597,9 +2603,11 @@ components:
           items:
             $ref: '#/components/schemas/AdminReport'
         next_cursor:
-          type: string
+          type: integer
+          format: int64
+          minimum: 1
           nullable: true
-          description: Курсор следующей страницы или null, если продолжения нет.
+          description: ID последней выданной жалобы или null, если продолжения нет.
     ReviewReportRequest:
       type: object
       additionalProperties: false

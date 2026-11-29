@@ -12,6 +12,7 @@ package service_test
 import (
 	context "context"
 	model "dating-app/services/chat/internal/model"
+	service "dating-app/services/chat/internal/service"
 	reflect "reflect"
 
 	gomock "go.uber.org/mock/gomock"
@@ -39,6 +40,21 @@ func NewMockChatRepository(ctrl *gomock.Controller) *MockChatRepository {
 // EXPECT returns an object that allows the caller to indicate expected use.
 func (m *MockChatRepository) EXPECT() *MockChatRepositoryMockRecorder {
 	return m.recorder
+}
+
+// BeginReportReview mocks base method.
+func (m *MockChatRepository) BeginReportReview(ctx context.Context, reportID int64) (service.ReportReview, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "BeginReportReview", ctx, reportID)
+	ret0, _ := ret[0].(service.ReportReview)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// BeginReportReview indicates an expected call of BeginReportReview.
+func (mr *MockChatRepositoryMockRecorder) BeginReportReview(ctx, reportID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BeginReportReview", reflect.TypeOf((*MockChatRepository)(nil).BeginReportReview), ctx, reportID)
 }
 
 // CreateChat mocks base method.
@@ -193,6 +209,21 @@ func (mr *MockChatRepositoryMockRecorder) GetMessages(ctx, userID, chatID, query
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetMessages", reflect.TypeOf((*MockChatRepository)(nil).GetMessages), ctx, userID, chatID, query)
 }
 
+// GetReports mocks base method.
+func (m *MockChatRepository) GetReports(ctx context.Context, query model.ReportsQuery) (*model.ReportPage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetReports", ctx, query)
+	ret0, _ := ret[0].(*model.ReportPage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetReports indicates an expected call of GetReports.
+func (mr *MockChatRepositoryMockRecorder) GetReports(ctx, query any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetReports", reflect.TypeOf((*MockChatRepository)(nil).GetReports), ctx, query)
+}
+
 // GetSummary mocks base method.
 func (m *MockChatRepository) GetSummary(ctx context.Context, userID int64) (*model.ChatSummary, error) {
 	m.ctrl.T.Helper()
@@ -221,6 +252,21 @@ func (m *MockChatRepository) GeyMembers(ctx context.Context, chatID int64) ([]mo
 func (mr *MockChatRepositoryMockRecorder) GeyMembers(ctx, chatID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GeyMembers", reflect.TypeOf((*MockChatRepository)(nil).GeyMembers), ctx, chatID)
+}
+
+// IsAdmin mocks base method.
+func (m *MockChatRepository) IsAdmin(ctx context.Context, userID int64) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "IsAdmin", ctx, userID)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// IsAdmin indicates an expected call of IsAdmin.
+func (mr *MockChatRepositoryMockRecorder) IsAdmin(ctx, userID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "IsAdmin", reflect.TypeOf((*MockChatRepository)(nil).IsAdmin), ctx, userID)
 }
 
 // MarkSeen mocks base method.
@@ -434,4 +480,109 @@ func (m *MockProfileProvider) GetChatProfiles(ctx context.Context, userIDs []int
 func (mr *MockProfileProviderMockRecorder) GetChatProfiles(ctx, userIDs any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetChatProfiles", reflect.TypeOf((*MockProfileProvider)(nil).GetChatProfiles), ctx, userIDs)
+}
+
+// MockAccountBlocker is a mock of AccountBlocker interface.
+type MockAccountBlocker struct {
+	ctrl     *gomock.Controller
+	recorder *MockAccountBlockerMockRecorder
+	isgomock struct{}
+}
+
+// MockAccountBlockerMockRecorder is the mock recorder for MockAccountBlocker.
+type MockAccountBlockerMockRecorder struct {
+	mock *MockAccountBlocker
+}
+
+// NewMockAccountBlocker creates a new mock instance.
+func NewMockAccountBlocker(ctrl *gomock.Controller) *MockAccountBlocker {
+	mock := &MockAccountBlocker{ctrl: ctrl}
+	mock.recorder = &MockAccountBlockerMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockAccountBlocker) EXPECT() *MockAccountBlockerMockRecorder {
+	return m.recorder
+}
+
+// BlockUser mocks base method.
+func (m *MockAccountBlocker) BlockUser(ctx context.Context, adminID, userID int64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "BlockUser", ctx, adminID, userID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// BlockUser indicates an expected call of BlockUser.
+func (mr *MockAccountBlockerMockRecorder) BlockUser(ctx, adminID, userID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BlockUser", reflect.TypeOf((*MockAccountBlocker)(nil).BlockUser), ctx, adminID, userID)
+}
+
+// MockReportReview is a mock of ReportReview interface.
+type MockReportReview struct {
+	ctrl     *gomock.Controller
+	recorder *MockReportReviewMockRecorder
+	isgomock struct{}
+}
+
+// MockReportReviewMockRecorder is the mock recorder for MockReportReview.
+type MockReportReviewMockRecorder struct {
+	mock *MockReportReview
+}
+
+// NewMockReportReview creates a new mock instance.
+func NewMockReportReview(ctrl *gomock.Controller) *MockReportReview {
+	mock := &MockReportReview{ctrl: ctrl}
+	mock.recorder = &MockReportReviewMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockReportReview) EXPECT() *MockReportReviewMockRecorder {
+	return m.recorder
+}
+
+// Complete mocks base method.
+func (m *MockReportReview) Complete(ctx context.Context, adminID int64, command model.ReportReviewInput) (*model.Report, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Complete", ctx, adminID, command)
+	ret0, _ := ret[0].(*model.Report)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Complete indicates an expected call of Complete.
+func (mr *MockReportReviewMockRecorder) Complete(ctx, adminID, command any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Complete", reflect.TypeOf((*MockReportReview)(nil).Complete), ctx, adminID, command)
+}
+
+// Report mocks base method.
+func (m *MockReportReview) Report() model.Report {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Report")
+	ret0, _ := ret[0].(model.Report)
+	return ret0
+}
+
+// Report indicates an expected call of Report.
+func (mr *MockReportReviewMockRecorder) Report() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Report", reflect.TypeOf((*MockReportReview)(nil).Report))
+}
+
+// Rollback mocks base method.
+func (m *MockReportReview) Rollback() error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Rollback")
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Rollback indicates an expected call of Rollback.
+func (mr *MockReportReviewMockRecorder) Rollback() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Rollback", reflect.TypeOf((*MockReportReview)(nil).Rollback))
 }

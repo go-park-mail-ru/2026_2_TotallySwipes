@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os/exec"
 
+	authpb "dating-app/gen/go/auth/v1"
 	profilepb "dating-app/gen/go/profile/v1"
 	"dating-app/pkg/telemetry"
 
@@ -114,8 +115,17 @@ func run(ctx context.Context, cfg *config.Config) error {
 
 	inspector := provider.NewFFprobeInspector(ffprobePath)
 
+	authConn, err := grpc.NewClient(cfg.AuthGRPCAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+
+	if err != nil {
+		return fmt.Errorf("create auth client: %w", err)
+	}
+	defer authConn.Close()
+
+	accounts := client.NewAuthAdapter(authpb.NewAuthServiceClient(authConn), cfg.GRPCRequestTimeout)
+
 	repo := repository.NewChatRepository(db)
-	chatService := service.NewChatService(repo, profiles, eventBroker, storage, mediaLinks, inspector)
+	chatService := service.NewChatService(repo, profiles, eventBroker, storage, mediaLinks, inspector, accounts)
 	chatHandler := delivery.NewChatHandler(chatService)
 
 	metrics, err := telemetry.New("chat")

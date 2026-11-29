@@ -9,12 +9,12 @@ const (
 
 type ReportsQuery struct {
 	Limit  int
-	Cursor *string
+	Cursor *int64
 }
 
 type ReportPage struct {
 	Items      []Report
-	NextCursor *string
+	NextCursor *int64
 }
 
 type Report struct {
@@ -35,4 +35,35 @@ const MaxReportTextLength = 10000
 type ReportInput struct {
 	TargetUserID int64
 	Text         string
+	Reason       ReportReason
+}
+
+type ReportReason string
+
+const (
+	ReportReasonSpam                 ReportReason = "spam"
+	ReportReasonScam                 ReportReason = "scam"
+	ReportReasonFakeProfile          ReportReason = "fake_profile"
+	ReportReasonHarassment           ReportReason = "harassment"
+	ReportReasonThreats              ReportReason = "threats"
+	ReportReasonInappropriateContent ReportReason = "inappropriate_content"
+	ReportReasonOther                ReportReason = "other"
+)
+
+func (r ReportReason) Valid() bool {
+
+	switch r {
+	case ReportReasonSpam, ReportReasonScam, ReportReasonFakeProfile, ReportReasonHarassment, ReportReasonThreats, ReportReasonInappropriateContent, ReportReasonOther:
+		return true
+	default:
+		return false
+	}
+}
+
+const MaxReportReviewCommentLength = 1000
+
+type ReportReviewInput struct {
+	Status    string
+	BlockUser bool
+	Comment   *string
 }

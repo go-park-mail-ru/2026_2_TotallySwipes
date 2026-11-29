@@ -35,6 +35,8 @@ var registry = []entry{
 	{model.ErrPasswordTooLong, codes.InvalidArgument, "PASSWORD_TOO_LONG"},
 	{model.ErrInvalidCredentials, codes.Unauthenticated, "INVALID_CREDENTIALS"},
 	{model.ErrAccountBlocked, codes.PermissionDenied, "ACCOUNT_BLOCKED"},
+	{model.ErrAccountAdminRequired, codes.PermissionDenied, "ADMIN_ACCESS_DENIED"},
+	{model.ErrInvalidAccountRequest, codes.InvalidArgument, "INVALID_ACCOUNT_REQUEST"},
 	{model.ErrInvalidSession, codes.Unauthenticated, "INVALID_SESSION"},
 
 	{model.ErrProfileRequired, codes.FailedPrecondition, "PROFILE_REQUIRED"},

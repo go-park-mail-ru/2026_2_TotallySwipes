@@ -45,6 +45,7 @@ func (a *ChatAdapter) CreateReport(ctx context.Context, userID int64, in model.R
 		UserId:       userID,
 		TargetUserId: in.TargetUserID,
 		Text:         in.Text,
+		Reason:       string(in.Reason),
 	})
 
 	return err
@@ -53,4 +54,18 @@ func (a *ChatAdapter) CreateReport(ctx context.Context, userID int64, in model.R
 func (a *ReportAdapter) CreateReport(ctx context.Context, userID int64, in model.ReportInput) error {
 
 	return NewChatAdapter(a.client).CreateReport(ctx, userID, in)
+}
+
+func (a *ReportAdapter) ReviewReport(ctx context.Context, userID, reportID int64, command model.ReportReviewInput) (*model.Report, error) {
+
+	response, err := a.client.ReviewReport(ctx, &chatpb.ReviewReportRequest{
+		UserId: userID, ReportId: reportID, Status: command.Status,
+		BlockUser: command.BlockUser, Comment: command.Comment,
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	return mapper.ReportFromProto(response.GetReport())
 }

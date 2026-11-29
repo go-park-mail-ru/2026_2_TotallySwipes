@@ -11,6 +11,9 @@ import (
 )
 
 type UserRepository interface {
+	IsAdmin(ctx context.Context, userID int64) (bool, error)
+	BlockUser(ctx context.Context, userID int64) error
+	GetUserByID(ctx context.Context, userID int64) (*model.User, error)
 	// CreateUser создаёт пользователя с пустой анкетой; model.ErrEmailAlreadyExists при занятой почте.
 	CreateUser(ctx context.Context, user *model.UserInput) (int64, error)
 	// GetUserByEmail возвращает пользователя или model.ErrNotFound.
@@ -159,6 +162,20 @@ func (s *AuthService) Refresh(ctx context.Context, refreshToken string) (model.T
 		return model.Tokens{}, fmt.Errorf("refresh session id=%s: %w", session.ID, model.ErrInvalidSession)
 	}
 
+	user, err := s.users.GetUserByID(ctx, session.UserID)
+
+	if errors.Is(err, model.ErrNotFound) {
+		return model.Tokens{}, model.ErrInvalidSession
+	}
+
+	if err != nil {
+		return model.Tokens{}, fmt.Errorf("refresh user: %w", err)
+	}
+
+	if user.IsDisabled {
+		return model.Tokens{}, model.ErrAccountBlocked
+	}
+
 	// При гонке двух refresh новую пару получит только запрос, отозвавший старую сессию
 	revoked, err := s.sessions.Revoke(ctx, session.ID)
 	if err != nil {
@@ -208,4 +225,23 @@ func (s *AuthService) openSession(ctx context.Context, userID int64) (model.Toke
 		Refresh:          refresh,
 		RefreshExpiresAt: refreshExpiresAt,
 	}, nil
+}
+
+func (s *AuthService) BlockUser(ctx context.Context, actorID, userID int64) error {
+
+	if actorID <= 0 || userID <= 0 {
+		return model.ErrInvalidAccountRequest
+	}
+
+	admin, err := s.users.IsAdmin(ctx, actorID)
+
+	if err != nil {
+		return err
+	}
+
+	if !admin {
+		return model.ErrAccountAdminRequired
+	}
+
+	return s.users.BlockUser(ctx, userID)
 }

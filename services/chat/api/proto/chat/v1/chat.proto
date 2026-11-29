@@ -302,14 +302,14 @@ message Report {
 
 message ReportPage {
   repeated Report items = 1;
-  optional string next_cursor = 2;
+  optional int64 next_cursor = 2;
 }
 
 message GetReportsRequest {
   // ID пользователя из проверенной сессии; Chat проверяет права администратора.
   int64 user_id = 1;
   int32 limit = 2;
-  optional string cursor = 3;
+  optional int64 cursor = 3;
 }
 
 message GetReportsResponse {
@@ -320,9 +320,22 @@ message CreateReportRequest {
   int64 user_id = 1;
   int64 target_user_id = 2;
   string text = 3;
+  string reason = 4;
 }
 
 message CreateReportResponse {}
+
+message ReviewReportRequest {
+  int64 user_id = 1;
+  int64 report_id = 2;
+  string status = 3;
+  bool block_user = 4;
+  optional string comment = 5;
+}
+
+message ReviewReportResponse {
+  Report report = 1;
+}
 
 service ChatService {
 
@@ -342,6 +355,7 @@ service ChatService {
     rpc EnsureChat(EnsureChatRequest) returns (EnsureChatResponse);
     rpc SendMedia(SendMediaRequest) returns (SendMediaResponse);
     rpc GetChats(GetChatsRequest) returns (GetChatsResponse);
+    rpc ReviewReport(ReviewReportRequest) returns (ReviewReportResponse);
     rpc GetReports(GetReportsRequest) returns (GetReportsResponse);
     rpc CreateReport(CreateReportRequest) returns (CreateReportResponse);
 }

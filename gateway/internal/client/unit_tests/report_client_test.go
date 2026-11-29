@@ -29,7 +29,7 @@ func (s *stubReportClient) GetReports(_ context.Context, request *chatpb.GetRepo
 
 func TestReportAdapterGetReports(t *testing.T) {
 
-	cursor, next := "cursor", "next"
+	cursor, next := int64(200), int64(123)
 	created := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
 	remote := &stubReportClient{response: &chatpb.GetReportsResponse{Page: &chatpb.ReportPage{
 		Items:      []*chatpb.Report{{Id: 123, AuthorId: 10, ReportedUserId: 42, Reason: "spam", Text: "Реклама", Status: "pending", CreatedAt: timestamppb.New(created)}},

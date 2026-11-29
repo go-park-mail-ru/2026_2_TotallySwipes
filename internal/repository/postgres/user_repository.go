@@ -83,3 +83,52 @@ func (r *UserRepo) GetUserByEmail(ctx context.Context, email string) (*model.Use
 
 	return &user, nil
 }
+
+const blockUserQuery = `UPDATE public."user" SET is_disabled = TRUE, updated_at = CURRENT_TIMESTAMP WHERE id = $1 RETURNING id`
+
+func (r *UserRepo) BlockUser(ctx context.Context, userID int64) error {
+
+	var id int64
+	err := r.db.QueryRowContext(ctx, blockUserQuery, userID).Scan(&id)
+
+	if errors.Is(err, sql.ErrNoRows) {
+		return model.ErrNotFound
+	}
+
+	if err != nil {
+		return fmt.Errorf("block user: %w", err)
+	}
+
+	return nil
+}
+
+const isAccountAdminQuery = `SELECT EXISTS (SELECT 1 FROM onlineconf.admin WHERE user_id = $1)`
+
+func (r *UserRepo) IsAdmin(ctx context.Context, userID int64) (bool, error) {
+
+	var admin bool
+
+	if err := r.db.QueryRowContext(ctx, isAccountAdminQuery, userID).Scan(&admin); err != nil {
+		return false, fmt.Errorf("check account admin: %w", err)
+	}
+
+	return admin, nil
+}
+
+const selectUserByIDQuery = `SELECT id, email, password_hash, is_disabled FROM public."user" WHERE id = $1`
+
+func (r *UserRepo) GetUserByID(ctx context.Context, userID int64) (*model.User, error) {
+
+	var user model.User
+	err := r.db.QueryRowContext(ctx, selectUserByIDQuery, userID).Scan(&user.ID, &user.Email, &user.PasswordHash, &user.IsDisabled)
+
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, model.ErrNotFound
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("get user by id: %w", err)
+	}
+
+	return &user, nil
+}

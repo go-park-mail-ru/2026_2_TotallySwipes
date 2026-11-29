@@ -95,7 +95,7 @@ func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 	}
 
 	tokens, err := h.svc.Refresh(r.Context(), c.Value)
-	if errors.Is(err, model.ErrInvalidSession) {
+	if errors.Is(err, model.ErrInvalidSession) || errors.Is(err, model.ErrAccountBlocked) {
 		h.clearSessionCookies(w)
 	}
 	if err != nil {

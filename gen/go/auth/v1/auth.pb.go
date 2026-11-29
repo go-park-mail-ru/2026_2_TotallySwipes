@@ -482,6 +482,94 @@ func (*LogoutResponse) Descriptor() ([]byte, []int) {
 	return file_auth_v1_auth_proto_rawDescGZIP(), []int{8}
 }
 
+type BlockUserRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ActorId       int64                  `protobuf:"varint,1,opt,name=actor_id,json=actorId,proto3" json:"actor_id,omitempty"`
+	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BlockUserRequest) Reset() {
+	*x = BlockUserRequest{}
+	mi := &file_auth_v1_auth_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BlockUserRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BlockUserRequest) ProtoMessage() {}
+
+func (x *BlockUserRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BlockUserRequest.ProtoReflect.Descriptor instead.
+func (*BlockUserRequest) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *BlockUserRequest) GetActorId() int64 {
+	if x != nil {
+		return x.ActorId
+	}
+	return 0
+}
+
+func (x *BlockUserRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+type BlockUserResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BlockUserResponse) Reset() {
+	*x = BlockUserResponse{}
+	mi := &file_auth_v1_auth_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BlockUserResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BlockUserResponse) ProtoMessage() {}
+
+func (x *BlockUserResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BlockUserResponse.ProtoReflect.Descriptor instead.
+func (*BlockUserResponse) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{10}
+}
+
 var File_auth_v1_auth_proto protoreflect.FileDescriptor
 
 const file_auth_v1_auth_proto_rawDesc = "" +
@@ -512,9 +600,14 @@ const file_auth_v1_auth_proto_rawDesc = "" +
 	"\x06tokens\x18\x01 \x01(\v2\x1d.totallyswipes.auth.v1.TokensR\x06tokens\"4\n" +
 	"\rLogoutRequest\x12#\n" +
 	"\rrefresh_token\x18\x01 \x01(\tR\frefreshToken\"\x10\n" +
-	"\x0eLogoutResponse2\xef\x02\n" +
+	"\x0eLogoutResponse\"F\n" +
+	"\x10BlockUserRequest\x12\x19\n" +
+	"\bactor_id\x18\x01 \x01(\x03R\aactorId\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\x03R\x06userId\"\x13\n" +
+	"\x11BlockUserResponse2\xcf\x03\n" +
 	"\vAuthService\x12[\n" +
-	"\bRegister\x12&.totallyswipes.auth.v1.RegisterRequest\x1a'.totallyswipes.auth.v1.RegisterResponse\x12R\n" +
+	"\bRegister\x12&.totallyswipes.auth.v1.RegisterRequest\x1a'.totallyswipes.auth.v1.RegisterResponse\x12^\n" +
+	"\tBlockUser\x12'.totallyswipes.auth.v1.BlockUserRequest\x1a(.totallyswipes.auth.v1.BlockUserResponse\x12R\n" +
 	"\x05Login\x12#.totallyswipes.auth.v1.LoginRequest\x1a$.totallyswipes.auth.v1.LoginResponse\x12X\n" +
 	"\aRefresh\x12%.totallyswipes.auth.v1.RefreshRequest\x1a&.totallyswipes.auth.v1.RefreshResponse\x12U\n" +
 	"\x06Logout\x12$.totallyswipes.auth.v1.LogoutRequest\x1a%.totallyswipes.auth.v1.LogoutResponseB\"Z dating-app/gen/go/auth/v1;authpbb\x06proto3"
@@ -531,7 +624,7 @@ func file_auth_v1_auth_proto_rawDescGZIP() []byte {
 	return file_auth_v1_auth_proto_rawDescData
 }
 
-var file_auth_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_auth_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_auth_v1_auth_proto_goTypes = []any{
 	(*Tokens)(nil),                // 0: totallyswipes.auth.v1.Tokens
 	(*RegisterRequest)(nil),       // 1: totallyswipes.auth.v1.RegisterRequest
@@ -542,27 +635,31 @@ var file_auth_v1_auth_proto_goTypes = []any{
 	(*RefreshResponse)(nil),       // 6: totallyswipes.auth.v1.RefreshResponse
 	(*LogoutRequest)(nil),         // 7: totallyswipes.auth.v1.LogoutRequest
 	(*LogoutResponse)(nil),        // 8: totallyswipes.auth.v1.LogoutResponse
-	(*timestamppb.Timestamp)(nil), // 9: google.protobuf.Timestamp
+	(*BlockUserRequest)(nil),      // 9: totallyswipes.auth.v1.BlockUserRequest
+	(*BlockUserResponse)(nil),     // 10: totallyswipes.auth.v1.BlockUserResponse
+	(*timestamppb.Timestamp)(nil), // 11: google.protobuf.Timestamp
 }
 var file_auth_v1_auth_proto_depIdxs = []int32{
-	9, // 0: totallyswipes.auth.v1.Tokens.access_expires_at:type_name -> google.protobuf.Timestamp
-	9, // 1: totallyswipes.auth.v1.Tokens.refresh_expires_at:type_name -> google.protobuf.Timestamp
-	0, // 2: totallyswipes.auth.v1.RegisterResponse.tokens:type_name -> totallyswipes.auth.v1.Tokens
-	0, // 3: totallyswipes.auth.v1.LoginResponse.tokens:type_name -> totallyswipes.auth.v1.Tokens
-	0, // 4: totallyswipes.auth.v1.RefreshResponse.tokens:type_name -> totallyswipes.auth.v1.Tokens
-	1, // 5: totallyswipes.auth.v1.AuthService.Register:input_type -> totallyswipes.auth.v1.RegisterRequest
-	3, // 6: totallyswipes.auth.v1.AuthService.Login:input_type -> totallyswipes.auth.v1.LoginRequest
-	5, // 7: totallyswipes.auth.v1.AuthService.Refresh:input_type -> totallyswipes.auth.v1.RefreshRequest
-	7, // 8: totallyswipes.auth.v1.AuthService.Logout:input_type -> totallyswipes.auth.v1.LogoutRequest
-	2, // 9: totallyswipes.auth.v1.AuthService.Register:output_type -> totallyswipes.auth.v1.RegisterResponse
-	4, // 10: totallyswipes.auth.v1.AuthService.Login:output_type -> totallyswipes.auth.v1.LoginResponse
-	6, // 11: totallyswipes.auth.v1.AuthService.Refresh:output_type -> totallyswipes.auth.v1.RefreshResponse
-	8, // 12: totallyswipes.auth.v1.AuthService.Logout:output_type -> totallyswipes.auth.v1.LogoutResponse
-	9, // [9:13] is the sub-list for method output_type
-	5, // [5:9] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	11, // 0: totallyswipes.auth.v1.Tokens.access_expires_at:type_name -> google.protobuf.Timestamp
+	11, // 1: totallyswipes.auth.v1.Tokens.refresh_expires_at:type_name -> google.protobuf.Timestamp
+	0,  // 2: totallyswipes.auth.v1.RegisterResponse.tokens:type_name -> totallyswipes.auth.v1.Tokens
+	0,  // 3: totallyswipes.auth.v1.LoginResponse.tokens:type_name -> totallyswipes.auth.v1.Tokens
+	0,  // 4: totallyswipes.auth.v1.RefreshResponse.tokens:type_name -> totallyswipes.auth.v1.Tokens
+	1,  // 5: totallyswipes.auth.v1.AuthService.Register:input_type -> totallyswipes.auth.v1.RegisterRequest
+	9,  // 6: totallyswipes.auth.v1.AuthService.BlockUser:input_type -> totallyswipes.auth.v1.BlockUserRequest
+	3,  // 7: totallyswipes.auth.v1.AuthService.Login:input_type -> totallyswipes.auth.v1.LoginRequest
+	5,  // 8: totallyswipes.auth.v1.AuthService.Refresh:input_type -> totallyswipes.auth.v1.RefreshRequest
+	7,  // 9: totallyswipes.auth.v1.AuthService.Logout:input_type -> totallyswipes.auth.v1.LogoutRequest
+	2,  // 10: totallyswipes.auth.v1.AuthService.Register:output_type -> totallyswipes.auth.v1.RegisterResponse
+	10, // 11: totallyswipes.auth.v1.AuthService.BlockUser:output_type -> totallyswipes.auth.v1.BlockUserResponse
+	4,  // 12: totallyswipes.auth.v1.AuthService.Login:output_type -> totallyswipes.auth.v1.LoginResponse
+	6,  // 13: totallyswipes.auth.v1.AuthService.Refresh:output_type -> totallyswipes.auth.v1.RefreshResponse
+	8,  // 14: totallyswipes.auth.v1.AuthService.Logout:output_type -> totallyswipes.auth.v1.LogoutResponse
+	10, // [10:15] is the sub-list for method output_type
+	5,  // [5:10] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_auth_v1_auth_proto_init() }
@@ -576,7 +673,7 @@ func file_auth_v1_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_auth_v1_auth_proto_rawDesc), len(file_auth_v1_auth_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

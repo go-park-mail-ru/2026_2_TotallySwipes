@@ -32,6 +32,7 @@ const (
 	ChatService_EnsureChat_FullMethodName      = "/totallyswipes.chat.v1.ChatService/EnsureChat"
 	ChatService_SendMedia_FullMethodName       = "/totallyswipes.chat.v1.ChatService/SendMedia"
 	ChatService_GetChats_FullMethodName        = "/totallyswipes.chat.v1.ChatService/GetChats"
+	ChatService_ReviewReport_FullMethodName    = "/totallyswipes.chat.v1.ChatService/ReviewReport"
 	ChatService_GetReports_FullMethodName      = "/totallyswipes.chat.v1.ChatService/GetReports"
 	ChatService_CreateReport_FullMethodName    = "/totallyswipes.chat.v1.ChatService/CreateReport"
 )
@@ -53,6 +54,7 @@ type ChatServiceClient interface {
 	EnsureChat(ctx context.Context, in *EnsureChatRequest, opts ...grpc.CallOption) (*EnsureChatResponse, error)
 	SendMedia(ctx context.Context, in *SendMediaRequest, opts ...grpc.CallOption) (*SendMediaResponse, error)
 	GetChats(ctx context.Context, in *GetChatsRequest, opts ...grpc.CallOption) (*GetChatsResponse, error)
+	ReviewReport(ctx context.Context, in *ReviewReportRequest, opts ...grpc.CallOption) (*ReviewReportResponse, error)
 	GetReports(ctx context.Context, in *GetReportsRequest, opts ...grpc.CallOption) (*GetReportsResponse, error)
 	CreateReport(ctx context.Context, in *CreateReportRequest, opts ...grpc.CallOption) (*CreateReportResponse, error)
 }
@@ -204,6 +206,16 @@ func (c *chatServiceClient) GetChats(ctx context.Context, in *GetChatsRequest, o
 	return out, nil
 }
 
+func (c *chatServiceClient) ReviewReport(ctx context.Context, in *ReviewReportRequest, opts ...grpc.CallOption) (*ReviewReportResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReviewReportResponse)
+	err := c.cc.Invoke(ctx, ChatService_ReviewReport_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *chatServiceClient) GetReports(ctx context.Context, in *GetReportsRequest, opts ...grpc.CallOption) (*GetReportsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetReportsResponse)
@@ -241,6 +253,7 @@ type ChatServiceServer interface {
 	EnsureChat(context.Context, *EnsureChatRequest) (*EnsureChatResponse, error)
 	SendMedia(context.Context, *SendMediaRequest) (*SendMediaResponse, error)
 	GetChats(context.Context, *GetChatsRequest) (*GetChatsResponse, error)
+	ReviewReport(context.Context, *ReviewReportRequest) (*ReviewReportResponse, error)
 	GetReports(context.Context, *GetReportsRequest) (*GetReportsResponse, error)
 	CreateReport(context.Context, *CreateReportRequest) (*CreateReportResponse, error)
 	mustEmbedUnimplementedChatServiceServer()
@@ -291,6 +304,9 @@ func (UnimplementedChatServiceServer) SendMedia(context.Context, *SendMediaReque
 }
 func (UnimplementedChatServiceServer) GetChats(context.Context, *GetChatsRequest) (*GetChatsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetChats not implemented")
+}
+func (UnimplementedChatServiceServer) ReviewReport(context.Context, *ReviewReportRequest) (*ReviewReportResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReviewReport not implemented")
 }
 func (UnimplementedChatServiceServer) GetReports(context.Context, *GetReportsRequest) (*GetReportsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetReports not implemented")
@@ -546,6 +562,24 @@ func _ChatService_GetChats_Handler(srv interface{}, ctx context.Context, dec fun
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ChatService_ReviewReport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReviewReportRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ChatServiceServer).ReviewReport(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ChatService_ReviewReport_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ChatServiceServer).ReviewReport(ctx, req.(*ReviewReportRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _ChatService_GetReports_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetReportsRequest)
 	if err := dec(in); err != nil {
@@ -636,6 +670,10 @@ var ChatService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetChats",
 			Handler:    _ChatService_GetChats_Handler,
+		},
+		{
+			MethodName: "ReviewReport",
+			Handler:    _ChatService_ReviewReport_Handler,
 		},
 		{
 			MethodName: "GetReports",

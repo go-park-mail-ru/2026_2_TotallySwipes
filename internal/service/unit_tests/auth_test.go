@@ -216,8 +216,9 @@ func TestRefresh(t *testing.T) {
 			// Arrange
 			ctrl := gomock.NewController(t)
 			sessions := NewMockSessionRepository(ctrl)
+			users := NewMockUserRepository(ctrl)
 			issuer := NewMockAccessTokenIssuer(ctrl)
-			svc := NewAuthService(nil, nil, sessions, nil, issuer, time.Hour)
+			svc := NewAuthService(users, nil, sessions, nil, issuer, time.Hour)
 			ctx := context.Background()
 			old := &model.Session{ID: "old-sid", UserID: 7, Revoked: tc.revoked, ExpiresAt: time.Now().Add(time.Hour)}
 			if tc.expired {
@@ -228,6 +229,7 @@ func TestRefresh(t *testing.T) {
 			if tc.token != "" {
 				get := sessions.EXPECT().GetByTokenHash(ctx, auth.HashToken(tc.token)).Return(old, tc.getErr).Times(1)
 				if tc.getErr == nil && !tc.expired && !tc.revoked {
+					users.EXPECT().GetUserByID(ctx, old.UserID).After(get).Return(&model.User{ID: old.UserID}, nil)
 					revoke := sessions.EXPECT().Revoke(ctx, old.ID).After(get).Return(!tc.lostRace, tc.revokeErr).Times(1)
 					if tc.revokeErr == nil && !tc.lostRace {
 						create := sessions.EXPECT().Create(ctx, gomock.Any()).After(revoke).DoAndReturn(func(_ context.Context, s *model.Session) error { saved = *s; return tc.createErr }).Times(1)
@@ -268,10 +270,12 @@ func TestRefresh_RotationAndReuse(t *testing.T) {
 	// Arrange
 	ctrl := gomock.NewController(t)
 	sessions := NewMockSessionRepository(ctrl)
+	users := NewMockUserRepository(ctrl)
 	issuer := NewMockAccessTokenIssuer(ctrl)
 	ctx := context.Background()
-	svc := NewAuthService(nil, nil, sessions, nil, issuer, time.Hour)
+	svc := NewAuthService(users, nil, sessions, nil, issuer, time.Hour)
 	old := &model.Session{ID: "old-session", UserID: 7, ExpiresAt: time.Now().Add(time.Hour)}
+	users.EXPECT().GetUserByID(ctx, int64(7)).Return(&model.User{ID: 7}, nil).Times(2)
 	revoked := *old
 	revoked.Revoked = true
 	var firstSession, secondSession model.Session

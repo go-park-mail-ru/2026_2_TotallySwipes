@@ -9,6 +9,7 @@ import "google/protobuf/timestamp.proto";
 
 service AuthService {
     rpc Register(RegisterRequest) returns (RegisterResponse);
+    rpc BlockUser(BlockUserRequest) returns (BlockUserResponse);
     rpc Login(LoginRequest) returns (LoginResponse);
     rpc Refresh(RefreshRequest) returns (RefreshResponse);
     rpc Logout(LogoutRequest) returns (LogoutResponse); 
@@ -58,3 +59,9 @@ message LogoutRequest {
 }
 
 message LogoutResponse{}
+message BlockUserRequest {
+    int64 actor_id = 1;
+    int64 user_id = 2;
+}
+
+message BlockUserResponse {}

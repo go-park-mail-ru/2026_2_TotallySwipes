@@ -28,13 +28,13 @@ func TestChatAdapterCreateReport(t *testing.T) {
 
 	remote := &stubCreateReportClient{}
 	adapter := client.NewChatAdapter(remote)
-	input := model.ReportInput{TargetUserID: 42, Text: "Жалоба"}
+	input := model.ReportInput{Reason: model.ReportReasonSpam, TargetUserID: 42, Text: "Жалоба"}
 
 	if err := adapter.CreateReport(context.Background(), 1, input); err != nil {
 		t.Fatal(err)
 	}
 
-	if remote.request.GetUserId() != 1 || remote.request.GetTargetUserId() != 42 || remote.request.GetText() != input.Text {
+	if remote.request.GetUserId() != 1 || remote.request.GetTargetUserId() != 42 || remote.request.GetText() != input.Text || remote.request.GetReason() != string(input.Reason) {
 		t.Fatalf("unexpected request: %v", remote.request)
 	}
 

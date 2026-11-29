@@ -29,6 +29,8 @@ type fakeAuth struct {
 	err          error
 	logoutToken  string
 	refreshToken string
+	blockedActor int64
+	blockedUser  int64
 }
 
 func (f *fakeAuth) Register(context.Context, model.RegisterInput) (model.AuthResult, error) {
@@ -161,5 +163,28 @@ func TestRefreshAndLogout(t *testing.T) {
 	_, err = client.Refresh(context.Background(), &authpb.RefreshRequest{RefreshToken: "revoked"})
 	if !errors.Is(err, model.ErrInvalidSession) {
 		t.Fatalf("err = %v, want ErrInvalidSession", err)
+	}
+}
+
+func (f *fakeAuth) BlockUser(_ context.Context, actorID, userID int64) error {
+	f.blockedActor, f.blockedUser = actorID, userID
+	return f.err
+}
+
+func TestBlockUserRPC(t *testing.T) {
+
+	fake := &fakeAuth{}
+	client := startServer(t, fake)
+	_, err := client.BlockUser(context.Background(), &authpb.BlockUserRequest{ActorId: 7, UserId: 42})
+
+	if err != nil || fake.blockedActor != 7 || fake.blockedUser != 42 {
+		t.Fatalf("actor=%d user=%d err=%v", fake.blockedActor, fake.blockedUser, err)
+	}
+
+	fake.err = model.ErrAccountAdminRequired
+	_, err = client.BlockUser(context.Background(), &authpb.BlockUserRequest{ActorId: 7, UserId: 42})
+
+	if !errors.Is(err, model.ErrAccountAdminRequired) || status.Code(err) != codes.PermissionDenied {
+		t.Fatalf("wrong access error: %v", err)
 	}
 }
