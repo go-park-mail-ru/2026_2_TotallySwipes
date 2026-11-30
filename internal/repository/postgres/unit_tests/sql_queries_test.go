@@ -30,6 +30,7 @@ const feedSQL = `SELECT p.id, p.user_id, p.created_at, p.updated_at,
 				AND viewer.user_id = $2
 				AND s.action IN ('like', 'super_like')
 			) AS liked_me FROM profile AS p
+            JOIN public."user" AS candidate_user ON candidate_user.id = p.user_id
 			LEFT JOIN LATERAL (
 				SELECT * FROM profile_version WHERE profile_id = p.id ORDER BY revision DESC LIMIT 1
 			) AS v ON true
@@ -40,6 +41,7 @@ const feedSQL = `SELECT p.id, p.user_id, p.created_at, p.updated_at,
 			JOIN user_location AS v_location ON v_location.user_id = $2
             LEFT JOIN user_location AS cursor_location ON cursor_location.user_id = $1
             WHERE p.user_id <> $2
+            AND candidate_user.is_disabled = FALSE
 			AND v.name IS NOT NULL AND v.birth_date IS NOT NULL AND v.sex IS NOT NULL
 			AND v.dating_goal IS NOT NULL
 			AND EXISTS (SELECT 1 FROM photo WHERE profile_id = p.id)
@@ -70,6 +72,7 @@ const feedOtherSQL = `SELECT p.id, p.user_id, p.created_at, p.updated_at,
 				AND viewer.user_id = $2
 				AND s.action IN ('like', 'super_like')
 			) AS liked_me FROM profile AS p
+            JOIN public."user" AS candidate_user ON candidate_user.id = p.user_id
 			LEFT JOIN LATERAL (
 				SELECT * FROM profile_version WHERE profile_id = p.id ORDER BY revision DESC LIMIT 1
 			) AS v ON true
@@ -80,6 +83,7 @@ const feedOtherSQL = `SELECT p.id, p.user_id, p.created_at, p.updated_at,
 			JOIN user_location AS v_location ON v_location.user_id = $2
             LEFT JOIN user_location AS cursor_location ON cursor_location.user_id = $1
             WHERE p.user_id <> $2
+            AND candidate_user.is_disabled = FALSE
 			AND v.name IS NOT NULL AND v.birth_date IS NOT NULL AND v.sex IS NOT NULL
 			AND v.dating_goal IS NOT NULL
 			AND EXISTS (SELECT 1 FROM photo WHERE profile_id = p.id)

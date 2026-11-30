@@ -38,6 +38,9 @@ GRANT INSERT (user_id)
 GRANT USAGE ON SEQUENCE public.user_id_seq, public.profile_id_seq
     TO auth_app;
 
+-- Profile исключает забаненные аккаунты при поиске кандидатов ленты.
+GRANT SELECT (id, is_disabled) ON TABLE public."user" TO profile_app;
+
 -- Profile читает анкету и блокирует её строку при изменении анкеты или фотографий.
 GRANT SELECT, UPDATE
     ON TABLE public.profile

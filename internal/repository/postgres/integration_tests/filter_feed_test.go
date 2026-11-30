@@ -105,6 +105,24 @@ func TestSearchFilterFeed(t *testing.T) {
 		t.Fatalf("feed with default filter = %v, want %v", got, want)
 	}
 
+	t.Run("disabled candidates are excluded before pagination in both cities", func(t *testing.T) {
+		if _, err := db.ExecContext(ctx, `UPDATE public."user" SET is_disabled = TRUE WHERE id IN ($1, $2)`, female25, otherCity); err != nil {
+			t.Fatal(err)
+		}
+		defer db.ExecContext(ctx, `UPDATE public."user" SET is_disabled = FALSE WHERE id IN ($1, $2)`, female25, otherCity)
+		if got, want := feedIDs(), []int64{male25, female50}; !slices.Equal(got, want) {
+			t.Fatalf("feed with disabled candidates = %v, want %v", got, want)
+		}
+		first, next, err := profiles.GetCandidatesByCursorAndLimit(ctx, viewer, 1, nil)
+		if err != nil || len(first) != 1 || first[0].Profile.UserID != male25 || next == nil {
+			t.Fatalf("first active page: %+v, %v, %v", first, next, err)
+		}
+		second, next, err := profiles.GetCandidatesByCursorAndLimit(ctx, viewer, 1, next)
+		if err != nil || len(second) != 1 || second[0].Profile.UserID != female50 || next != nil {
+			t.Fatalf("last active page: %+v, %v, %v", second, next, err)
+		}
+	})
+
 	setSwipe := func(author, target int64, action string) {
 		t.Helper()
 		_, err := db.ExecContext(ctx, `
