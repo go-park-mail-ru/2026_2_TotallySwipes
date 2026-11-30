@@ -1211,7 +1211,21 @@ paths:
               required: [target_user_id, text, reason]
               properties:
                 reason:
-                  $ref: '#/components/schemas/ReportReason'
+                  type: string
+                  enum:
+                    - spam
+                    - scam
+                    - fake_profile
+                    - harassment
+                    - threats
+                    - inappropriate_content
+                    - other
+                  description: >-
+                    Причина жалобы: spam — спам или реклама; scam — мошенничество;
+                    fake_profile — поддельная анкета; harassment — оскорбления или преследование;
+                    threats — угрозы; inappropriate_content — неприемлемый контент;
+                    other — другая причина.
+                  example: harassment
                 target_user_id:
                   type: integer
                   format: int64
@@ -1612,7 +1626,8 @@ paths:
       - cookieAuth: []
       summary: Посмотреть анкету собеседника
       description: Возвращает анкету другого пользователя в том же формате, что карточка ленты (GET /api/v1/feed),
-        и match_id. Доступно только при мэтче между текущим пользователем и владельцем анкеты. Если мэтча нет, анкеты
+        и match_id. Доступно при мэтче между текущим пользователем и владельцем анкеты или администратору.
+        Для администратора без мэтча match_id равен 0, liked_me — false. Если нет мэтча и прав администратора, анкеты
         нет или запрошена своя анкета, возвращается 404 PROFILE_NOT_FOUND, чтобы по ответу нельзя было узнать, существует
         ли пользователь. Свою анкету клиент берёт из GET /api/v1/profile/me.
       parameters:
@@ -1658,8 +1673,8 @@ paths:
                   match_id:
                     type: integer
                     format: int64
-                    minimum: 1
-                    description: Мэтч текущего пользователя с владельцем анкеты; нужен для перехода к переписке.
+                    minimum: 0
+                    description: ID мэтча для перехода к переписке; 0 при просмотре администратором без мэтча.
                     example: 15
                   user_id:
                     minimum: 1

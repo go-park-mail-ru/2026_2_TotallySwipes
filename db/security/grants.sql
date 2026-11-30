@@ -79,13 +79,17 @@ GRANT SELECT
              public.search_filter, public.user_location
     TO matching_app;
 
--- Matching читает ID аккаунтов для блокировки строк при обработке конкурентных свайпов.
-GRANT SELECT (id) ON TABLE public."user"
+-- Matching читает ID для блокировки строк при свайпах и статус бана для списка мэтчей.
+GRANT SELECT (id, is_disabled) ON TABLE public."user"
     TO matching_app;
 
 -- Matching нужен UPDATE хотя бы одного столбца для существующего SELECT FOR UPDATE; пароли и статус аккаунта менять нельзя.
 GRANT UPDATE (updated_at) ON TABLE public."user"
     TO matching_app;
+
+-- Matching разрешает администраторам просмотр анкеты без мэтча.
+GRANT USAGE ON SCHEMA onlineconf TO matching_app;
+GRANT SELECT (user_id) ON TABLE onlineconf.admin TO matching_app;
 
 -- Matching читает и сохраняет свайпы, создаёт мэтчи и отмечает их просмотренными.
 GRANT SELECT, INSERT, UPDATE

@@ -156,7 +156,7 @@ func TestMatchesFilteredPagination(t *testing.T) {
 
 func TestMatchedProfile(t *testing.T) {
 
-	for _, name := range []string{"успех", "нет мэтча", "неполная анкета"} {
+	for _, name := range []string{"успех", "администратор без мэтча", "нет мэтча", "неполная анкета"} {
 		t.Run(name, func(t *testing.T) {
 
 			ctrl := gomock.NewController(t)
@@ -168,7 +168,11 @@ func TestMatchedProfile(t *testing.T) {
 				lookupErr, wantErr = model.ErrNotFound, model.ErrProfileNotFound
 			}
 
-			repo.EXPECT().GetMatchID(gomock.Any(), int64(1), int64(2)).Return(int64(20), lookupErr)
+			matchID := int64(20)
+			if name == "администратор без мэтча" {
+				matchID = 0
+			}
+			repo.EXPECT().GetMatchID(gomock.Any(), int64(1), int64(2)).Return(matchID, lookupErr)
 
 			if lookupErr == nil {
 				candidate := profileFixture(2)
@@ -187,7 +191,7 @@ func TestMatchedProfile(t *testing.T) {
 				t.Fatalf("error = %v", err)
 			}
 
-			if err == nil && (got.MatchID != 20 || !got.Item.LikedMe || got.Item.Compatibility != nil) {
+			if err == nil && (got.MatchID != matchID || got.Item.LikedMe != (matchID > 0) || got.Item.Compatibility != nil) {
 				t.Fatalf("profile = %#v", got)
 			}
 		})

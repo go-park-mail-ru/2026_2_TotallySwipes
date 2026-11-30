@@ -96,7 +96,7 @@ func run(ctx context.Context, cfg *config.Config) error {
 		grpc.WithDefaultCallOptions(grpc.MaxCallSendMsgSize(grpcclient.MaxMsgSize), grpc.MaxCallRecvMsgSize(grpcclient.MaxMsgSize)),
 		grpc.WithChainUnaryInterceptor(
 			grpcclient.UnaryInterceptor(0),
-			client.UnaryTimeoutInterceptor(cfg.GRPC.RequestTimeout),
+			grpcclient.UnaryTimeoutInterceptor(cfg.GRPC.RequestTimeout),
 		),
 	)
 
@@ -115,7 +115,7 @@ func run(ctx context.Context, cfg *config.Config) error {
 		grpc.WithDefaultCallOptions(grpc.MaxCallSendMsgSize(grpcclient.MaxMsgSize), grpc.MaxCallRecvMsgSize(grpcclient.MaxMsgSize)),
 		grpc.WithChainUnaryInterceptor(
 			grpcclient.UnaryInterceptor(0),
-			client.UnaryTimeoutInterceptor(cfg.GRPC.RequestTimeout),
+			grpcclient.UnaryTimeoutInterceptor(cfg.GRPC.RequestTimeout),
 		),
 	)
 
@@ -130,7 +130,7 @@ func run(ctx context.Context, cfg *config.Config) error {
 		grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(onlineconf.MaxSnapshotSize)),
 		grpc.WithChainUnaryInterceptor(
 			grpcclient.UnaryInterceptor(0),
-			client.UnaryTimeoutInterceptor(cfg.GRPC.RequestTimeout),
+			grpcclient.UnaryTimeoutInterceptor(cfg.GRPC.RequestTimeout),
 		),
 	)
 
@@ -162,7 +162,7 @@ func run(ctx context.Context, cfg *config.Config) error {
 		grpc.WithDefaultCallOptions(grpc.MaxCallSendMsgSize(grpcclient.MaxMsgSize), grpc.MaxCallRecvMsgSize(grpcclient.MaxMsgSize)),
 		grpc.WithChainUnaryInterceptor(
 			grpcclient.UnaryInterceptor(0),
-			client.UnaryTimeoutInterceptor(cfg.GRPC.RequestTimeout),
+			grpcclient.UnaryTimeoutInterceptor(cfg.GRPC.RequestTimeout),
 		),
 	)
 
@@ -188,7 +188,7 @@ func run(ctx context.Context, cfg *config.Config) error {
 		grpc.WithDefaultCallOptions(grpc.MaxCallSendMsgSize(grpcclient.MaxMsgSize), grpc.MaxCallRecvMsgSize(grpcclient.MaxMsgSize)),
 		grpc.WithChainUnaryInterceptor(
 			grpcclient.UnaryInterceptor(0),
-			client.UnaryTimeoutInterceptor(cfg.GRPC.RequestTimeout),
+			grpcclient.UnaryTimeoutInterceptor(cfg.GRPC.RequestTimeout),
 		),
 		grpc.WithDefaultCallOptions(grpc.MaxCallSendMsgSize(maxChatGRPCMessageSize)),
 	)

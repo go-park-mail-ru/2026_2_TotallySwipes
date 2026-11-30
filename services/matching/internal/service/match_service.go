@@ -206,7 +206,7 @@ func (s *MatchService) GetMatchedProfile(ctx context.Context, viewerID, targetID
 		return nil, err
 	}
 
-	item.LikedMe = true
+	item.LikedMe = matchID > 0
 	return &model.MatchedProfile{MatchID: matchID, Item: item}, nil
 }
 
