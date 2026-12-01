@@ -30,12 +30,6 @@ type MinIOStorage struct {
 	Bucket string
 }
 
-type MinIOURLProvider struct {
-	client *minio.Client
-	bucket string
-	ttl    time.Duration
-}
-
 func OpenMinIOStorage(ctx context.Context, cfg config.MinIOConfig) (*MinIOStorage, error) {
 
 	client, err := minio.New(cfg.Endpoint, &minio.Options{
@@ -67,34 +61,6 @@ func OpenMinIOStorage(ctx context.Context, cfg config.MinIOConfig) (*MinIOStorag
 		Bucket: cfg.Bucket,
 	}, nil
 
-}
-
-func NewMinIOURLProvider(cfg config.MinIOConfig) (*MinIOURLProvider, error) {
-	client, err := minio.New(cfg.PublicEndpoint, &minio.Options{
-		Creds:  credentials.NewStaticV4(cfg.AccessKey, cfg.SecretKey, ""),
-		Secure: cfg.UseTLS,
-		Region: minioRegion,
-	})
-
-	if err != nil {
-		return nil, fmt.Errorf("create photo URL client: %w", err)
-	}
-
-	return &MinIOURLProvider{
-		client: client,
-		bucket: cfg.Bucket,
-		ttl:    cfg.PhotoURLTTL,
-	}, nil
-}
-
-func (p *MinIOURLProvider) GetPhotoURL(ctx context.Context, key string) (string, error) {
-
-	u, err := p.client.PresignedGetObject(ctx, p.bucket, key, p.ttl, nil)
-	if err != nil {
-		return "", fmt.Errorf("presigned get object: %w", err)
-	}
-
-	return u.String(), nil
 }
 
 // ProxyURLProvider формирует ссылки на фото, которые отдаёт сам API,

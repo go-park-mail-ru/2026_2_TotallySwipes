@@ -5,12 +5,12 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 
-def password_statement(env_dir: Path, service: str) -> str:
+def password_statement(repo_dir: Path, service: str) -> str:
     role = f"{service}_app"
     prefix = "DATABASE_URL="
     values = [
         line[len(prefix):]
-        for line in (env_dir / f"{service}.env").read_text().splitlines()
+        for line in (repo_dir / "services" / service / ".env").read_text().splitlines()
         if line.startswith(prefix)
     ]
 
@@ -37,7 +37,7 @@ def password_statement(env_dir: Path, service: str) -> str:
 
 def main() -> int:
     if len(sys.argv) != 2:
-        print("usage: postgres-passwords.py <env-directory>", file=sys.stderr)
+        print("usage: postgres-passwords.py <repository-directory>", file=sys.stderr)
         return 1
 
     statements = []
@@ -47,7 +47,7 @@ def main() -> int:
             statements.append(password_statement(Path(sys.argv[1]), service))
         except (OSError, ValueError, UnicodeError):
             # Значение DATABASE_URL и исключение могут содержать пароль.
-            print(f"invalid DATABASE_URL in {service}.env; expected {service}_app at postgres", file=sys.stderr)
+            print(f"invalid DATABASE_URL in services/{service}/.env; expected {service}_app at postgres", file=sys.stderr)
             return 1
 
     # Выводим SQL только после проверки всех файлов сервисов.

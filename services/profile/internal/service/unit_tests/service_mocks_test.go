@@ -116,22 +116,6 @@ func (mr *MockProfileRepositoryMockRecorder) GetCandidatesByCursorAndLimit(ctx, 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetCandidatesByCursorAndLimit", reflect.TypeOf((*MockProfileRepository)(nil).GetCandidatesByCursorAndLimit), ctx, userID, limit, cursor)
 }
 
-// GetMatchedProfile mocks base method.
-func (m *MockProfileRepository) GetMatchedProfile(ctx context.Context, viewerID, targetID int64) (*model.Profile, int64, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetMatchedProfile", ctx, viewerID, targetID)
-	ret0, _ := ret[0].(*model.Profile)
-	ret1, _ := ret[1].(int64)
-	ret2, _ := ret[2].(error)
-	return ret0, ret1, ret2
-}
-
-// GetMatchedProfile indicates an expected call of GetMatchedProfile.
-func (mr *MockProfileRepositoryMockRecorder) GetMatchedProfile(ctx, viewerID, targetID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetMatchedProfile", reflect.TypeOf((*MockProfileRepository)(nil).GetMatchedProfile), ctx, viewerID, targetID)
-}
-
 // PatchProfile mocks base method.
 func (m *MockProfileRepository) PatchProfile(ctx context.Context, userID int64, patch *model.ProfilePatch) error {
 	m.ctrl.T.Helper()

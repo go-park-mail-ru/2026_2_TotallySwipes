@@ -1,11 +1,9 @@
-// Package config читает настройки сервиса авторизации из окружения (см. deploy/env/auth.env.example).
+// Package config читает настройки сервиса авторизации из окружения (см. services/auth/.env.example).
 package config
 
 import (
 	"log/slog"
 	"time"
-
-	"dating-app/services/auth/internal/envreader"
 )
 
 type Config struct {
@@ -26,7 +24,7 @@ type Config struct {
 }
 
 func Load() (*Config, error) {
-	var r envreader.Reader
+	var r Reader
 
 	cfg := &Config{
 		MetricsAddr:              r.Port("METRICS_ADDR", "9091"),

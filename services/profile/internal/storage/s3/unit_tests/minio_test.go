@@ -7,7 +7,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -22,7 +21,7 @@ import (
 	"github.com/minio/minio-go/v7/pkg/credentials"
 )
 
-var _ service.PhotoURLProvider = (*s3.MinIOURLProvider)(nil)
+var _ service.PhotoURLProvider = (*s3.ProxyURLProvider)(nil)
 
 func TestOpenMinIOStorage(t *testing.T) {
 	for _, tc := range []struct {
@@ -130,86 +129,6 @@ func TestOpenMinIOStorageContext(t *testing.T) {
 		})
 	}
 }
-
-func TestMinIOURLProvider(t *testing.T) {
-	// SDK запрашивает регион у публичного endpoint; реальный MinIO не нужен.
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet || !r.URL.Query().Has("location") {
-			t.Errorf("unexpected request: %s %s", r.Method, r.URL)
-			w.WriteHeader(http.StatusBadRequest)
-			return
-		}
-		w.Header().Set("Content-Type", "application/xml")
-		fmt.Fprint(w, `<LocationConstraint xmlns="http://s3.amazonaws.com/doc/2006-03-01/">us-east-1</LocationConstraint>`)
-	}))
-	defer server.Close()
-	endpoint := strings.TrimPrefix(server.URL, "http://")
-	for _, tc := range []struct {
-		name, bucket, key string
-		ttl               time.Duration
-		wantErr           bool
-	}{
-		{"signed photo", "photos", "uploads/photo.jpg", 15 * time.Minute, false},
-		{"escaped key", "photos", "uploads/моё фото #1.jpg", time.Minute, false},
-		{"empty key", "photos", "", time.Minute, true},
-		{"invalid bucket", "bad bucket", "photo.jpg", time.Minute, true},
-		{"zero TTL", "photos", "photo.jpg", 0, true},
-		{"negative TTL", "photos", "photo.jpg", -time.Second, true},
-		{"TTL over seven days", "photos", "photo.jpg", 8 * 24 * time.Hour, true},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			provider, err := s3.NewMinIOURLProvider(config.MinIOConfig{
-				Endpoint: "internal.invalid:9000", PublicEndpoint: endpoint,
-				AccessKey: "test-access", SecretKey: "test-secret",
-				Bucket: tc.bucket, PhotoURLTTL: tc.ttl,
-			})
-			if err != nil {
-				t.Fatal(err)
-			}
-			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-			defer cancel()
-			raw, err := provider.GetPhotoURL(ctx, tc.key)
-			if tc.wantErr {
-				if err == nil || raw != "" {
-					t.Fatalf("URL=%q err=%v", raw, err)
-				}
-				return
-			}
-			if err != nil {
-				t.Fatal(err)
-			}
-			u, err := url.Parse(raw)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if u.Scheme != "http" || u.Host != endpoint || u.Path != "/"+tc.bucket+"/"+tc.key {
-				t.Fatalf("unexpected URL: %s", u)
-			}
-			q := u.Query()
-			if q.Get("X-Amz-Algorithm") != "AWS4-HMAC-SHA256" || len(q.Get("X-Amz-Signature")) != 64 || !strings.HasPrefix(q.Get("X-Amz-Credential"), "test-access/") {
-				t.Fatalf("missing signing parameters: %v", q)
-			}
-			expiry, err := time.ParseDuration(q.Get("X-Amz-Expires") + "s")
-			if err != nil || expiry != tc.ttl {
-				t.Fatalf("expiry=%v err=%v", expiry, err)
-			}
-			if strings.Contains(raw, "test-secret") {
-				t.Fatal("secret key leaked in URL")
-			}
-		})
-	}
-}
-
-func TestNewMinIOURLProviderInvalidEndpoint(t *testing.T) {
-	provider, err := s3.NewMinIOURLProvider(config.MinIOConfig{
-		Endpoint: "minio:9000", PublicEndpoint: "https://storage.example/path",
-	})
-	if err == nil || provider != nil {
-		t.Fatalf("provider=%v err=%v", provider, err)
-	}
-}
-
-var _ service.PhotoURLProvider = (*s3.ProxyURLProvider)(nil)
 
 func TestProxyURLProvider(t *testing.T) {
 	p := s3.NewProxyURLProvider("https://api.example:8080/")

@@ -19,7 +19,7 @@ release_dir="$app_dir/releases/$IMAGE_TAG"
 project="totallyswipes-${IMAGE_TAG:0:12}"
 core_project="totallyswipes-microservices"
 apps=(onlineconf auth profile matching chat gateway)
-compose=(docker compose -f "$release_dir/docker-compose.microservices.yml")
+compose=(docker compose -f "$release_dir/docker-compose.yml")
 export DEPLOYMENT_ID="${IMAGE_TAG:0:12}"
 export NGINX_CONFIG_DIR="$app_dir/nginx/conf.d"
 export NGINX_UPSTREAM_DIR="$app_dir/nginx/upstreams"
@@ -155,7 +155,7 @@ done
   < "$release_dir/db/security/roles.sql"
 
 # Пароли берём из env сервисов и передаём в psql через stdin без вывода в лог.
-if ! python3 "$release_dir/scripts/deploy/postgres-passwords.py" "$release_dir/deploy/env" \
+if ! python3 "$release_dir/scripts/deploy/postgres-passwords.py" "$release_dir" \
   | "${compose[@]}" -p "$core_project" exec -T postgres \
     sh -ec 'exec psql -X -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' \
     >/dev/null 2>&1; then

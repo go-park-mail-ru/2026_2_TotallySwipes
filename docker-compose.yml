@@ -1,0 +1,320 @@
+name: totallyswipes-microservices
+
+x-go-service: &go-service
+  restart: unless-stopped
+  stop_grace_period: 30s
+  networks: [backend, data]
+  volumes:
+    - microservices_logs:/logs
+  healthcheck:
+    test: ["CMD", "healthcheck", "-grpc", "127.0.0.1:50051"]
+    interval: 5s
+    timeout: 4s
+    retries: 12
+    start_period: 15s
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.6
+    restart: unless-stopped
+    env_file:
+      - path: ./deploy/postgres/.env
+        format: raw
+    volumes:
+      - microservices_pgdata:/var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    volumes:
+      - microservices_redisdata:/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  minio:
+    image: dhi.io/minio:latest
+    restart: unless-stopped
+    env_file:
+      - path: ./deploy/minio/.env
+        format: raw
+    command: ["server", "/data", "--address", ":9000", "--console-address", ":9001"]
+    volumes:
+      - microservices_miniodata:/data
+    networks: [data]
+
+  auth:
+    <<: *go-service
+    image: ${IMAGE_PREFIX:-totallyswipes}/auth:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: services/auth/Dockerfile
+    env_file:
+      - path: ./services/auth/.env
+        format: raw
+    environment:
+      GRPC_PORT: "50051"
+      PROFILE_GRPC_ADDR: profile-${DEPLOYMENT_ID:-local}:50051
+    networks:
+      backend:
+        aliases: ["auth-${DEPLOYMENT_ID:-local}"]
+      data:
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      profile:
+        condition: service_healthy
+
+  profile:
+    <<: *go-service
+    image: ${IMAGE_PREFIX:-totallyswipes}/profile:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: services/profile/Dockerfile
+    env_file:
+      - path: ./services/profile/.env
+        format: raw
+    environment:
+      GRPC_PORT: "50051"
+      ONLINECONF_GRPC_ADDR: onlineconf-${DEPLOYMENT_ID:-local}:50051
+    networks:
+      backend:
+        aliases: ["profile-${DEPLOYMENT_ID:-local}"]
+      data:
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_started
+      onlineconf:
+        condition: service_started
+
+  matching:
+    <<: *go-service
+    image: ${IMAGE_PREFIX:-totallyswipes}/matching:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: services/matching/Dockerfile
+    env_file:
+      - path: ./services/matching/.env
+        format: raw
+    environment:
+      GRPC_PORT: "50051"
+      PROFILE_GRPC_ADDR: profile-${DEPLOYMENT_ID:-local}:50051
+      CHAT_GRPC_ADDR: chat-${DEPLOYMENT_ID:-local}:50051
+      ONLINECONF_GRPC_ADDR: onlineconf-${DEPLOYMENT_ID:-local}:50051
+    networks:
+      backend:
+        aliases: ["matching-${DEPLOYMENT_ID:-local}"]
+      data:
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      profile:
+        condition: service_healthy
+      chat:
+        condition: service_healthy
+      onlineconf:
+        condition: service_started
+
+  onlineconf:
+    <<: *go-service
+    image: ${IMAGE_PREFIX:-totallyswipes}/onlineconf:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: services/onlineconf/Dockerfile
+    env_file:
+      - path: ./services/onlineconf/.env
+        format: raw
+    environment:
+      GRPC_PORT: "50051"
+    networks:
+      backend:
+        aliases: ["onlineconf-${DEPLOYMENT_ID:-local}"]
+      data:
+    depends_on:
+      redis:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+
+  chat:
+    <<: *go-service
+    image: ${IMAGE_PREFIX:-totallyswipes}/chat:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: services/chat/Dockerfile
+    env_file:
+      - path: ./services/chat/.env
+        format: raw
+    environment:
+      GRPC_PORT: "50051"
+      PROFILE_GRPC_ADDR: profile-${DEPLOYMENT_ID:-local}:50051
+      AUTH_GRPC_ADDR: auth-${DEPLOYMENT_ID:-local}:50051
+    networks:
+      backend:
+        aliases: ["chat-${DEPLOYMENT_ID:-local}"]
+      data:
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_started
+      profile:
+        condition: service_healthy
+
+  gateway:
+    <<: *go-service
+    image: ${IMAGE_PREFIX:-totallyswipes}/gateway:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: services/gateway/Dockerfile
+    env_file:
+      - path: ./services/gateway/.env
+        format: raw
+    environment:
+      PORT: "8080"
+      AUTH_GRPC_ADDR: auth-${DEPLOYMENT_ID:-local}:50051
+      PROFILE_GRPC_ADDR: profile-${DEPLOYMENT_ID:-local}:50051
+      MATCHING_GRPC_ADDR: matching-${DEPLOYMENT_ID:-local}:50051
+      CHAT_GRPC_ADDR: chat-${DEPLOYMENT_ID:-local}:50051
+      ONLINECONF_GRPC_ADDR: onlineconf-${DEPLOYMENT_ID:-local}:50051
+      TLS_CERT_FILE: ""
+      TLS_KEY_FILE: ""
+    networks:
+      backend:
+      edge:
+        aliases: ["gateway-${DEPLOYMENT_ID:-local}"]
+    healthcheck:
+      test: ["CMD", "healthcheck", "-http", "http://127.0.0.1:8080/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 15s
+    depends_on:
+      auth:
+        condition: service_healthy
+      profile:
+        condition: service_healthy
+      matching:
+        condition: service_healthy
+      chat:
+        condition: service_healthy
+      onlineconf:
+        condition: service_started
+
+  node_exporter:
+    image: prom/node-exporter:v1.13.1
+    restart: unless-stopped
+    profiles: [monitoring]
+    pid: host
+    command:
+      - --path.rootfs=/host
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run/credentials/.+|var/lib/docker/.+|var/lib/containers/storage/.+)($|/)
+    volumes:
+      - /:/host:ro,rslave
+    networks: [monitoring]
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    restart: unless-stopped
+    profiles: [monitoring]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./deploy/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - microservices_prometheus:/prometheus
+    networks: [data, edge, monitoring]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    restart: unless-stopped
+    profiles: [monitoring]
+    env_file:
+      - path: ./deploy/monitoring/grafana/.env
+        format: raw
+    volumes:
+      - microservices_grafana:/var/lib/grafana
+      - ./deploy/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/monitoring/grafana/dashboards:/etc/grafana/dashboards-auto:ro
+    networks: [edge]
+    depends_on:
+      prometheus:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:1.28-alpine
+    container_name: totallyswipes-nginx
+    restart: unless-stopped
+    profiles: [edge]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ${NGINX_CONFIG_DIR:-./deploy/nginx}:/etc/nginx/conf.d:ro
+      - ${NGINX_UPSTREAM_DIR:-./deploy/nginx/upstreams}:/etc/nginx/upstreams:ro
+      - ${CERTS_DIR:-./certs}:/etc/nginx/certs:ro
+    networks: [edge]
+    depends_on:
+      gateway:
+        condition: service_healthy
+
+  migrate:
+    image: migrate/migrate:latest
+    profiles: [tools]
+    env_file:
+      - path: ./deploy/postgres/.env
+        format: raw
+    entrypoint: ["/bin/sh", "-ec"]
+    command: ['exec migrate -path=/migrations -database "$$DATABASE_URL" up']
+    volumes:
+      - ./db/migrations:/migrations:ro
+    networks: [data]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+networks:
+  edge:
+    name: totallyswipes-edge
+    external: true
+  backend:
+  monitoring:
+    internal: true
+  data:
+    name: totallyswipes-data
+    external: true
+
+volumes:
+  microservices_pgdata:
+  microservices_redisdata:
+  microservices_miniodata:
+  microservices_logs:
+  microservices_grafana:
+  microservices_prometheus:

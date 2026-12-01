@@ -17,8 +17,8 @@ import (
 	"dating-app/services/auth/internal/auth"
 	"dating-app/services/auth/internal/client"
 	"dating-app/services/auth/internal/config"
+	delivery "dating-app/services/auth/internal/delivery/grpc"
 	"dating-app/services/auth/internal/grpcclient"
-	"dating-app/services/auth/internal/grpchandler"
 	"dating-app/services/auth/internal/grpcserver"
 	"dating-app/services/auth/internal/logging"
 	"dating-app/services/auth/internal/repository/postgres"
@@ -127,7 +127,7 @@ func run(ctx context.Context, cfg *config.Config, logger *slog.Logger) error {
 			grpcserver.ErrorInterceptor,
 		),
 	)
-	authpb.RegisterAuthServiceServer(srv, grpchandler.NewServer(authSvc))
+	authpb.RegisterAuthServiceServer(srv, delivery.NewServer(authSvc))
 
 	healthServer := health.NewServer()
 	healthpb.RegisterHealthServer(srv, healthServer)

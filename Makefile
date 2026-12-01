@@ -39,10 +39,10 @@ proto-matching:
 
 .PHONY: run-auth run-profile run-gateway
 run-auth:
-	set -a && . ./deploy/env/auth.env && set +a && go run ./services/auth/cmd
+	set -a && . ./services/auth/.env && set +a && go run ./services/auth/cmd
 
 run-profile:
-	set -a && . ./deploy/env/profile.env && set +a && go run ./services/profile/cmd
+	set -a && . ./services/profile/.env && set +a && go run ./services/profile/cmd
 
 run-gateway:
-	set -a && . ./deploy/env/gateway.env && set +a && go run ./gateway/cmd
+	set -a && . ./services/gateway/.env && set +a && go run ./services/gateway/cmd

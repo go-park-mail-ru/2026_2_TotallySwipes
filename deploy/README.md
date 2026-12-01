@@ -1,18 +1,19 @@
 # Конфигурация микросервисов
 
 Деплой из GitHub Actions описан в [production.md](production.md).
-Для ручного запуска и CI/CD используется один `docker-compose.microservices.yml`.
+Для ручного запуска и CI/CD используется один `docker-compose.yml`.
 
 Имя проекта, сети и volumes: `totallyswipes-microservices`.
 
 ## Env-файлы
 
-В `deploy/env` находятся шаблоны `*.env.example` и локальные копии `*.env`.
-Локальные копии исключены из Git и Docker build context. На другом компьютере
+Шаблон настроек лежит рядом с тем, что он настраивает: у сервисов —
+`services/<name>/.env.example`, у инфраструктуры — `deploy/postgres/`, `deploy/minio/`,
+`deploy/monitoring/grafana/`. Локальные копии `.env` исключены из Git и Docker build context. На другом компьютере
 создать их из шаблонов:
 
 ```bash
-for template in deploy/env/*.env.example; do
+for template in services/*/.env.example deploy/*/.env.example deploy/monitoring/grafana/.env.example; do
   target="${template%.example}"
   if [ ! -e "$target" ]; then
     cp "$template" "$target"
@@ -23,14 +24,14 @@ done
 
 Заменить значения `replace-*` перед использованием. Реальные секреты не коммитить.
 
-- `postgres.env` — администратор БД и подключение мигратора.
-- `gateway.env` — HTTP, JWT-проверка, адреса gRPC, настройки WebSocket.
-- `auth.env` — роль `auth_app`, Redis, выпуск JWT.
-- `profile.env` — роль `profile_app`, Redis, геокодер, фотографии.
-- `matching.env` — роль `matching_app`, Redis, Profile, Chat и Timepad.
-- `chat.env` — роль `chat_app`, Profile и медиа.
-- `minio.env` — административная учётная запись MinIO.
-- `grafana.env` — логин, пароль и публичный URL Grafana.
+- `deploy/postgres/.env` — администратор БД и подключение мигратора.
+- `services/gateway/.env` — HTTP, JWT-проверка, адреса gRPC, настройки WebSocket.
+- `services/auth/.env` — роль `auth_app`, Redis, выпуск JWT.
+- `services/profile/.env` — роль `profile_app`, Redis, геокодер, фотографии.
+- `services/matching/.env` — роль `matching_app`, Redis, Profile, Chat и Timepad.
+- `services/chat/.env` — роль `chat_app`, Profile и медиа.
+- `deploy/minio/.env` — административная учётная запись MinIO.
+- `deploy/monitoring/grafana/.env` — логин, пароль и публичный URL Grafana.
 
 Grafana запускается деплоем в постоянном проекте `totallyswipes-microservices`,
 сохраняет данные в volume `microservices_grafana` и доступна nginx в сети
@@ -38,10 +39,10 @@ Grafana запускается деплоем в постоянном проек
 Для ручного запуска:
 
 ```bash
-docker compose -f docker-compose.microservices.yml --profile monitoring up -d node_exporter prometheus grafana
+docker compose -f docker-compose.yml --profile monitoring up -d node_exporter prometheus grafana
 ```
 
-В GitHub Actions секрет `GRAFANA_ENV` должен содержать весь `deploy/env/grafana.env`.
+В GitHub Actions секрет `GRAFANA_ENV` должен содержать весь `deploy/monitoring/grafana/.env`.
 Параметры `GF_SECURITY_ADMIN_USER` и `GF_SECURITY_ADMIN_PASSWORD` создают администратора
 при первом запуске с пустым хранилищем. Для существующей учётной записи пароль
 меняется в Grafana, а не повторным изменением env.
@@ -76,7 +77,7 @@ JSON находится в `deploy/monitoring/grafana/dashboards/totally-swipes-
 После получения обновлений выполните из каталога релиза:
 
 ```bash
-docker compose -p totallyswipes-microservices -f docker-compose.microservices.yml --profile monitoring up -d --no-deps grafana
+docker compose -p totallyswipes-microservices -f docker-compose.yml --profile monitoring up -d --no-deps grafana
 ```
 
 Команда применит новое подключение JSON-файлов без удаления volume Grafana.
@@ -125,18 +126,18 @@ Redis пока запускается с постоянными параметр
 ## Подготовка инфраструктуры
 
 ```bash
-docker compose -f docker-compose.microservices.yml up -d postgres redis minio
-docker compose -f docker-compose.microservices.yml run --rm migrate
+docker compose -f docker-compose.yml up -d postgres redis minio
+docker compose -f docker-compose.yml run --rm migrate
 ```
 
 На новой БД создать роли, затем выдать права:
 
 ```bash
-docker compose -f docker-compose.microservices.yml exec -T postgres \
+docker compose -f docker-compose.yml exec -T postgres \
   sh -c 'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' \
   < db/security/roles.sql
 
-docker compose -f docker-compose.microservices.yml exec -T postgres \
+docker compose -f docker-compose.yml exec -T postgres \
   sh -c 'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' \
   < db/security/grants.sql
 ```
@@ -156,11 +157,11 @@ docker compose -f docker-compose.microservices.yml exec -T postgres \
 
 ## Запуск приложений
 
-Общий `deploy/Dockerfile.microservices` собирает выбранную точку входа через SERVICE_PATH.
+У каждого сервиса свой `services/<name>/Dockerfile`; собирается из корня репозитория.
 Перед запуском Gateway создать общую сеть с фронтендом, как описано ниже.
 
 ```bash
-docker compose -f docker-compose.microservices.yml up -d --build auth profile matching chat gateway
+docker compose -f docker-compose.yml up -d --build auth profile matching chat gateway
 ```
 
 Точки входа Auth, Profile, Matching, Chat и Gateway подключены. Проверка сборки
@@ -268,7 +269,7 @@ networks:
 Только внешний nginx публикует порты 80/443 хоста: публикацию этих портов у фронтенда
 нужно убрать. `localhost` внутри nginx указывает на сам контейнер nginx.
 
-В локальном `deploy/env/gateway.env` задать:
+В локальном `services/gateway/.env` задать:
 
 ```dotenv
 CORS_ORIGINS=https://totally-swipes.ru
@@ -290,15 +291,15 @@ Gateway работает без собственного TLS. Cookie Secure вк
 После подготовки сертификатов и запуска фронтенда и Gateway проверить и запустить nginx:
 
 ```bash
-docker compose -f docker-compose.microservices.yml --profile edge run --rm --no-deps nginx nginx -t
-docker compose -f docker-compose.microservices.yml --profile edge up -d nginx
+docker compose -f docker-compose.yml --profile edge run --rm --no-deps nginx nginx -t
+docker compose -f docker-compose.yml --profile edge up -d nginx
 ```
 
 Перезагрузка после изменения конфигурации или сертификата:
 
 ```bash
-docker compose -f docker-compose.microservices.yml --profile edge exec nginx nginx -t
-docker compose -f docker-compose.microservices.yml --profile edge exec nginx nginx -s reload
+docker compose -f docker-compose.yml --profile edge exec nginx nginx -t
+docker compose -f docker-compose.yml --profile edge exec nginx nginx -s reload
 ```
 
 Сети:
@@ -313,5 +314,5 @@ Gateway не подключён к data-сети. PostgreSQL, Redis, MinIO и gR
 Проверка конфигурации без запуска:
 
 ```bash
-docker compose -f docker-compose.microservices.yml --profile edge --profile tools config --quiet
+docker compose -f docker-compose.yml --profile edge --profile tools config --quiet
 ```

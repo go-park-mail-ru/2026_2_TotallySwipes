@@ -23,17 +23,11 @@ jobs:
       matrix:
         include:
           - service: auth
-            path: ./services/auth/cmd
           - service: profile
-            path: ./services/profile/cmd
           - service: matching
-            path: ./services/matching/cmd
           - service: chat
-            path: ./services/chat/cmd
           - service: gateway
-            path: ./gateway/cmd
           - service: onlineconf
-            path: ./services/onlineconf/cmd
     steps:
       - uses: actions/checkout@v4
 
@@ -53,11 +47,9 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: deploy/Dockerfile.microservices
+          file: services/${{ matrix.service }}/Dockerfile
           push: true
           tags: ${{ steps.image.outputs.prefix }}/${{ matrix.service }}:${{ github.sha }}
-          build-args: |
-            SERVICE_PATH=${{ matrix.path }}
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
 
@@ -89,7 +81,7 @@ jobs:
 
       - name: Upload release
         run: |
-          ssh server "mkdir -p ~/app/releases/$GITHUB_SHA/deploy/env && chmod 700 ~/app/releases/$GITHUB_SHA/deploy/env"
+          ssh server "mkdir -p ~/app/releases/$GITHUB_SHA"
           rsync -az --exclude='.git/' --exclude='*.env' --exclude='certs/' --exclude='arifacts/' --exclude='logs/' \
             ./ "server:~/app/releases/$GITHUB_SHA/"
 
@@ -112,7 +104,12 @@ jobs:
               echo "Missing GitHub secret: $secret_name" >&2
               exit 1
             fi
-            printf '%s\n' "${!secret_name}" | ssh server "umask 077; cat > ~/app/releases/$GITHUB_SHA/deploy/env/$service.env"
+            case "$service" in
+              postgres|minio) target="deploy/$service/.env" ;;
+              grafana) target="deploy/monitoring/grafana/.env" ;;
+              *) target="services/$service/.env" ;;
+            esac
+            printf '%s\n' "${!secret_name}" | ssh server "umask 077; cat > ~/app/releases/$GITHUB_SHA/$target"
           done
 
       - name: Login to registry on server

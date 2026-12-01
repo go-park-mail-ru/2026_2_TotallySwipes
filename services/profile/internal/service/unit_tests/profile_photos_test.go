@@ -29,7 +29,7 @@ func TestProfileServicePhotoFiles(t *testing.T) {
 			repo := NewMockProfileRepository(ctrl)
 			files := NewMockPhotoStorage(ctrl)
 			urls := NewMockPhotoURLProvider(ctrl)
-			svc := NewProfileService(repo, nil, urls, files, nil)
+			svc := NewProfileService(repo, urls, files, nil)
 			ctx := context.Background()
 			upload := model.PhotoUpload{Data: []byte("a"), Ext: ".jpg"}
 			var ordered []any
@@ -82,7 +82,7 @@ func TestProfileService_AddPhoto_CleanupWithoutCancellation(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	repo := NewMockProfileRepository(ctrl)
 	files := NewMockPhotoStorage(ctrl)
-	svc := NewProfileService(repo, nil, NewMockPhotoURLProvider(ctrl), files, nil)
+	svc := NewProfileService(repo, NewMockPhotoURLProvider(ctrl), files, nil)
 	type requestKey struct{}
 	ctx, cancel := context.WithCancel(context.WithValue(context.Background(), requestKey{}, "request-id"))
 	defer cancel()
@@ -116,7 +116,7 @@ func TestProfileService_GetMyProfile_StopsOnSecondURLError(t *testing.T) {
 	repo.EXPECT().GetByUserIDCurrentProfile(ctx, int64(7)).Return(&model.Profile{Photos: []model.Photo{{StorageKey: "1.jpg"}, {StorageKey: "2.jpg"}, {StorageKey: "3.jpg"}}}, nil).Times(1)
 	urls.EXPECT().GetPhotoURL(ctx, "1.jpg").Return("https://example.com/1.jpg", nil).Times(1)
 	urls.EXPECT().GetPhotoURL(ctx, "2.jpg").Return("", failure).Times(1)
-	svc := NewProfileService(repo, nil, urls, nil, nil)
+	svc := NewProfileService(repo, urls, nil, nil)
 	// Act
 	got, err := svc.GetMyProfile(ctx, 7)
 	// Assert
@@ -148,7 +148,7 @@ func TestProfileService_UpdateProfile(t *testing.T) {
 			if tc.patchErr == nil {
 				repo.EXPECT().GetByUserIDCurrentProfile(ctx, int64(7)).After(update).Return(profile, tc.readErr).Times(1)
 			}
-			svc := NewProfileService(repo, nil, urls, nil, nil)
+			svc := NewProfileService(repo, urls, nil, nil)
 			// Act
 			got, err := svc.UpdateProfile(ctx, 7, patch)
 			// Assert
@@ -163,35 +163,6 @@ func TestProfileService_UpdateProfile(t *testing.T) {
 			}
 			if !reflect.DeepEqual(got, profile) {
 				t.Fatalf("profile=%+v", got)
-			}
-		})
-	}
-}
-
-func TestProfileService_Missing(t *testing.T) {
-	failure := errors.New("db down")
-	for _, wantErr := range []error{nil, failure} {
-		t.Run(fmtError(wantErr), func(t *testing.T) {
-			// Arrange
-			ctrl := gomock.NewController(t)
-			repo := NewMockProfileRepository(ctrl)
-			ctx := context.Background()
-			repo.EXPECT().GetByUserIDCurrentProfile(ctx, int64(7)).Return(&model.Profile{}, wantErr).Times(1)
-			svc := NewProfileService(repo, nil, nil, nil, nil)
-			// Act
-			got, err := svc.Missing(ctx, 7)
-			// Assert
-			if !errors.Is(err, wantErr) {
-				t.Fatalf("error=%v", err)
-			}
-			if wantErr != nil {
-				if got != nil {
-					t.Fatal("expected nil missing fields")
-				}
-				return
-			}
-			if !reflect.DeepEqual(got, []string{"name", "birth_date", "sex", "dating_goal", "search_filter", "photos"}) {
-				t.Fatalf("missing=%v", got)
 			}
 		})
 	}

@@ -1,4 +1,4 @@
-// Package config читает настройки сервиса из окружения (см. deploy/env/onlineconf.env.example).
+// Package config читает настройки сервиса из окружения (см. services/onlineconf/.env.example).
 package config
 
 import (

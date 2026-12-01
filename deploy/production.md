@@ -1,6 +1,6 @@
 # Деплой из GitHub Actions
 
-Используются один `docker-compose.microservices.yml` и один shell-скрипт
+Используются один `docker-compose.yml` и один shell-скрипт
 `scripts/deploy/deploy.sh`.
 
 ## Что происходит при запуске
@@ -51,7 +51,7 @@ SHA используется тот же Compose-проект.
 - Запустить фронтенд в сети `totallyswipes-edge`, alias `frontend`, внутренний HTTP-порт 8000 без TLS и публикации портов 80/443.
 
 Имена volumes постоянного проекта совпадают с ручным запуском
-`docker-compose.microservices.yml`. Данные прежнего монолита автоматически не
+`docker-compose.yml`. Данные прежнего монолита автоматически не
 переносятся: если у него другие volumes или структура хранения, перед переходом
 нужно отдельно перенести данные в подготовленные хранилища. Скрипт старые volumes
 не удаляет и не подключает их одновременно ко второму PostgreSQL.
@@ -69,15 +69,15 @@ SHA используется тот же Compose-проект.
 | `SSH_PRIVATE_KEY` | SSH-ключ сервера |
 | `SSH_KNOWN_HOSTS` | Проверенный known_hosts сервера |
 | `SSH_HOST` | Адрес сервера |
-| `AUTH_ENV` | Содержимое `deploy/env/auth.env` |
-| `PROFILE_ENV` | Содержимое `deploy/env/profile.env` |
-| `MATCHING_ENV` | Содержимое `deploy/env/matching.env` |
-| `CHAT_ENV` | Содержимое `deploy/env/chat.env` |
-| `GATEWAY_ENV` | Содержимое `deploy/env/gateway.env` |
-| `POSTGRES_ENV` | Содержимое `deploy/env/postgres.env` |
-| `MINIO_ENV` | Содержимое `deploy/env/minio.env` |
-| `ONLINECONF_ENV` | Содержимое `deploy/env/onlineconf.env` (роль `onlineconf_app`) |
-| `GRAFANA_ENV` | Содержимое `deploy/env/grafana.env`, включая логин и пароль Grafana |
+| `AUTH_ENV` | Содержимое `services/auth/.env` |
+| `PROFILE_ENV` | Содержимое `services/profile/.env` |
+| `MATCHING_ENV` | Содержимое `services/matching/.env` |
+| `CHAT_ENV` | Содержимое `services/chat/.env` |
+| `GATEWAY_ENV` | Содержимое `services/gateway/.env` |
+| `POSTGRES_ENV` | Содержимое `deploy/postgres/.env` |
+| `MINIO_ENV` | Содержимое `deploy/minio/.env` |
+| `ONLINECONF_ENV` | Содержимое `services/onlineconf/.env` (роль `onlineconf_app`) |
+| `GRAFANA_ENV` | Содержимое `deploy/monitoring/grafana/.env`, включая логин и пароль Grafana |
 
 Все секреты должны содержать заполненные значения, а не `replace-*`.
 Пароли пяти ролей PostgreSQL устанавливаются при каждом деплое из env сервисов.

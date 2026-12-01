@@ -37,8 +37,6 @@ type ProfileRepository interface {
 	ReorderPhotos(ctx context.Context, userID int64, photoIDs []int64) error
 	// GetCandidatesByCursorAndLimit возвращает страницу заполненных анкет и курсор следующей (nil в конце).
 	GetCandidatesByCursorAndLimit(ctx context.Context, userID int64, limit int, cursor *int64) ([]model.FeedCandidate, *int64, error)
-	// GetMatchedProfile возвращает анкету targetID и id мэтча с viewerID; model.ErrNotFound, если мэтча нет.
-	GetMatchedProfile(ctx context.Context, viewerID, targetID int64) (*model.Profile, int64, error)
 	// GetByUserIDs возвращает анкеты из списка, подходящие под filter, в порядке userIDs; без анкеты - пропуск.
 	GetByUserIDs(ctx context.Context, userIDs []int64, filter *model.ProfilesFilter) ([]model.Profile, error)
 }
@@ -49,16 +47,15 @@ type PhotoLimits interface {
 }
 
 type ProfileService struct {
-	profileRepo      ProfileRepository
-	photoURLs        PhotoURLProvider
-	photos           PhotoStorage
-	compatibilitySvc CompatibilityService
-	photoLimits      PhotoLimits
+	profileRepo ProfileRepository
+	photoURLs   PhotoURLProvider
+	photos      PhotoStorage
+	photoLimits PhotoLimits
 }
 
 // NewProfileService создаёт сервис; без photoLimits действует model.MaxPhotos.
-func NewProfileService(repo ProfileRepository, svc CompatibilityService, photoURLs PhotoURLProvider, photos PhotoStorage, photoLimits PhotoLimits) *ProfileService {
-	return &ProfileService{profileRepo: repo, compatibilitySvc: svc, photoURLs: photoURLs, photos: photos, photoLimits: photoLimits}
+func NewProfileService(repo ProfileRepository, photoURLs PhotoURLProvider, photos PhotoStorage, photoLimits PhotoLimits) *ProfileService {
+	return &ProfileService{profileRepo: repo, photoURLs: photoURLs, photos: photos, photoLimits: photoLimits}
 }
 
 func (s *ProfileService) maxPhotos(ctx context.Context) (int, error) {
@@ -126,15 +123,6 @@ func (s *ProfileService) ReorderPhotos(ctx context.Context, userID int64, photoI
 	return s.myPhotos(ctx, userID)
 }
 
-// Missing возвращает обязательные поля, которых не хватает анкете пользователя.
-func (s *ProfileService) Missing(ctx context.Context, userID int64) ([]string, error) {
-	profile, err := s.profileRepo.GetByUserIDCurrentProfile(ctx, userID)
-	if err != nil {
-		return nil, fmt.Errorf("profile missing user id=%d: %w", userID, err)
-	}
-	return profile.Missing(), nil
-}
-
 func (s *ProfileService) myPhotos(ctx context.Context, userID int64) ([]model.Photo, error) {
 	profile, err := s.GetMyProfile(ctx, userID)
 	if err != nil {
@@ -184,136 +172,12 @@ func (s *ProfileService) GetShortProfile(ctx context.Context, userID int64) (*mo
 	return short, nil
 }
 
-// GetNextFeed формирует страницу анкет с возрастом, URL фото и совместимостью при наличии обоих векторов.
-func (s *ProfileService) GetNextFeed(ctx context.Context, userID int64, limit int, cursor *int64) (*model.FeedPage, error) {
-
-	userProfile, err := s.feedViewer(ctx, userID, limit, cursor)
-	if err != nil {
-		return nil, err
-	}
-	userVector, _ := feedBigFive(userProfile.CurrentPsycho)
-	candidates, nextCursor, err := s.profileRepo.GetCandidatesByCursorAndLimit(ctx, userID, limit, cursor)
-
-	if err != nil {
-		return nil, fmt.Errorf("get feed profiles: %w", err)
-	}
-
-	page := &model.FeedPage{Items: make([]model.FeedItem, 0, len(candidates)), NextCursor: nextCursor}
-	for _, candidate := range candidates {
-		profile := candidate.Profile
-
-		if missing := profile.Missing(); len(missing) > 0 {
-			slog.Warn("feed: incomplete profile passed SQL filter", "user_id", profile.UserID, "missing", missing)
-			continue
-		}
-
-		item, err := s.feedItem(ctx, &profile, userVector)
-		if err != nil {
-			return nil, fmt.Errorf("get feed: %w", err)
-		}
-		item.LikedMe = candidate.LikedMe
-
-		page.Items = append(page.Items, item)
-	}
-
-	return page, nil
-}
-
-// GetMatchedProfile возвращает анкету собеседника только при наличии мэтча, иначе model.ErrProfileNotFound
-func (s *ProfileService) GetMatchedProfile(ctx context.Context, viewerID, targetID int64) (*model.MatchedProfile, error) {
-	if viewerID <= 0 || targetID <= 0 || viewerID == targetID {
-		return nil, fmt.Errorf("get matched profile viewer=%d target=%d: %w", viewerID, targetID, model.ErrProfileNotFound)
-	}
-
-	profile, matchID, err := s.profileRepo.GetMatchedProfile(ctx, viewerID, targetID)
-	if errors.Is(err, model.ErrNotFound) {
-		return nil, fmt.Errorf("get matched profile viewer=%d target=%d: %w", viewerID, targetID, model.ErrProfileNotFound)
-	}
-	if err != nil {
-		return nil, fmt.Errorf("get matched profile: %w", err)
-	}
-	if missing := profile.Missing(); len(missing) > 0 {
-		slog.WarnContext(ctx, "matched profile is incomplete", "user_id", targetID, "missing", missing)
-		return nil, fmt.Errorf("get matched profile user id=%d: incomplete: %w", targetID, model.ErrProfileNotFound)
-	}
-
-	var viewerVector *model.BigFive
-	viewer, err := s.profileRepo.GetByUserIDCurrentProfile(ctx, viewerID)
-	if err != nil && !errors.Is(err, model.ErrNotFound) {
-		return nil, fmt.Errorf("get matched profile viewer: %w", err)
-	}
-	if viewer != nil {
-		viewerVector, _ = feedBigFive(viewer.CurrentPsycho)
-	}
-
-	item, err := s.feedItem(ctx, profile, viewerVector)
-	if err != nil {
-		return nil, fmt.Errorf("get matched profile: %w", err)
-	}
-	item.LikedMe = true
-	return &model.MatchedProfile{MatchID: matchID, Item: item}, nil
-}
-
-// feedItem собирает карточку заполненной анкеты: возраст, теги, URL фото и совместимость, если у обоих есть тест
-func (s *ProfileService) feedItem(ctx context.Context, profile *model.Profile, viewerVector *model.BigFive) (model.FeedItem, error) {
-	var compatibilityRes *float64
-	if profileVector, ok := feedBigFive(profile.CurrentPsycho); ok && viewerVector != nil {
-		compatibility, err := s.compatibilitySvc.CalculateDistance(*viewerVector, *profileVector)
-		if err != nil {
-			return model.FeedItem{}, fmt.Errorf("compatibility user id=%d: %w", profile.UserID, err)
-		}
-		compatibilityRes = &compatibility
-	}
-
-	fields := profile.CurrentVersion.ProfileFields
-	item := model.FeedItem{
-		City:          profile.City,
-		UserID:        profile.UserID,
-		Name:          *fields.Name,
-		Age:           model.AgeAt(*fields.BirthDate, time.Now()),
-		AboutMe:       fields.AboutMe,
-		Education:     fields.Education,
-		Work:          fields.Work,
-		Smoking:       fields.Smoking,
-		Alcohol:       fields.Alcohol,
-		Height:        fields.Height,
-		DatingGoal:    *fields.DatingGoal,
-		Compatibility: compatibilityRes,
-		Tags:          make([]string, 0, len(profile.Tags)),
-		Photos:        make([]model.FeedPhoto, 0, len(profile.Photos)),
-	}
-	for _, tag := range profile.Tags {
-		item.Tags = append(item.Tags, tag.Name)
-	}
-	for _, photo := range profile.Photos {
-		url, err := s.photoURLs.GetPhotoURL(ctx, photo.StorageKey)
-		if err != nil {
-			return model.FeedItem{}, fmt.Errorf("photo id=%d: %w", photo.ID, err)
-		}
-		item.Photos = append(item.Photos, model.FeedPhoto{ID: photo.ID, URL: url})
-	}
-	return item, nil
-}
-
 // profileRequired переводит model.ErrNotFound в model.ErrProfileRequired (409 PROFILE_REQUIRED)
 func profileRequired(err error) error {
 	if errors.Is(err, model.ErrNotFound) {
 		return model.ErrProfileRequired
 	}
 	return err
-}
-
-// feedBigFive возвращает вектор, только если заданы все пять координат
-func feedBigFive(psycho *model.ProfilePsycho) (*model.BigFive, bool) {
-	if psycho == nil || psycho.Openness == nil || psycho.Conscientiousness == nil ||
-		psycho.Extraversion == nil || psycho.Agreeableness == nil || psycho.Neuroticism == nil {
-		return nil, false
-	}
-	return &model.BigFive{
-		Openness: psycho.Openness, Conscientiousness: psycho.Conscientiousness,
-		Extraversion: psycho.Extraversion, Agreeableness: psycho.Agreeableness,
-		Neuroticism: psycho.Neuroticism,
-	}, true
 }
 
 // MaxFeedLimit - наибольший размер страницы ленты.

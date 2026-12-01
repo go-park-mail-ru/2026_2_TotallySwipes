@@ -19,11 +19,11 @@ import (
 
 	"dating-app/services/profile/internal/client"
 	"dating-app/services/profile/internal/config"
-	"dating-app/services/profile/internal/geocoder"
+	delivery "dating-app/services/profile/internal/delivery/grpc"
 	"dating-app/services/profile/internal/grpcclient"
-	"dating-app/services/profile/internal/grpchandler"
 	"dating-app/services/profile/internal/grpcserver"
 	"dating-app/services/profile/internal/logging"
+	"dating-app/services/profile/internal/provider/geocoder"
 	"dating-app/services/profile/internal/psychotest"
 	"dating-app/services/profile/internal/repository/postgres"
 	redisrepo "dating-app/services/profile/internal/repository/redis"
@@ -120,8 +120,8 @@ func run(ctx context.Context, cfg *config.Config, logger *slog.Logger) error {
 	photoURLs := s3.NewProxyURLProvider(cfg.PublicURL)
 	reverseGeocoder := geocoder.NewDaData(&http.Client{Timeout: cfg.Geocoder.HTTPClientTimeout}, cfg.Geocoder.BaseURL, cfg.Geocoder.APIKey)
 
-	server := grpchandler.NewServer(
-		service.NewProfileService(profileRepo, compatibilitySvc, photoURLs, photoStorage, client.NewOnlineConf(runtimeConfig)),
+	server := delivery.NewServer(
+		service.NewProfileService(profileRepo, photoURLs, photoStorage, client.NewOnlineConf(runtimeConfig)),
 		photoStorage,
 		service.NewFilterService(postgres.NewFilterRepository(db)),
 		service.NewPsychoTestService(postgres.NewPsychoTestRepository(db), profileRepo, compatibilitySvc, test),

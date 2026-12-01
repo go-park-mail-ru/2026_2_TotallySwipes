@@ -8,7 +8,7 @@ if [[ $# -ne 1 || -z "$1" ]]; then
 fi
 
 repository_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
-compose_file="${COMPOSE_FILE:-$repository_dir/docker-compose.microservices.yml}"
+compose_file="${COMPOSE_FILE:-$repository_dir/docker-compose.yml}"
 project="${COMPOSE_PROJECT:-${PROJECT:-totallyswipes-microservices}}"
 
 docker compose -f "$compose_file" -p "$project" exec -T postgres \

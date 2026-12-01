@@ -1,11 +1,9 @@
-// Package config читает настройки сервиса анкет из окружения (см. deploy/env/profile.env.example).
+// Package config читает настройки сервиса анкет из окружения (см. services/profile/.env.example).
 package config
 
 import (
 	"log/slog"
 	"time"
-
-	"dating-app/services/profile/internal/envreader"
 )
 
 type Config struct {
@@ -27,13 +25,11 @@ type Config struct {
 
 // MinIOConfig - подключение к хранилищу фото.
 type MinIOConfig struct {
-	Endpoint       string
-	PublicEndpoint string
-	AccessKey      string
-	SecretKey      string
-	Bucket         string
-	UseTLS         bool
-	PhotoURLTTL    time.Duration
+	Endpoint  string
+	AccessKey string
+	SecretKey string
+	Bucket    string
+	UseTLS    bool
 }
 
 // GeocoderConfig - обратный геокодер DaData.
@@ -44,7 +40,7 @@ type GeocoderConfig struct {
 }
 
 func Load() (*Config, error) {
-	var r envreader.Reader
+	var r Reader
 
 	cfg := &Config{
 		MetricsAddr:              r.Port("METRICS_ADDR", "9091"),
@@ -60,13 +56,11 @@ func Load() (*Config, error) {
 
 		LocationPreviewTTL: r.PositiveDuration("LOCATION_PREVIEW_TTL", 10*time.Minute),
 		MinIO: MinIOConfig{
-			Endpoint:       r.Str("MINIO_ENDPOINT", "minio:9000"),
-			PublicEndpoint: r.Str("MINIO_PUBLIC_ENDPOINT", "localhost:9000"),
-			AccessKey:      r.Required("MINIO_ACCESS_KEY"),
-			SecretKey:      r.Required("MINIO_SECRET_KEY"),
-			Bucket:         r.Str("MINIO_BUCKET", "photos"),
-			UseTLS:         r.Bool("MINIO_USE_TLS", false),
-			PhotoURLTTL:    r.PositiveDuration("MINIO_PHOTO_URL_TTL", 15*time.Minute),
+			Endpoint:  r.Str("MINIO_ENDPOINT", "minio:9000"),
+			AccessKey: r.Required("MINIO_ACCESS_KEY"),
+			SecretKey: r.Required("MINIO_SECRET_KEY"),
+			Bucket:    r.Str("MINIO_BUCKET", "photos"),
+			UseTLS:    r.Bool("MINIO_USE_TLS", false),
 		},
 		Geocoder: GeocoderConfig{
 			HTTPClientTimeout: r.PositiveDuration("GEOCODER_HTTP_CLIENT_TIMEOUT", 5*time.Second),

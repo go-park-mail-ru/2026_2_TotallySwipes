@@ -16,9 +16,50 @@
 * [Deploy](http://161.104.105.207)
 * [Jira](https://totallyswipes.atlassian.net/jira/software/projects/TS/boards/1?filter=&groupBy=none)
 
+## Структура репозитория
+
+```text
+services/            микросервисы, у каждого свой код и свои зависимости
+  gateway/           HTTP/WebSocket API для фронтенда, ходит в остальные сервисы по gRPC
+  auth/              регистрация, вход, сессии, блокировка аккаунтов
+  profile/           анкета, фото, психотест, фильтр поиска, геолокация
+  matching/          лента, свайпы, мэтчи, подбор событий (Timepad)
+  chat/              чаты, медиа, жалобы
+  onlineconf/        runtime-настройки и фича-флаги
+pkg/                 общие библиотеки: клиент OnlineConf и метрики
+tools/healthcheck/   утилита проверки здоровья, кладётся во все Docker-образы
+db/                  миграции, роли и права PostgreSQL, нормализация схемы
+deploy/              инфраструктура: postgres, minio, nginx, мониторинг; инструкции по деплою
+scripts/             деплой, сиды, интеграционные тесты, проверки БД
+docs/                архитектура, карта API, OpenAPI, заметки
+docker-compose.yml   весь стенд: хранилища, сервисы, nginx, мониторинг
+```
+
+Каждый сервис устроен одинаково:
+
+```text
+services/<name>/
+  cmd/               точка входа
+  internal/
+    delivery/grpc/   gRPC-хендлеры (у gateway — handler/ с HTTP и WebSocket)
+    service/         бизнес-логика
+    repository/      PostgreSQL / Redis
+    model/           доменные типы и ошибки
+    client/          вызовы других сервисов
+    provider/        внешние API (геокодер, Timepad)
+    config/          чтение env
+  api/proto/         gRPC-контракт сервиса (у gateway нет)
+  api/gen/           Go-код из контракта, `make proto`
+  Dockerfile         образ сервиса, собирается из корня репозитория
+  .env.example       шаблон настроек; локальная копия — `.env`
+```
+
+Сервисы не импортируют `internal/` друг друга и общаются только через
+gRPC-контракты из `api/gen/`.
+
 ## Запуск проекта на машине
 
-Используется один файл `docker-compose.microservices.yml`.
+Используется один файл `docker-compose.yml`.
 
 Нужны Docker с Compose 2.30+ и доступ к реестрам образов. На сервере порты 80/443 должны
 быть свободны и доступны снаружи. Все команды ниже выполняются из корня репозитория.
@@ -29,7 +70,7 @@
 git clone --branch dev3 https://github.com/go-park-mail-ru/2026_2_TotallySwipes.git
 cd 2026_2_TotallySwipes
 
-for template in deploy/env/*.env.example; do
+for template in services/*/.env.example deploy/*/.env.example deploy/monitoring/grafana/.env.example; do
   target="${template%.example}"
   if [ ! -e "$target" ]; then
     cp "$template" "$target"
@@ -38,23 +79,23 @@ for template in deploy/env/*.env.example; do
 done
 ```
 
-Заполнить созданные `deploy/env/*.env`, заменив значения `replace-*`:
+Заполнить созданные `.env`, заменив значения `replace-*`:
 
 | Файл | Что настроить |
 | --- | --- |
-| `postgres.env` | Администратор PostgreSQL, имя БД и его `DATABASE_URL` для миграций |
-| `auth.env` | Подключение `auth_app`, Redis, JWT-секрет и адрес Profile |
-| `profile.env` | Подключение `profile_app`, Redis, MinIO, ключ геокодера и `PUBLIC_URL` |
-| `matching.env` | Подключение `matching_app`, Redis, адреса Profile/Chat и токен Timepad |
-| `chat.env` | Подключение `chat_app`, адрес Profile и MinIO для медиа |
-| `gateway.env` | Адреса gRPC-сервисов, JWT-секрет, Origin и настройки HTTP/WebSocket |
-| `minio.env` | Администратор MinIO: `MINIO_ROOT_USER` и `MINIO_ROOT_PASSWORD` |
+| `deploy/postgres/.env` | Администратор PostgreSQL, имя БД и его `DATABASE_URL` для миграций |
+| `services/auth/.env` | Подключение `auth_app`, Redis, JWT-секрет и адрес Profile |
+| `services/profile/.env` | Подключение `profile_app`, Redis, MinIO, ключ геокодера и `PUBLIC_URL` |
+| `services/matching/.env` | Подключение `matching_app`, Redis, адреса Profile/Chat и токен Timepad |
+| `services/chat/.env` | Подключение `chat_app`, адрес Profile и MinIO для медиа |
+| `services/gateway/.env` | Адреса gRPC-сервисов, JWT-секрет, Origin и настройки HTTP/WebSocket |
+| `deploy/minio/.env` | Администратор MinIO: `MINIO_ROOT_USER` и `MINIO_ROOT_PASSWORD` |
 
 `JWT_SECRET` у Auth и Gateway должен совпадать. В `DATABASE_URL` каждого приложения
 указать пароль соответствующей роли PostgreSQL; роли создаются на шаге 3.
 Спецсимволы пароля внутри URL кодируются. Внутри Docker используются имена
 `postgres`, `redis`, `minio`, `auth`, `profile`, `matching`, `chat`, а не `localhost`.
-Настройки приложений находятся только в `deploy/env/`, корневой `.env` не используется.
+Настройки каждого сервиса лежат в его папке (`services/<name>/.env`), инфраструктуры — в `deploy/<component>/.env`.
 
 ### 2. Создать сеть и запустить хранилища
 
@@ -65,19 +106,19 @@ done
 docker network create totallyswipes-edge
 docker network create --internal totallyswipes-data
 
-docker compose -f docker-compose.microservices.yml up -d --wait postgres redis minio
+docker compose -f docker-compose.yml up -d --wait postgres redis minio
 ```
 
 ### 3. Применить миграции и создать роли PostgreSQL
 
 ```bash
-docker compose -f docker-compose.microservices.yml --profile tools run --rm migrate
+docker compose -f docker-compose.yml --profile tools run --rm migrate
 ```
 
 На новой БД один раз создать роли:
 
 ```bash
-docker compose -f docker-compose.microservices.yml exec -T postgres \
+docker compose -f docker-compose.yml exec -T postgres \
   sh -c 'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' \
   < db/security/roles.sql
 ```
@@ -85,7 +126,7 @@ docker compose -f docker-compose.microservices.yml exec -T postgres \
 Открыть psql для установки паролей:
 
 ```bash
-docker compose -f docker-compose.microservices.yml exec postgres \
+docker compose -f docker-compose.yml exec postgres \
   sh -c 'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
 
@@ -104,7 +145,7 @@ docker compose -f docker-compose.microservices.yml exec postgres \
 Выдать права сервисам:
 
 ```bash
-docker compose -f docker-compose.microservices.yml exec -T postgres \
+docker compose -f docker-compose.yml exec -T postgres \
   sh -c 'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' \
   < db/security/grants.sql
 ```
@@ -179,7 +220,7 @@ networks:
 ### 6. Запустить весь бэкенд
 
 ```bash
-docker compose -f docker-compose.microservices.yml --profile edge up -d --build
+docker compose -f docker-compose.yml --profile edge up -d --build
 ```
 
 `--profile edge` включает nginx. Без этого параметра приложения и хранилища
@@ -189,8 +230,8 @@ docker compose -f docker-compose.microservices.yml --profile edge up -d --build
 Проверить состояние и посмотреть логи:
 
 ```bash
-docker compose -f docker-compose.microservices.yml --profile edge ps
-docker compose -f docker-compose.microservices.yml --profile edge logs -f
+docker compose -f docker-compose.yml --profile edge ps
+docker compose -f docker-compose.yml --profile edge logs -f
 curl --fail https://totally-swipes.ru/health
 ```
 
@@ -210,7 +251,7 @@ curl --fail https://totally-swipes.ru/health
 применить командой из шага 3, затем повторно выполнить `grants.sql`.
 
 ```bash
-docker compose -f docker-compose.microservices.yml --profile edge down
+docker compose -f docker-compose.yml --profile edge down
 ```
 
 Остановка без `--volumes` сохраняет данные PostgreSQL, Redis, MinIO и логи.
@@ -218,7 +259,7 @@ docker compose -f docker-compose.microservices.yml --profile edge down
 
 ## Команды Makefile
 
-- `make run-auth` / `make run-profile` / `make run-gateway` — запустить сервис на хосте с env из `deploy/env/*.env`;
+- `make run-auth` / `make run-profile` / `make run-gateway` — запустить сервис на хосте с env из `services/<name>/.env`;
 - `make migrate-create name=...` — создать пару миграций в `db/migrations/`;
 - `make seed` — заполнить стенд демо-анкетами через API (см. `scripts/seed/README.md`);
 - `make test-integration` — интеграционные тесты репозиториев (см. ниже);
