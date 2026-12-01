@@ -2,11 +2,45 @@ package mapper_test
 
 import (
 	"dating-app/gateway/internal/client/mapper"
+	"dating-app/gateway/internal/handler/dto"
+	profilepb "dating-app/services/profile/api/gen/go/profile/v1"
+	"encoding/json"
 	"reflect"
+	"strings"
 	"testing"
+	"time"
 
 	"dating-app/gateway/internal/model"
 )
+
+func TestProfileMissingFromProtoToDTO(t *testing.T) {
+
+	for _, missing := range [][]string{{"photos", "new_required_field"}, {}, nil} {
+
+		profile, err := mapper.ProfileFromProto(&profilepb.Profile{UserId: 7, Missing: missing})
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		response := dto.NewProfileResponse(profile, time.Now())
+		want := append([]string{}, missing...)
+
+		if !reflect.DeepEqual(response.Missing, want) {
+			t.Fatalf("missing=%v want=%v", response.Missing, want)
+		}
+
+		data, err := json.Marshal(response)
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if len(missing) == 0 && !strings.Contains(string(data), `"missing":[]`) {
+			t.Fatalf("expected empty missing array: %s", data)
+		}
+	}
+}
 
 func TestProfilePatchPreservesClearAndOmittedFields(t *testing.T) {
 

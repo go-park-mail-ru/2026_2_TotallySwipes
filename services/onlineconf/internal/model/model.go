@@ -154,7 +154,6 @@ type ListFilter struct {
 	Query string
 }
 
-// EvaluateResult - результат проверки флага для пользователя по сохранённой версии
 type EvaluateResult struct {
 	UserID         int64
 	Result         onlineconf.Result

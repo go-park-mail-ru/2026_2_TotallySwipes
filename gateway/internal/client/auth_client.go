@@ -6,7 +6,9 @@ import (
 	"dating-app/gateway/internal/grpcerr"
 	"dating-app/gateway/internal/model"
 	authpb "dating-app/services/auth/api/gen/go/auth/v1"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"strconv"
 )
 
@@ -35,7 +37,16 @@ func (a *AuthAdapter) Register(ctx context.Context, in model.RegisterInput) (mod
 	if errors.Is(err, model.ErrSessionNotOpened) {
 		// Аккаунт создан с пустой анкетой, но без сессии: хендлер ответит 201 без cookie.
 		userID, _ := strconv.ParseInt(grpcerr.Metadata(err)[grpcerr.MetadataUserID], 10, 64)
-		return model.AuthResult{UserID: userID, Missing: (&model.Profile{}).Missing()}, err
+		var missing []string
+
+		if raw := grpcerr.Metadata(err)[grpcerr.MetadataMissing]; raw != "" {
+
+			if decodeErr := json.Unmarshal([]byte(raw), &missing); decodeErr != nil {
+				return model.AuthResult{UserID: userID}, fmt.Errorf("%w: proto: invalid registration missing: %v", err, decodeErr)
+			}
+		}
+
+		return model.AuthResult{UserID: userID, Missing: missing}, err
 	}
 
 	if err != nil {

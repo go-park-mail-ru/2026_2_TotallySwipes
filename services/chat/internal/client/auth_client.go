@@ -5,7 +5,6 @@ import (
 	authpb "dating-app/services/auth/api/gen/go/auth/v1"
 	"dating-app/services/chat/internal/model"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 	"time"
 )
 
@@ -24,9 +23,8 @@ func (a *AuthAdapter) BlockUser(ctx context.Context, adminID, userID int64) erro
 	defer cancel()
 	_, err := a.client.BlockUser(ctx, &authpb.BlockUserRequest{ActorId: adminID, UserId: userID})
 
-	if status.Code(err) == codes.PermissionDenied {
-		return model.ErrReportAdminRequired
-	}
-
-	return err
+	return mapClientError(ctx, err, map[codes.Code]error{
+		codes.PermissionDenied: model.ErrReportAdminRequired,
+		codes.Unavailable:      model.ErrReportAuthUnavailable,
+	}, model.ErrAuthRequestFailed)
 }

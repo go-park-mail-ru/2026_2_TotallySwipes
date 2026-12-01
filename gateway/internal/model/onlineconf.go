@@ -15,7 +15,6 @@ type NumberConstraints struct {
 	Integer bool
 }
 
-// Setting - конфиг или флаг OnlineConf
 type Setting struct {
 	ID             int64
 	Scope          string

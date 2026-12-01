@@ -4,7 +4,6 @@ import (
 	"dating-app/gateway/internal/model"
 	profilepb "dating-app/services/profile/api/gen/go/profile/v1"
 	"fmt"
-	"slices"
 	"time"
 
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
@@ -39,11 +38,11 @@ func ProfileFromProto(profile *profilepb.Profile) (*model.Profile, error) {
 	}
 
 	result := &model.Profile{
-		UserID:          profile.GetUserId(),
-		City:            profile.City,
-		Photos:          photos,
-		Tags:            make([]model.Tag, 0, len(profile.GetTags())),
-		HasSearchFilter: !slices.Contains(profile.GetMissing(), model.MissingSearchFilter),
+		UserID:  profile.GetUserId(),
+		City:    profile.City,
+		Photos:  photos,
+		Tags:    make([]model.Tag, 0, len(profile.GetTags())),
+		Missing: append([]string{}, profile.GetMissing()...),
 	}
 
 	fields := &result.CurrentVersion.ProfileFields

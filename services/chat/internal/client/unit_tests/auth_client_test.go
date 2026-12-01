@@ -50,7 +50,7 @@ func TestAuthAdapterBlockUser(t *testing.T) {
 
 	remote.err = status.Error(codes.Unavailable, "unavailable")
 
-	if err := adapter.BlockUser(context.Background(), 7, 42); status.Code(err) != codes.Unavailable {
-		t.Fatalf("RPC error lost: %v", err)
+	if err := adapter.BlockUser(context.Background(), 7, 42); !errors.Is(err, model.ErrReportAuthUnavailable) {
+		t.Fatalf("unexpected dependency error: %v", err)
 	}
 }

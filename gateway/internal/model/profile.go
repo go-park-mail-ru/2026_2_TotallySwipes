@@ -31,7 +31,6 @@ const (
 
 var Educations = []Education{EducationSecondary, EducationVocational, EducationIncompleteHigher, EducationHigher, EducationDegree}
 
-// Attitude - отношение к курению или алкоголю
 type Attitude string
 
 const (
@@ -68,14 +67,14 @@ type Photo struct {
 }
 
 type Profile struct {
-	ID              int64
-	UserID          int64
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	CurrentVersion  ProfileVersion
-	CurrentPsycho   *ProfilePsycho
-	HasSearchFilter bool
-	City            *string
+	ID             int64
+	UserID         int64
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	CurrentVersion ProfileVersion
+	CurrentPsycho  *ProfilePsycho
+	Missing        []string
+	City           *string
 
 	Tags   []Tag
 	Photos []Photo
@@ -172,31 +171,6 @@ const (
 	MissingSearchFilter = "search_filter"
 	MissingPhotos       = "photos"
 )
-
-// Missing возвращает незаполненные обязательные поля в порядке онбординга; пусто - анкета попадает в ленту
-func (p *Profile) Missing() []string {
-	f := p.CurrentVersion.ProfileFields
-	missing := make([]string, 0)
-	if f.Name == nil {
-		missing = append(missing, MissingName)
-	}
-	if f.BirthDate == nil {
-		missing = append(missing, MissingBirthDate)
-	}
-	if f.Sex == nil {
-		missing = append(missing, MissingSex)
-	}
-	if f.DatingGoal == nil {
-		missing = append(missing, MissingDatingGoal)
-	}
-	if !p.HasSearchFilter {
-		missing = append(missing, MissingSearchFilter)
-	}
-	if len(p.Photos) == 0 {
-		missing = append(missing, MissingPhotos)
-	}
-	return missing
-}
 
 // AgeAt - число полных лет на дату now
 func AgeAt(birthDate, now time.Time) int {

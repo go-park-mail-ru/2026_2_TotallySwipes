@@ -20,6 +20,8 @@ const Domain = "totallyswipes"
 // MetadataUserID - ключ метаданных ошибки с ID пользователя (например, при ErrSessionNotOpened).
 const MetadataUserID = "user_id"
 
+const MetadataMissing = "missing"
+
 type entry struct {
 	err    error
 	code   codes.Code

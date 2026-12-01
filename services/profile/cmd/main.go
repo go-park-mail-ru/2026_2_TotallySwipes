@@ -24,9 +24,11 @@ import (
 	"dating-app/internal/storage/s3"
 	"dating-app/pkg/onlineconf"
 	"dating-app/pkg/telemetry"
+
 	profilepb "dating-app/services/profile/api/gen/go/profile/v1"
 	"dating-app/services/profile/internal/client"
 	"dating-app/services/profile/internal/config"
+	"dating-app/services/profile/internal/grpcclient"
 	"dating-app/services/profile/internal/grpchandler"
 	"dating-app/services/profile/internal/grpcserver"
 
@@ -101,6 +103,9 @@ func run(ctx context.Context, cfg *config.Config, logger *slog.Logger) error {
 	onlineConfConn, err := grpc.NewClient(cfg.OnlineConfAddr,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(onlineconf.MaxSnapshotSize)),
+		grpc.WithChainUnaryInterceptor(
+			grpcclient.RequestIDInterceptor,
+		),
 	)
 	if err != nil {
 		return err

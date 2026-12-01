@@ -27,4 +27,7 @@ var (
 	ErrMessageNotFound        = errors.New("message not found")
 	ErrMediaNotFound          = errors.New("media not found")
 	ErrInvalidChatMembers     = errors.New("invalid chat members")
+	ErrProfileUnavailable     = errors.New("profile service unavailable")
+	ErrProfileRequestFailed   = errors.New("profile service request failed")
+	ErrAuthRequestFailed      = errors.New("auth service request failed")
 )

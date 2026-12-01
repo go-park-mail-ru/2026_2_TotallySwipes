@@ -16,6 +16,7 @@ import (
 	"dating-app/services/chat/internal/client"
 	"dating-app/services/chat/internal/config"
 	delivery "dating-app/services/chat/internal/delivery/grpc"
+	"dating-app/services/chat/internal/grpcclient"
 	"dating-app/services/chat/internal/grpcserver"
 	"dating-app/services/chat/internal/logging"
 	"dating-app/services/chat/internal/provider"
@@ -97,7 +98,11 @@ func run(ctx context.Context, cfg *config.Config) error {
 		return fmt.Errorf("open media storage: %w", err)
 	}
 
-	profileConn, err := grpc.NewClient(cfg.ProfileGRPCAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	profileConn, err := grpc.NewClient(cfg.ProfileGRPCAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithChainUnaryInterceptor(
+			grpcclient.RequestIDInterceptor,
+		))
 	if err != nil {
 		return fmt.Errorf("create profile client: %w", err)
 	}
@@ -115,7 +120,11 @@ func run(ctx context.Context, cfg *config.Config) error {
 
 	inspector := provider.NewFFprobeInspector(ffprobePath)
 
-	authConn, err := grpc.NewClient(cfg.AuthGRPCAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	authConn, err := grpc.NewClient(cfg.AuthGRPCAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithChainUnaryInterceptor(
+			grpcclient.RequestIDInterceptor,
+		))
 
 	if err != nil {
 		return fmt.Errorf("create auth client: %w", err)
@@ -153,6 +162,11 @@ func run(ctx context.Context, cfg *config.Config) error {
 			grpcserver.RecoveryInterceptor,
 			grpcserver.RequestIDInterceptor,
 			grpcserver.LoggingInterceptor,
+		),
+		grpc.ChainStreamInterceptor(
+			grpcserver.StreamRecoveryInterceptor,
+			grpcserver.StreamRequestIDInterceptor,
+			grpcserver.StreamLoggingInterceptor,
 		),
 	)
 	chatpb.RegisterChatServiceServer(server, chatHandler)

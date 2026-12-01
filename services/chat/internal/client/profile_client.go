@@ -5,6 +5,8 @@ import (
 	"dating-app/services/chat/internal/model"
 	profilepb "dating-app/services/profile/api/gen/go/profile/v1"
 	"fmt"
+
+	"google.golang.org/grpc/codes"
 )
 
 type ProfileAdapter struct {
@@ -26,7 +28,9 @@ func (a *ProfileAdapter) GetChatProfiles(ctx context.Context, userIDs []int64) (
 	response, err := a.client.GetProfileChatSummaries(ctx, &profilepb.GetProfileChatSummariesRequest{UserIds: userIDs})
 
 	if err != nil {
-		return nil, err
+		return nil, mapClientError(ctx, err, map[codes.Code]error{
+			codes.Unavailable: model.ErrProfileUnavailable,
+		}, model.ErrProfileRequestFailed)
 	}
 
 	if response == nil {

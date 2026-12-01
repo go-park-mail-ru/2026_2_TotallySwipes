@@ -93,7 +93,7 @@ func NewProfileResponse(p *model.Profile, now time.Time) ProfileResponse {
 		Height:     f.Height,
 		Tags:       make([]string, 0, len(p.Tags)),
 		Photos:     newPhotoResponses(p.Photos),
-		Missing:    p.Missing(),
+		Missing:    append([]string{}, p.Missing...),
 		City:       p.City,
 	}
 	if f.BirthDate != nil {

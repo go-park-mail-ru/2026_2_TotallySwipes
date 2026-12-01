@@ -2,14 +2,12 @@ package model
 
 import "time"
 
-// Chat связывает переписку с мэтчем; данные собеседника принадлежат Profile.
 type Chat struct {
 	ID        int64
 	MatchID   int64
 	CreatedAt time.Time
 }
 
-// ChatMember хранит состояние открытия и прочтения чата одним участником.
 type ChatMember struct {
 	ChatID      int64
 	UserID      int64
@@ -17,8 +15,6 @@ type ChatMember struct {
 	LastReadSeq int64
 }
 
-// StoredMessage содержит сохранённые данные, включая скрываемое после удаления содержимое.
-// Перед выдачей преобразуется в ChatMessage; ключ хранилища не передаётся клиенту.
 type StoredMessage struct {
 	ID              int64
 	ChatID          int64
@@ -79,13 +75,11 @@ type ChatSendMedia struct {
 	Data            []byte
 }
 
-// MediaInfo содержит проверенные характеристики файла.
 type MediaInfo struct {
 	ContentType     string
 	DurationSeconds float64
 }
 
-// StoredMediaMessage дополняет сообщение хешем исходного файла для проверки повторов.
 type StoredMediaMessage struct {
 	Message StoredMessage
 	SHA256  string

@@ -23,7 +23,6 @@ type FeedItem struct {
 	City          *string
 }
 
-// MatchedProfile - анкета собеседника по мэтчу
 type MatchedProfile struct {
 	MatchID int64
 	Item    FeedItem

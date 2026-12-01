@@ -14,7 +14,6 @@ var (
 	ErrNotRevertible   = errors.New("history entry is not revertible")
 )
 
-// ValidationError - ошибка поля с текстом для админки
 type ValidationError struct {
 	Field   string
 	Message string

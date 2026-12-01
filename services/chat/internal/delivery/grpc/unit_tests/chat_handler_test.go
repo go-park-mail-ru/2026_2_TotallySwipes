@@ -28,6 +28,9 @@ func TestErrorMapping(t *testing.T) {
 		err  error
 		code codes.Code
 	}{
+		{model.ErrProfileUnavailable, codes.Unavailable},
+		{model.ErrProfileRequestFailed, codes.Internal},
+		{model.ErrAuthRequestFailed, codes.Internal},
 		{model.ErrInvalidMedia, codes.InvalidArgument},
 		{model.ErrMediaTooLong, codes.InvalidArgument},
 		{model.ErrMediaTooLarge, codes.ResourceExhausted},

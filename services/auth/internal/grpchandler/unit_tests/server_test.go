@@ -2,6 +2,7 @@ package grpchandler_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
@@ -132,8 +133,9 @@ func TestRegisterEmailTaken(t *testing.T) {
 }
 
 func TestRegisterSessionNotOpenedKeepsUserID(t *testing.T) {
+	missing := []string{"photos", "new_required_field"}
 	client := startServer(t, &fakeAuth{
-		result: model.AuthResult{UserID: 77},
+		result: model.AuthResult{UserID: 77, Missing: missing},
 		err:    fmt.Errorf("register: %w: %w", model.ErrSessionNotOpened, errors.New("redis down")),
 	})
 
@@ -143,6 +145,12 @@ func TestRegisterSessionNotOpenedKeepsUserID(t *testing.T) {
 	}
 	if got := grpcerr.Metadata(err)[grpcerr.MetadataUserID]; got != "77" {
 		t.Fatalf("user_id metadata = %q, want 77", got)
+	}
+
+	var got []string
+
+	if decodeErr := json.Unmarshal([]byte(grpcerr.Metadata(err)[grpcerr.MetadataMissing]), &got); decodeErr != nil || !slices.Equal(got, missing) {
+		t.Fatalf("missing=%v err=%v", got, decodeErr)
 	}
 }
 

@@ -43,6 +43,7 @@ func chatError(ctx context.Context, err error) error {
 		domainErr error
 		code      codes.Code
 	}{
+		{model.ErrProfileUnavailable, codes.Unavailable},
 		{model.ErrInvalidMedia, codes.InvalidArgument},
 		{model.ErrMediaTooLong, codes.InvalidArgument},
 		{model.ErrMediaTooLarge, codes.ResourceExhausted},

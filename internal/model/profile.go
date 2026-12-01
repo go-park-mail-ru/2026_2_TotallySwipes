@@ -31,7 +31,6 @@ const (
 
 var Educations = []Education{EducationSecondary, EducationVocational, EducationIncompleteHigher, EducationHigher, EducationDegree}
 
-// Attitude - отношение к курению или алкоголю
 type Attitude string
 
 const (

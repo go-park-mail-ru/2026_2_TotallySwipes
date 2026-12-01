@@ -68,13 +68,15 @@ func (h *ChatHTTPHandler) SendMedia(w http.ResponseWriter, r *http.Request, user
 	writeJSON(r.Context(), w, responseStatus, dto.NewChatMessageResponse(*message))
 }
 
+const headerContenttype = "multipart/form-data"
+
 func readChatMediaUpload(w http.ResponseWriter, r *http.Request) (model.ChatSendMedia, bool) {
 
 	var command model.ChatSendMedia
 
 	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 
-	if err != nil || mediaType != "multipart/form-data" {
+	if err != nil || mediaType != headerContenttype {
 		writeError(r.Context(), w, http.StatusBadRequest, codeValidationError, "Ожидается multipart/form-data", nil)
 		return command, false
 	}

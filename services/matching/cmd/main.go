@@ -19,6 +19,7 @@ import (
 	"dating-app/services/matching/internal/client"
 	"dating-app/services/matching/internal/config"
 	delivery "dating-app/services/matching/internal/delivery/grpc"
+	"dating-app/services/matching/internal/grpcclient"
 	"dating-app/services/matching/internal/grpcserver"
 	"dating-app/services/matching/internal/logging"
 	"dating-app/services/matching/internal/provider/timepad"
@@ -100,7 +101,11 @@ func run(ctx context.Context, cfg *config.Config) error {
 		return fmt.Errorf("connect redis: %w", err)
 	}
 
-	profileConn, err := grpc.NewClient(cfg.ProfileGRPCAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	profileConn, err := grpc.NewClient(cfg.ProfileGRPCAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithChainUnaryInterceptor(
+			grpcclient.RequestIDInterceptor,
+		))
 
 	if err != nil {
 		return fmt.Errorf("create profile client: %w", err)
@@ -117,6 +122,9 @@ func run(ctx context.Context, cfg *config.Config) error {
 	onlineConfConn, err := grpc.NewClient(cfg.OnlineConfAddr,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(onlineconf.MaxSnapshotSize)),
+		grpc.WithChainUnaryInterceptor(
+			grpcclient.RequestIDInterceptor,
+		),
 	)
 
 	if err != nil {

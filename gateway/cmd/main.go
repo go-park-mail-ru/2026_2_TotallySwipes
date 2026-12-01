@@ -185,12 +185,17 @@ func run(ctx context.Context, cfg *config.Config) error {
 	chatConn, err := grpc.NewClient(
 		cfg.GRPC.ChatAddr,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
-		grpc.WithDefaultCallOptions(grpc.MaxCallSendMsgSize(grpcclient.MaxMsgSize), grpc.MaxCallRecvMsgSize(grpcclient.MaxMsgSize)),
+		grpc.WithDefaultCallOptions(
+			grpc.MaxCallSendMsgSize(maxChatGRPCMessageSize),
+			grpc.MaxCallRecvMsgSize(grpcclient.MaxMsgSize),
+		),
 		grpc.WithChainUnaryInterceptor(
 			grpcclient.UnaryInterceptor(0),
 			grpcclient.UnaryTimeoutInterceptor(cfg.GRPC.RequestTimeout),
 		),
-		grpc.WithDefaultCallOptions(grpc.MaxCallSendMsgSize(maxChatGRPCMessageSize)),
+		grpc.WithChainStreamInterceptor(
+			grpcclient.StreamRequestIDInterceptor,
+		),
 	)
 
 	if err != nil {

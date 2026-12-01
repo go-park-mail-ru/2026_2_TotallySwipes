@@ -60,3 +60,24 @@ func UnaryTimeoutInterceptor(timeout time.Duration) grpc.UnaryClientInterceptor 
 		return invoke(callCtx, method, request, response, conn, options...)
 	}
 }
+
+func StreamRequestIDInterceptor(
+	ctx context.Context,
+	desc *grpc.StreamDesc,
+	conn *grpc.ClientConn,
+	method string,
+	streamer grpc.Streamer,
+	opts ...grpc.CallOption,
+) (grpc.ClientStream, error) {
+
+	if id := requestctx.RequestIDFromContext(ctx); id != "" {
+
+		md, _ := metadata.FromOutgoingContext(ctx)
+		md = md.Copy()
+		md.Set(requestctx.MetadataKey, id)
+
+		ctx = metadata.NewOutgoingContext(ctx, md)
+	}
+
+	return streamer(ctx, desc, conn, method, opts...)
+}

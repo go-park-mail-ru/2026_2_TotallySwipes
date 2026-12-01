@@ -90,13 +90,34 @@ func patchProfile(t *testing.T, svc *fakeProfiles, body string) (*httptest.Respo
 }
 
 func TestProfileHandler_GetEmpty(t *testing.T) {
-	svc := &fakeProfiles{profile: model.Profile{UserID: 7}}
+	svc := &fakeProfiles{profile: model.Profile{
+		UserID:  7,
+		Missing: []string{"name", "birth_date", "sex", "dating_goal", "search_filter", "photos"},
+	}}
 	rec, resp := serve(t, profileRouter(svc), httptest.NewRequest(http.MethodGet, "/profile/me", nil))
 	if rec.Code != http.StatusOK || resp["name"] != nil || len(resp["missing"].([]any)) != 6 {
 		t.Fatalf("status = %d, body = %v", rec.Code, resp)
 	}
 	if !reflect.DeepEqual(resp["photos"], []any{}) || !reflect.DeepEqual(resp["tags"], []any{}) {
 		t.Errorf("lists must be empty arrays: %v", resp)
+	}
+}
+
+func TestProfileHandlerPreservesServiceMissing(t *testing.T) {
+
+	for _, method := range []string{http.MethodGet, http.MethodPatch} {
+		t.Run(method, func(t *testing.T) {
+
+			missing := []string{"photos", "new_required_field"}
+			svc := &fakeProfiles{profile: model.Profile{UserID: 7, Missing: missing}}
+			req := httptest.NewRequest(method, "/profile/me", strings.NewReader(`{"name":"Анна"}`))
+			req.Header.Set("Content-Type", "application/json")
+			rec, resp := serve(t, profileRouter(svc), req)
+
+			if rec.Code != http.StatusOK || !reflect.DeepEqual(resp["missing"], []any{"photos", "new_required_field"}) {
+				t.Fatalf("status=%d body=%v", rec.Code, resp)
+			}
+		})
 	}
 }
 

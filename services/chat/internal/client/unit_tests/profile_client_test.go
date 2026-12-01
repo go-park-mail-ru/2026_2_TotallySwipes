@@ -3,9 +3,12 @@ package client_test
 import (
 	"context"
 	"dating-app/services/chat/internal/client"
+	"dating-app/services/chat/internal/model"
 	pb "dating-app/services/profile/api/gen/go/profile/v1"
 	"errors"
 	"go.uber.org/mock/gomock"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"testing"
 )
 
@@ -17,20 +20,22 @@ func TestGetChatProfiles(t *testing.T) {
 			rpc := NewMockProfileServiceClient(gomock.NewController(t))
 			ids := []int64{7, 8}
 			response := &pb.GetProfileChatSummariesResponse{Profiles: []*pb.ProfileChatSummary{{UserId: 7, Name: profilePtr("Anna"), Age: profilePtr(int32(25)), PhotoUrl: profilePtr("photo"), Tags: []string{"music"}}, {UserId: 8}}}
-			remote := errors.New("profile unavailable")
+			remote := status.Error(codes.Unavailable, "private profile connection details")
 			var want error
+			var rpcErr error
 			switch name {
 			case "empty input":
 				ids = nil
 			case "rpc error":
-				want = remote
+				want = model.ErrProfileUnavailable
+				rpcErr = remote
 			case "missing response":
 				response = nil
 			case "missing profile":
 				response.Profiles = []*pb.ProfileChatSummary{nil}
 			}
 			if len(ids) > 0 {
-				rpc.EXPECT().GetProfileChatSummaries(ctx, &pb.GetProfileChatSummariesRequest{UserIds: ids}).Return(response, want)
+				rpc.EXPECT().GetProfileChatSummaries(ctx, &pb.GetProfileChatSummariesRequest{UserIds: ids}).Return(response, rpcErr)
 			}
 			got, err := client.NewProfileAdapter(rpc).GetChatProfiles(ctx, ids)
 			if name == "missing response" || name == "missing profile" {

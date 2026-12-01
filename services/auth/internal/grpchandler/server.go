@@ -3,6 +3,7 @@ package grpchandler
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strconv"
 
@@ -43,7 +44,12 @@ func (s *Server) Register(ctx context.Context, req *authpb.RegisterRequest) (*au
 
 	res, err := s.auth.Register(ctx, model.RegisterInput{Email: req.GetEmail(), Password: req.GetPassword()})
 	if errors.Is(err, model.ErrSessionNotOpened) {
-		return nil, grpcerr.WithMetadata(err, map[string]string{grpcerr.MetadataUserID: strconv.FormatInt(res.UserID, 10)})
+		missing, _ := json.Marshal(append([]string{}, res.Missing...))
+
+		return nil, grpcerr.WithMetadata(err, map[string]string{
+			grpcerr.MetadataUserID:  strconv.FormatInt(res.UserID, 10),
+			grpcerr.MetadataMissing: string(missing),
+		})
 	}
 	if err != nil {
 		return nil, err
