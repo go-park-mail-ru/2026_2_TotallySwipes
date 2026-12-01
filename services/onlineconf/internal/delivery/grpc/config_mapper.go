@@ -3,7 +3,7 @@ package grpc
 import (
 	"time"
 
-	pb "dating-app/gen/go/onlineconf/v1"
+	pb "dating-app/services/onlineconf/api/gen/go/onlineconf/v1"
 	"dating-app/services/onlineconf/internal/model"
 )
 

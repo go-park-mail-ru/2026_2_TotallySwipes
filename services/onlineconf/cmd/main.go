@@ -12,7 +12,7 @@ import (
 	"syscall"
 	"time"
 
-	pb "dating-app/gen/go/onlineconf/v1"
+	pb "dating-app/services/onlineconf/api/gen/go/onlineconf/v1"
 	"dating-app/services/onlineconf/internal/config"
 	delivery "dating-app/services/onlineconf/internal/delivery/grpc"
 	"dating-app/services/onlineconf/internal/grpcserver"

@@ -2,8 +2,8 @@ package grpc_test
 
 import (
 	"context"
-	pb "dating-app/gen/go/onlineconf/v1"
 	"dating-app/pkg/onlineconf"
+	pb "dating-app/services/onlineconf/api/gen/go/onlineconf/v1"
 	delivery "dating-app/services/onlineconf/internal/delivery/grpc"
 	"dating-app/services/onlineconf/internal/model"
 	"encoding/json"

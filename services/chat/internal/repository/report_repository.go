@@ -101,3 +101,59 @@ func (r *ChatRepository) GetReports(ctx context.Context, query model.ReportsQuer
 
 	return page, nil
 }
+
+const getReportQuery = `
+    SELECT id, author_id, reported_user_id, reason, body, status,
+           created_at, reviewed_by, reviewed_at, review_comment
+    FROM public.report
+    WHERE id = $1`
+
+func (r *ChatRepository) GetReport(ctx context.Context, reportID int64) (*model.Report, error) {
+
+	report, err := scanReport(r.db.QueryRowContext(ctx, getReportQuery, reportID))
+
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, model.ErrReportNotFound
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("get report: %w", err)
+	}
+
+	return report, nil
+}
+
+const reviewReportQuery = `
+    UPDATE public.report
+    SET status = $2, reviewed_by = $3, reviewed_at = clock_timestamp(), review_comment = $4
+    WHERE id = $1 AND status = 'pending'
+    RETURNING id, author_id, reported_user_id, reason, body, status,
+              created_at, reviewed_by, reviewed_at, review_comment`
+
+func (r *ChatRepository) ReviewReport(ctx context.Context, adminID, reportID int64, command model.ReportReviewInput) (*model.Report, error) {
+
+	report, err := scanReport(r.db.QueryRowContext(ctx, reviewReportQuery, reportID, command.Status, adminID, command.Comment))
+
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, model.ErrReportAlreadyReviewed
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("review report: %w", err)
+	}
+
+	return report, nil
+}
+
+func scanReport(row *sql.Row) (*model.Report, error) {
+
+	var report model.Report
+
+	if err := row.Scan(&report.ID, &report.AuthorID, &report.ReportedUserID,
+		&report.Reason, &report.Text, &report.Status, &report.CreatedAt,
+		&report.ReviewedBy, &report.ReviewedAt, &report.ReviewComment); err != nil {
+		return nil, err
+	}
+
+	return &report, nil
+}

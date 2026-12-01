@@ -2,7 +2,6 @@ package service_test
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"strings"
 	"testing"
@@ -14,52 +13,60 @@ import (
 func TestReviewReport(t *testing.T) {
 
 	for _, tc := range []struct {
-		name                                    string
-		status                                  model.ReportStatus
-		block                                   bool
-		beginErr, authErr, completeErr, wantErr error
+		name                               string
+		status                             model.ReportStatus
+		block                              bool
+		alreadyReviewed                    bool
+		readErr, authErr, saveErr, wantErr error
 	}{
 		{name: "resolved", status: model.ReportStatusResolved},
 		{name: "rejected", status: model.ReportStatusRejected},
 		{name: "block recipient", status: model.ReportStatusResolved, block: true},
-		{name: "missing report", status: model.ReportStatusResolved, beginErr: model.ErrReportNotFound, wantErr: model.ErrReportNotFound},
-		{name: "already reviewed", status: model.ReportStatusRejected, beginErr: model.ErrReportAlreadyReviewed, wantErr: model.ErrReportAlreadyReviewed},
+		{name: "missing report", status: model.ReportStatusResolved, readErr: model.ErrReportNotFound, wantErr: model.ErrReportNotFound},
+		{name: "read failure", status: model.ReportStatusResolved, readErr: dependencyErr, wantErr: dependencyErr},
+		{name: "already reviewed", status: model.ReportStatusResolved, block: true, alreadyReviewed: true, wantErr: model.ErrReportAlreadyReviewed},
 		{name: "auth unavailable", status: model.ReportStatusResolved, block: true, authErr: dependencyErr, wantErr: model.ErrReportAuthUnavailable},
 		{name: "admin revoked", status: model.ReportStatusResolved, block: true, authErr: model.ErrReportAdminRequired, wantErr: model.ErrReportAdminRequired},
-		{name: "commit error", status: model.ReportStatusResolved, block: true, completeErr: dependencyErr, wantErr: dependencyErr},
+		{name: "save failure after block", status: model.ReportStatusResolved, block: true, saveErr: dependencyErr, wantErr: dependencyErr},
+		{name: "concurrent review after block", status: model.ReportStatusResolved, block: true, saveErr: model.ErrReportAlreadyReviewed, wantErr: model.ErrReportAlreadyReviewed},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 
 			f := newFixture(t)
 			command := model.ReportReviewInput{Status: tc.status, BlockUser: tc.block, Comment: ptr("Рассмотрено")}
 			admin := f.repo.EXPECT().IsAdmin(gomock.Any(), int64(7)).Return(true, nil)
-			begin := f.repo.EXPECT().BeginReportReview(gomock.Any(), int64(123)).After(admin)
+			read := f.repo.EXPECT().GetReport(gomock.Any(), int64(123)).After(admin)
 			want := &model.Report{ID: 123, AuthorID: 10, ReportedUserID: 42, Status: tc.status}
 
-			if tc.beginErr != nil {
-				begin.Return(nil, tc.beginErr)
+			if tc.readErr != nil {
+				read.Return(nil, tc.readErr)
 			} else {
 
-				review := NewMockReportReview(gomock.NewController(t))
-				begin.Return(review, nil)
-				review.EXPECT().Rollback().Return(sql.ErrTxDone)
-				last := begin
+				report := &model.Report{ID: 123, AuthorID: 10, ReportedUserID: 42, Status: model.ReportStatusPending}
 
-				if tc.block {
-
-					get := review.EXPECT().Report().After(begin).Return(model.Report{ID: 123, AuthorID: 10, ReportedUserID: 42})
-					last = f.accounts.EXPECT().BlockUser(gomock.Any(), int64(7), int64(42)).After(get).Return(tc.authErr)
+				if tc.alreadyReviewed {
+					report.Status = model.ReportStatusRejected
 				}
 
-				if tc.authErr == nil {
+				read.Return(report, nil)
+				last := read
 
-					result := want
+				if !tc.alreadyReviewed {
 
-					if tc.completeErr != nil {
-						result = nil
+					if tc.block {
+						last = f.accounts.EXPECT().BlockUser(gomock.Any(), int64(7), int64(42)).After(read).Return(tc.authErr)
 					}
 
-					review.EXPECT().Complete(gomock.Any(), int64(7), command).After(last).Return(result, tc.completeErr)
+					if tc.authErr == nil {
+
+						result := want
+
+						if tc.saveErr != nil {
+							result = nil
+						}
+
+						f.repo.EXPECT().ReviewReport(gomock.Any(), int64(7), int64(123), command).After(last).Return(result, tc.saveErr)
+					}
 				}
 			}
 

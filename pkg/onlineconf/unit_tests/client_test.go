@@ -6,8 +6,8 @@ import (
 	"slices"
 	"testing"
 
-	onlineconfpb "dating-app/gen/go/onlineconf/v1"
 	"dating-app/pkg/onlineconf"
+	onlineconfpb "dating-app/services/onlineconf/api/gen/go/onlineconf/v1"
 
 	"google.golang.org/grpc"
 )

@@ -12,7 +12,6 @@ import (
 	"syscall"
 	"time"
 
-	onlineconfpb "dating-app/gen/go/onlineconf/v1"
 	"dating-app/internal/geocoder"
 	"dating-app/internal/logging"
 	"dating-app/internal/psychotest"
@@ -24,6 +23,7 @@ import (
 	"dating-app/internal/storage/s3"
 	"dating-app/pkg/onlineconf"
 	"dating-app/pkg/telemetry"
+	onlineconfpb "dating-app/services/onlineconf/api/gen/go/onlineconf/v1"
 
 	profilepb "dating-app/services/profile/api/gen/go/profile/v1"
 	"dating-app/services/profile/internal/client"

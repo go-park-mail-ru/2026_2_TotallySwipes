@@ -20,10 +20,8 @@ const (
 )
 
 type ChatRepository interface {
-	BeginReportReview(ctx context.Context, reportID int64) (ReportReview, error)
-	IsAdmin(ctx context.Context, userID int64) (bool, error)
-	GetReports(ctx context.Context, query model.ReportsQuery) (*model.ReportPage, error)
-	CreateReport(ctx context.Context, userID int64, in model.ReportInput) error
+	ReportRepository
+
 	GetMediaByClientID(ctx context.Context, userID, chatID int64, clientMessageID string) (*model.StoredMediaMessage, error)
 	CreateMediaMessage(ctx context.Context, userID int64, command model.ChatCreateMedia) (*model.StoredMessage, bool, error)
 
@@ -79,17 +77,6 @@ func NewChatService(
 	inspector MediaInspector,
 	accounts AccountBlocker) *ChatService {
 	return &ChatService{repo: repo, profile: profile, broker: broker, storage: storage, mediaLinks: mediaLinks, inspector: inspector, accounts: accounts}
-}
-
-type AccountBlocker interface {
-	BlockUser(ctx context.Context, adminID, userID int64) error
-}
-
-// ReportReview удерживает блокировку строки жалобы до завершения или отката.
-type ReportReview interface {
-	Report() model.Report
-	Complete(ctx context.Context, adminID int64, command model.ReportReviewInput) (*model.Report, error)
-	Rollback() error
 }
 
 func (s *ChatService) GetSummary(ctx context.Context, userID int64) (*model.ChatSummary, error) {

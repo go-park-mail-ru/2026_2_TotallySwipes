@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"strings"
 
-	pb "dating-app/gen/go/onlineconf/v1"
+	pb "dating-app/services/onlineconf/api/gen/go/onlineconf/v1"
 	"dating-app/services/onlineconf/internal/model"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

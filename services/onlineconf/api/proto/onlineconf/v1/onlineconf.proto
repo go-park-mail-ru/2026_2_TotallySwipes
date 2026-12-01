@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package totallyswipes.onlineconf.v1;
 
-option go_package = "dating-app/gen/go/onlineconf/v1;onlineconfpb";
+option go_package = "dating-app/services/onlineconf/api/gen/go/onlineconf/v1;onlineconfpb";
 
 // ConfigReader отдаёт снимок настроек продуктовым сервисам
 service ConfigReader {

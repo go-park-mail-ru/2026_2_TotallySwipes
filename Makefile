@@ -41,19 +41,11 @@ test-integration:
 	bash scripts/integration/run.sh
 
 
-COMMON_PROTO_FILES := $(shell find api/proto -type f -name '*.proto' | sort)
+.PHONY: proto proto-auth proto-profile proto-chat proto-matching proto-onlineconf
+proto: proto-auth proto-profile proto-chat proto-matching proto-onlineconf
 
-.PHONY: proto proto-common proto-auth proto-profile proto-chat proto-matching
-proto: proto-common proto-auth proto-profile proto-chat proto-matching
-
-proto-common:
-	protoc \
-		--proto_path=api/proto \
-		--go_out=. \
-		--go_opt=module=dating-app \
-		--go-grpc_out=. \
-		--go-grpc_opt=module=dating-app \
-		$(COMMON_PROTO_FILES)
+proto-onlineconf:
+	$(MAKE) -C services/onlineconf proto
 
 proto-auth:
 	$(MAKE) -C services/auth proto

@@ -11,7 +11,6 @@ import (
 	"os/signal"
 	"syscall"
 
-	onlineconfpb "dating-app/gen/go/onlineconf/v1"
 	"dating-app/pkg/onlineconf"
 	"dating-app/pkg/telemetry"
 	chatpb "dating-app/services/chat/api/gen/go/chat/v1"
@@ -26,6 +25,7 @@ import (
 	"dating-app/services/matching/internal/repository/postgres"
 	redisrepo "dating-app/services/matching/internal/repository/redis"
 	"dating-app/services/matching/internal/service"
+	onlineconfpb "dating-app/services/onlineconf/api/gen/go/onlineconf/v1"
 	profilepb "dating-app/services/profile/api/gen/go/profile/v1"
 
 	_ "github.com/jackc/pgx/v5/stdlib"

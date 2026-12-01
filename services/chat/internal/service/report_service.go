@@ -9,6 +9,18 @@ import (
 	"unicode/utf8"
 )
 
+type ReportRepository interface {
+	GetReport(ctx context.Context, reportID int64) (*model.Report, error)
+	ReviewReport(ctx context.Context, adminID, reportID int64, command model.ReportReviewInput) (*model.Report, error)
+	IsAdmin(ctx context.Context, userID int64) (bool, error)
+	GetReports(ctx context.Context, query model.ReportsQuery) (*model.ReportPage, error)
+	CreateReport(ctx context.Context, userID int64, in model.ReportInput) error
+}
+
+type AccountBlocker interface {
+	BlockUser(ctx context.Context, adminID, userID int64) error
+}
+
 func (s *ChatService) CreateReport(ctx context.Context, userID int64, in model.ReportInput) error {
 
 	if userID <= 0 {
@@ -54,12 +66,15 @@ func (s *ChatService) ReviewReport(ctx context.Context, adminID, reportID int64,
 		return nil, model.ErrReportAdminRequired
 	}
 
-	review, err := s.repo.BeginReportReview(ctx, reportID)
+	report, err := s.repo.GetReport(ctx, reportID)
 
 	if err != nil {
 		return nil, err
 	}
-	defer review.Rollback()
+
+	if report.Status != model.ReportStatusPending {
+		return nil, model.ErrReportAlreadyReviewed
+	}
 
 	if command.BlockUser {
 
@@ -67,7 +82,7 @@ func (s *ChatService) ReviewReport(ctx context.Context, adminID, reportID int64,
 			return nil, model.ErrReportAuthUnavailable
 		}
 
-		if err := s.accounts.BlockUser(ctx, adminID, review.Report().ReportedUserID); err != nil {
+		if err := s.accounts.BlockUser(ctx, adminID, report.ReportedUserID); err != nil {
 
 			if errors.Is(err, model.ErrReportAdminRequired) {
 				return nil, err
@@ -77,7 +92,7 @@ func (s *ChatService) ReviewReport(ctx context.Context, adminID, reportID int64,
 		}
 	}
 
-	return review.Complete(ctx, adminID, command)
+	return s.repo.ReviewReport(ctx, adminID, reportID, command)
 }
 
 func (s *ChatService) GetReports(ctx context.Context, userID int64, query model.ReportsQuery) (*model.ReportPage, error) {

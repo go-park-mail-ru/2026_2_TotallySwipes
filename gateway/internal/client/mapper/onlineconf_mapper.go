@@ -2,7 +2,7 @@ package mapper
 
 import (
 	"dating-app/gateway/internal/model"
-	pb "dating-app/gen/go/onlineconf/v1"
+	pb "dating-app/services/onlineconf/api/gen/go/onlineconf/v1"
 	"encoding/json"
 )
 

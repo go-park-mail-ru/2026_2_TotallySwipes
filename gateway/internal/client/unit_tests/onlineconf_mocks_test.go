@@ -11,7 +11,7 @@ package client_test
 
 import (
 	context "context"
-	onlineconfpb "dating-app/gen/go/onlineconf/v1"
+	onlineconfpb "dating-app/services/onlineconf/api/gen/go/onlineconf/v1"
 	reflect "reflect"
 
 	gomock "go.uber.org/mock/gomock"

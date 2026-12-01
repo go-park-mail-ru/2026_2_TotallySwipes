@@ -6,7 +6,7 @@ import (
 	"math"
 	"time"
 
-	onlineconfpb "dating-app/gen/go/onlineconf/v1"
+	onlineconfpb "dating-app/services/onlineconf/api/gen/go/onlineconf/v1"
 
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc"

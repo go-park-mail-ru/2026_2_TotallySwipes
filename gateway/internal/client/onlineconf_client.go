@@ -4,7 +4,7 @@ import (
 	"context"
 	"dating-app/gateway/internal/client/mapper"
 	"dating-app/gateway/internal/model"
-	pb "dating-app/gen/go/onlineconf/v1"
+	pb "dating-app/services/onlineconf/api/gen/go/onlineconf/v1"
 )
 
 type OnlineConfAdapter struct {
