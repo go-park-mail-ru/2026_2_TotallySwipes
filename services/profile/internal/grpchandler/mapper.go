@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"time"
 
-	"dating-app/internal/model"
 	profilepb "dating-app/services/profile/api/gen/go/profile/v1"
+	"dating-app/services/profile/internal/model"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

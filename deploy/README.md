@@ -3,8 +3,7 @@
 Деплой из GitHub Actions описан в [production.md](production.md).
 Для ручного запуска и CI/CD используется один `docker-compose.microservices.yml`.
 
-`docker-compose.microservices.yml` — отдельная конфигурация, основной Compose монолита
-не меняется. Имя проекта, сети и volumes отдельные: `totallyswipes-microservices`.
+Имя проекта, сети и volumes: `totallyswipes-microservices`.
 
 ## Env-файлы
 
@@ -202,19 +201,19 @@ WebSocket проверяет доступ перед каждой командо
 - `auth` — регистрация, вход, refresh и logout. Список незаполненных полей анкеты при входе
   запрашивает у `profile` по gRPC, поэтому стартует после него.
 
-Общий слой gRPC:
+Общий слой gRPC (у Auth и Profile — свои копии в `services/<name>/internal/`):
 
-- `internal/grpcserver` — интерсепторы (recovery, request ID из метаданных `x-request-id`,
+- `grpcserver` — интерсепторы (recovery, request ID из метаданных `x-request-id`,
   логирование, перевод ошибок), health-сервис, reflection и graceful shutdown по `SHUTDOWN_TIMEOUT`;
-- `internal/grpcclient` — клиентское соединение: проброс request ID, таймаут `GRPC_REQUEST_TIMEOUT`,
+- `grpcclient` — клиентское соединение: проброс request ID, таймаут `GRPC_REQUEST_TIMEOUT`,
   восстановление доменных ошибок;
-- `internal/grpcerr` — реестр доменных ошибок `internal/model` ↔ gRPC-код и `ErrorInfo.reason`.
-  Благодаря ему Gateway получает те же `model.Err*`, что и монолит, и отвечает теми же HTTP-кодами.
+- `grpcerr` — реестр доменных ошибок сервиса (`model.Err*`) ↔ gRPC-код и `ErrorInfo.reason`.
+  По `reason` Gateway восстанавливает доменную ошибку и отвечает нужным HTTP-кодом.
   Новую доменную ошибку нужно добавить в реестр, иначе клиент получит `Internal`.
 
 В Gateway общий gRPC-интерсептор пробрасывает request ID и восстанавливает ошибки
 Auth/Profile; отдельный UnaryTimeoutInterceptor ограничивает длительность каждого RPC.
-Лимит сообщений для Auth/Profile соответствует максимальному размеру фото с запасом,
+Лимит сообщений для Profile соответствует максимальному размеру фото с запасом, у Auth — стандартный (4 МиБ),
 для отправки медиа в Chat — 12 МиБ. Health-сервисы есть у всех gRPC-сервисов,
 reflection подключён у Auth/Profile.
 

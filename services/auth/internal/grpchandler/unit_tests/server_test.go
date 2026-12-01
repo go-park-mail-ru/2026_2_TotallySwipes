@@ -10,12 +10,12 @@ import (
 	"testing"
 	"time"
 
-	"dating-app/internal/grpcclient"
-	"dating-app/internal/grpcerr"
-	"dating-app/internal/model"
 	authpb "dating-app/services/auth/api/gen/go/auth/v1"
+	"dating-app/services/auth/internal/grpcclient"
+	"dating-app/services/auth/internal/grpcerr"
 	"dating-app/services/auth/internal/grpchandler"
 	"dating-app/services/auth/internal/grpcserver"
+	"dating-app/services/auth/internal/model"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -53,8 +53,6 @@ func startServer(t *testing.T, auth *fakeAuth) authpb.AuthServiceClient {
 	t.Helper()
 	lis := bufconn.Listen(1 << 20)
 	srv := grpc.NewServer(
-		grpc.MaxRecvMsgSize(grpcserver.MaxMsgSize),
-		grpc.MaxSendMsgSize(grpcserver.MaxMsgSize),
 		grpc.ChainUnaryInterceptor(
 			grpcserver.RecoveryInterceptor,
 			grpcserver.RequestIDInterceptor,

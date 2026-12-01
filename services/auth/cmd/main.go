@@ -12,20 +12,20 @@ import (
 	"syscall"
 	"time"
 
-	"dating-app/internal/auth"
-	"dating-app/internal/grpcclient"
-	"dating-app/internal/logging"
-	"dating-app/internal/repository/postgres"
-	redisrepo "dating-app/internal/repository/redis"
-	"dating-app/internal/service"
-	pgstorage "dating-app/internal/storage/postgres"
-	redisstorage "dating-app/internal/storage/redis"
 	"dating-app/pkg/telemetry"
 	authpb "dating-app/services/auth/api/gen/go/auth/v1"
+	"dating-app/services/auth/internal/auth"
 	"dating-app/services/auth/internal/client"
 	"dating-app/services/auth/internal/config"
+	"dating-app/services/auth/internal/grpcclient"
 	"dating-app/services/auth/internal/grpchandler"
 	"dating-app/services/auth/internal/grpcserver"
+	"dating-app/services/auth/internal/logging"
+	"dating-app/services/auth/internal/repository/postgres"
+	redisrepo "dating-app/services/auth/internal/repository/redis"
+	"dating-app/services/auth/internal/service"
+	pgstorage "dating-app/services/auth/internal/storage/postgres"
+	redisstorage "dating-app/services/auth/internal/storage/redis"
 	profilepb "dating-app/services/profile/api/gen/go/profile/v1"
 
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
@@ -120,8 +120,6 @@ func run(ctx context.Context, cfg *config.Config, logger *slog.Logger) error {
 			otelgrpc.WithMeterProvider(metrics.Provider),
 		)),
 
-		grpc.MaxRecvMsgSize(grpcserver.MaxMsgSize),
-		grpc.MaxSendMsgSize(grpcserver.MaxMsgSize),
 		grpc.ChainUnaryInterceptor(
 			grpcserver.RecoveryInterceptor,
 			grpcserver.RequestIDInterceptor,

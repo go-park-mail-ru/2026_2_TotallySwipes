@@ -7,7 +7,7 @@ import (
 	"runtime/debug"
 	"time"
 
-	"dating-app/internal/requestctx"
+	"dating-app/services/onlineconf/internal/requestctx"
 
 	"github.com/google/uuid"
 	"google.golang.org/grpc"

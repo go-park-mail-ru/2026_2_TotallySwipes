@@ -7,9 +7,9 @@ import (
 	"runtime/debug"
 	"time"
 
-	"dating-app/internal/grpcerr"
-	"dating-app/internal/requestctx"
-	"dating-app/internal/validate"
+	"dating-app/services/profile/internal/grpcerr"
+	"dating-app/services/profile/internal/model"
+	"dating-app/services/profile/internal/requestctx"
 
 	"github.com/google/uuid"
 	"google.golang.org/grpc"
@@ -19,7 +19,7 @@ import (
 )
 
 // MaxMsgSize вмещает фото и остальные поля запроса.
-const MaxMsgSize = validate.PhotoMaxSize + 1<<20
+const MaxMsgSize = model.PhotoMaxSize + 1<<20
 
 // RecoveryInterceptor превращает панику обработчика в codes.Internal.
 func RecoveryInterceptor(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp any, err error) {

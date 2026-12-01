@@ -7,9 +7,9 @@ import (
 	"errors"
 	"strconv"
 
-	"dating-app/internal/grpcerr"
-	"dating-app/internal/model"
 	authpb "dating-app/services/auth/api/gen/go/auth/v1"
+	"dating-app/services/auth/internal/grpcerr"
+	"dating-app/services/auth/internal/model"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

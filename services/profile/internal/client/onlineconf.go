@@ -4,8 +4,8 @@ package client
 import (
 	"context"
 
-	"dating-app/internal/model"
 	"dating-app/pkg/onlineconf"
+	"dating-app/services/profile/internal/model"
 )
 
 const (

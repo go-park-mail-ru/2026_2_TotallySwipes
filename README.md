@@ -54,8 +54,7 @@ done
 указать пароль соответствующей роли PostgreSQL; роли создаются на шаге 3.
 Спецсимволы пароля внутри URL кодируются. Внутри Docker используются имена
 `postgres`, `redis`, `minio`, `auth`, `profile`, `matching`, `chat`, а не `localhost`.
-Настройки старого монолита из корневого `.env` этим запуском не используются как
-`env_file` приложений; их настройки находятся в `deploy/env/`.
+Настройки приложений находятся только в `deploy/env/`, корневой `.env` не используется.
 
 ### 2. Создать сеть и запустить хранилища
 
@@ -217,16 +216,12 @@ docker compose -f docker-compose.microservices.yml --profile edge down
 Остановка без `--volumes` сохраняет данные PostgreSQL, Redis, MinIO и логи.
 Подробные настройки сервисов находятся в [deploy/README.md](deploy/README.md).
 
-## Старый монолит и команды Makefile
+## Команды Makefile
 
-Для монолита используются корневой `.env`, `docker-compose.yml` и точка входа
-`cmd/api`. Его запуск описывается отдельно от микросервисов:
-
-- `make run` — запустить монолит на хосте; адреса хранилищ в `.env` должны быть доступны с хоста;
-- `make up` — запустить PostgreSQL и Redis для разработки монолита;
-- `make up-all` — запустить Compose монолита;
-- `make migrate-up` / `make migrate-down` — применить/откатить миграции через Compose монолита;
+- `make run-auth` / `make run-profile` / `make run-gateway` — запустить сервис на хосте с env из `deploy/env/*.env`;
 - `make migrate-create name=...` — создать пару миграций в `db/migrations/`;
+- `make seed` — заполнить стенд демо-анкетами через API (см. `scripts/seed/README.md`);
+- `make test-integration` — интеграционные тесты репозиториев (см. ниже);
 - `make test` — выполнить Go-тесты;
 - `make proto` — сгенерировать protobuf для всех сервисов; нужны `protoc`, `protoc-gen-go`, `protoc-gen-go-grpc`.
 

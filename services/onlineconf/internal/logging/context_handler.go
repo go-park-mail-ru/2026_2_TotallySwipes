@@ -2,7 +2,7 @@ package logging
 
 import (
 	"context"
-	"dating-app/internal/requestctx"
+	"dating-app/services/onlineconf/internal/requestctx"
 	"log/slog"
 )
 

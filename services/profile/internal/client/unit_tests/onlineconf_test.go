@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"testing"
 
-	"dating-app/internal/model"
 	"dating-app/pkg/onlineconf"
 	"dating-app/services/profile/internal/client"
+	"dating-app/services/profile/internal/model"
 )
 
 type stubConfig map[string]int64

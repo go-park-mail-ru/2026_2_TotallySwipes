@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"time"
 
-	"dating-app/internal/envreader"
+	"dating-app/services/auth/internal/envreader"
 )
 
 type Config struct {

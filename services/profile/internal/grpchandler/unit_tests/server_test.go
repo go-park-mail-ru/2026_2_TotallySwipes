@@ -10,12 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"dating-app/internal/grpcclient"
-	"dating-app/internal/model"
-	"dating-app/internal/validate"
 	profilepb "dating-app/services/profile/api/gen/go/profile/v1"
+	"dating-app/services/profile/internal/grpcclient"
 	"dating-app/services/profile/internal/grpchandler"
 	"dating-app/services/profile/internal/grpcserver"
+	"dating-app/services/profile/internal/model"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -293,12 +292,12 @@ func TestAddPhotoLimits(t *testing.T) {
 	fake := &fakeProfiles{profile: filledProfile(7)}
 	client := startServer(t, deps{profiles: fake})
 
-	data := bytes.Repeat([]byte{1}, validate.PhotoMaxSize)
+	data := bytes.Repeat([]byte{1}, model.PhotoMaxSize)
 	resp, err := client.AddPhoto(context.Background(), &profilepb.AddPhotoRequest{UserId: 7, Data: data, Ext: ".jpg"})
 	if err != nil {
 		t.Fatalf("max-size photo must pass through gRPC: %v", err)
 	}
-	if len(fake.upload.Data) != validate.PhotoMaxSize || fake.upload.Ext != ".jpg" || len(resp.GetPhotos()) != 1 {
+	if len(fake.upload.Data) != model.PhotoMaxSize || fake.upload.Ext != ".jpg" || len(resp.GetPhotos()) != 1 {
 		t.Fatalf("upload = %d bytes %q, photos = %v", len(fake.upload.Data), fake.upload.Ext, resp.GetPhotos())
 	}
 

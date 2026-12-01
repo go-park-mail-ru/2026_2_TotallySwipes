@@ -57,9 +57,9 @@ Auth владеет учётной записью; Profile владеет анк
 
 ### Как регистрация работает сейчас
 
-В [AuthService.Register](../internal/service/auth_service.go) хешируется пароль и вызывается `UserRepo.CreateUser`.
+В [AuthService.Register](../services/auth/internal/service/auth_service.go) хешируется пароль и вызывается `UserRepo.CreateUser`.
 
-В [UserRepo.CreateUser](../internal/repository/postgres/user_repository.go) в одной PostgreSQL-транзакции выполняются:
+В [UserRepo.CreateUser](../services/auth/internal/repository/postgres/user_repository.go) в одной PostgreSQL-транзакции выполняются:
 
 1. `INSERT INTO "user" (email, password_hash) ... RETURNING id`.
 2. `INSERT INTO profile (user_id) ...` — создаётся пустая анкета.

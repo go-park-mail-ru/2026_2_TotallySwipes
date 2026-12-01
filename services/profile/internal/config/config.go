@@ -5,8 +5,7 @@ import (
 	"log/slog"
 	"time"
 
-	appconfig "dating-app/internal/config"
-	"dating-app/internal/envreader"
+	"dating-app/services/profile/internal/envreader"
 )
 
 type Config struct {
@@ -22,8 +21,26 @@ type Config struct {
 	ShutdownTimeout          time.Duration
 
 	LocationPreviewTTL time.Duration
-	MinIO              appconfig.MinIOConfig
-	Geocoder           appconfig.GeocoderConfig
+	MinIO              MinIOConfig
+	Geocoder           GeocoderConfig
+}
+
+// MinIOConfig - подключение к хранилищу фото.
+type MinIOConfig struct {
+	Endpoint       string
+	PublicEndpoint string
+	AccessKey      string
+	SecretKey      string
+	Bucket         string
+	UseTLS         bool
+	PhotoURLTTL    time.Duration
+}
+
+// GeocoderConfig - обратный геокодер DaData.
+type GeocoderConfig struct {
+	HTTPClientTimeout time.Duration
+	BaseURL           string
+	APIKey            string
 }
 
 func Load() (*Config, error) {
@@ -42,7 +59,7 @@ func Load() (*Config, error) {
 		ShutdownTimeout:          r.PositiveDuration("SHUTDOWN_TIMEOUT", 10*time.Second),
 
 		LocationPreviewTTL: r.PositiveDuration("LOCATION_PREVIEW_TTL", 10*time.Minute),
-		MinIO: appconfig.MinIOConfig{
+		MinIO: MinIOConfig{
 			Endpoint:       r.Str("MINIO_ENDPOINT", "minio:9000"),
 			PublicEndpoint: r.Str("MINIO_PUBLIC_ENDPOINT", "localhost:9000"),
 			AccessKey:      r.Required("MINIO_ACCESS_KEY"),
@@ -51,7 +68,7 @@ func Load() (*Config, error) {
 			UseTLS:         r.Bool("MINIO_USE_TLS", false),
 			PhotoURLTTL:    r.PositiveDuration("MINIO_PHOTO_URL_TTL", 15*time.Minute),
 		},
-		Geocoder: appconfig.GeocoderConfig{
+		Geocoder: GeocoderConfig{
 			HTTPClientTimeout: r.PositiveDuration("GEOCODER_HTTP_CLIENT_TIMEOUT", 5*time.Second),
 			BaseURL:           r.Str("GEOCODER_BASE_URL", "https://suggestions.dadata.ru/suggestions/api/4_1/rs/geolocate/address"),
 			APIKey:            r.Required("GEOCODER_API_KEY"),

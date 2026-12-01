@@ -9,9 +9,8 @@ import (
 	"path"
 	"time"
 
-	"dating-app/internal/model"
-	"dating-app/internal/validate"
 	profilepb "dating-app/services/profile/api/gen/go/profile/v1"
+	"dating-app/services/profile/internal/model"
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -109,8 +108,8 @@ func (s *Server) AddPhoto(ctx context.Context, req *profilepb.AddPhotoRequest) (
 	if err := requireUserID(req.GetUserId()); err != nil {
 		return nil, err
 	}
-	if len(req.GetData()) == 0 || len(req.GetData()) > validate.PhotoMaxSize {
-		return nil, invalidArgument("photo size must be between 1 and %d bytes", validate.PhotoMaxSize)
+	if len(req.GetData()) == 0 || len(req.GetData()) > model.PhotoMaxSize {
+		return nil, invalidArgument("photo size must be between 1 and %d bytes", model.PhotoMaxSize)
 	}
 	if req.GetExt() == "" {
 		return nil, invalidArgument("photo ext is required")
@@ -133,12 +132,12 @@ func (s *Server) GetPhoto(ctx context.Context, req *profilepb.GetPhotoRequest) (
 	defer body.Close()
 
 	// Читаем на байт больше лимита: файл крупнее допустимого не отдаём, а не обрезаем молча.
-	data, err := io.ReadAll(io.LimitReader(body, validate.PhotoMaxSize+1))
+	data, err := io.ReadAll(io.LimitReader(body, model.PhotoMaxSize+1))
 	if err != nil {
 		return nil, fmt.Errorf("read photo %q: %w", req.GetKey(), err)
 	}
-	if len(data) > validate.PhotoMaxSize {
-		return nil, fmt.Errorf("photo %q is larger than %d bytes", req.GetKey(), validate.PhotoMaxSize)
+	if len(data) > model.PhotoMaxSize {
+		return nil, fmt.Errorf("photo %q is larger than %d bytes", req.GetKey(), model.PhotoMaxSize)
 	}
 
 	return &profilepb.GetPhotoResponse{
