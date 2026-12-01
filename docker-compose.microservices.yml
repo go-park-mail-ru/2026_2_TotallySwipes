@@ -274,6 +274,7 @@ services:
     volumes:
       - microservices_grafana:/var/lib/grafana
       - ./deploy/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/monitoring/grafana/dashboards:/etc/grafana/dashboards-auto:ro
     networks: [edge]
     depends_on:
       prometheus:
