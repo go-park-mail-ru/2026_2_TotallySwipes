@@ -200,8 +200,6 @@ func (h *WSHandler) eventLoop(ctx context.Context, connection *wsConnection) err
 	}
 }
 
-flags.Parse() 
-
 func (c *wsConnection) enqueue(ctx context.Context, payload []byte) error {
 
 	select {
