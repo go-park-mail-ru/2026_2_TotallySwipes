@@ -2,6 +2,7 @@ package telemetry
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -11,24 +12,34 @@ import (
 	otelprom "go.opentelemetry.io/otel/exporters/prometheus"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/resource"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 )
 
 type Telemetry struct {
-	Provider *sdkmetric.MeterProvider
-	Handler  http.Handler
+	Provider       *sdkmetric.MeterProvider
+	Handler        http.Handler
+	TracerProvider *sdktrace.TracerProvider
 }
 
-func New(serviceName string) (*Telemetry, error) {
+func New(ctx context.Context, serviceName string) (*Telemetry, error) {
+
+	cfg := Load()
+	serviceResource := resource.NewSchemaless(attribute.String("service.name", serviceName))
+
+	traces, err := newTracerProvider(ctx, serviceResource, cfg)
+
+	if err != nil {
+		return nil, err
+	}
 
 	registry := prometheus.NewRegistry()
 
 	exporter, err := otelprom.New(otelprom.WithRegisterer(registry))
 
 	if err != nil {
+		_ = traces.Shutdown(ctx)
 		return nil, fmt.Errorf("create prometheus exporter: %w", err)
 	}
-
-	serviceResource := resource.NewSchemaless(attribute.String("service.name", serviceName))
 
 	provider := sdkmetric.NewMeterProvider(
 		sdkmetric.WithReader(exporter),
@@ -36,7 +47,8 @@ func New(serviceName string) (*Telemetry, error) {
 	)
 
 	return &Telemetry{
-		Provider: provider,
+		Provider:       provider,
+		TracerProvider: traces,
 		Handler: promhttp.HandlerFor(
 			registry,
 			promhttp.HandlerOpts{},
@@ -46,5 +58,5 @@ func New(serviceName string) (*Telemetry, error) {
 
 func (t *Telemetry) Shutdown(ctx context.Context) error {
 
-	return t.Provider.Shutdown(ctx)
+	return errors.Join(t.TracerProvider.Shutdown(ctx), t.Provider.Shutdown(ctx))
 }

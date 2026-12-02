@@ -26,7 +26,9 @@ import (
 	"syscall"
 
 	"github.com/gorilla/mux"
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/propagation"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -90,8 +92,30 @@ func start() error {
 
 func run(ctx context.Context, cfg *config.Config) error {
 
+	metrics, err := telemetry.New(ctx, "gateway")
+
+	if err != nil {
+		return err
+	}
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
+		defer cancel()
+
+		if err := metrics.Shutdown(shutdownCtx); err != nil {
+			slog.Warn("shutdown gateway telemetry", "error", err)
+		}
+	}()
+
+	otel.SetMeterProvider(metrics.Provider)
+	otel.SetTracerProvider(metrics.TracerProvider)
+	otel.SetTextMapPropagator(propagation.TraceContext{})
+
 	authConn, err := grpc.NewClient(
 		cfg.GRPC.AuthAddr,
+		grpc.WithStatsHandler(otelgrpc.NewClientHandler(
+			otelgrpc.WithTracerProvider(metrics.TracerProvider),
+			otelgrpc.WithMeterProvider(metrics.Provider),
+		)),
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithDefaultCallOptions(grpc.MaxCallSendMsgSize(grpcclient.MaxMsgSize), grpc.MaxCallRecvMsgSize(grpcclient.MaxMsgSize)),
 		grpc.WithChainUnaryInterceptor(
@@ -111,6 +135,10 @@ func run(ctx context.Context, cfg *config.Config) error {
 
 	profileConn, err := grpc.NewClient(
 		cfg.GRPC.ProfileAddr,
+		grpc.WithStatsHandler(otelgrpc.NewClientHandler(
+			otelgrpc.WithTracerProvider(metrics.TracerProvider),
+			otelgrpc.WithMeterProvider(metrics.Provider),
+		)),
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithDefaultCallOptions(grpc.MaxCallSendMsgSize(grpcclient.MaxMsgSize), grpc.MaxCallRecvMsgSize(grpcclient.MaxMsgSize)),
 		grpc.WithChainUnaryInterceptor(
@@ -126,6 +154,10 @@ func run(ctx context.Context, cfg *config.Config) error {
 
 	onlineConfConn, err := grpc.NewClient(
 		cfg.GRPC.OnlineConfAddr,
+		grpc.WithStatsHandler(otelgrpc.NewClientHandler(
+			otelgrpc.WithTracerProvider(metrics.TracerProvider),
+			otelgrpc.WithMeterProvider(metrics.Provider),
+		)),
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(onlineconf.MaxSnapshotSize)),
 		grpc.WithChainUnaryInterceptor(
@@ -158,6 +190,10 @@ func run(ctx context.Context, cfg *config.Config) error {
 
 	matchConn, err := grpc.NewClient(
 		cfg.GRPC.MatchingAddr,
+		grpc.WithStatsHandler(otelgrpc.NewClientHandler(
+			otelgrpc.WithTracerProvider(metrics.TracerProvider),
+			otelgrpc.WithMeterProvider(metrics.Provider),
+		)),
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithDefaultCallOptions(grpc.MaxCallSendMsgSize(grpcclient.MaxMsgSize), grpc.MaxCallRecvMsgSize(grpcclient.MaxMsgSize)),
 		grpc.WithChainUnaryInterceptor(
@@ -184,6 +220,10 @@ func run(ctx context.Context, cfg *config.Config) error {
 
 	chatConn, err := grpc.NewClient(
 		cfg.GRPC.ChatAddr,
+		grpc.WithStatsHandler(otelgrpc.NewClientHandler(
+			otelgrpc.WithTracerProvider(metrics.TracerProvider),
+			otelgrpc.WithMeterProvider(metrics.Provider),
+		)),
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithDefaultCallOptions(
 			grpc.MaxCallSendMsgSize(maxChatGRPCMessageSize),
@@ -230,13 +270,6 @@ func run(ctx context.Context, cfg *config.Config) error {
 		access:     authAdapter,
 	}
 
-	metrics, err := telemetry.New("gateway")
-
-	if err != nil {
-		return err
-	}
-
-	otel.SetMeterProvider(metrics.Provider)
 	metricsRouter := http.NewServeMux()
 	metricsRouter.Handle("/metrics", metrics.Handler)
 	metricsServer := &http.Server{
@@ -251,6 +284,10 @@ func run(ctx context.Context, cfg *config.Config) error {
 
 	metricsMiddleware, err := middleware.NewMetrics(router, metrics.Provider)
 
+	if err != nil {
+		return err
+	}
+
 	var root http.Handler = router
 	root = middleware.CSRF(root)
 	root = middleware.CORS(cfg.HTTP.CORSOrigins)(root)
@@ -258,6 +295,7 @@ func run(ctx context.Context, cfg *config.Config) error {
 	root = middleware.RequestID(root)
 	root = middleware.Recovery(root)
 	root = metricsMiddleware(root)
+	root = middleware.Tracing(router, metrics.TracerProvider)(root)
 	srv := &http.Server{
 		Addr:              ":" + cfg.HTTP.Port,
 		Handler:           root,
@@ -340,7 +378,6 @@ func newRouter(cfg *config.Config, issuer *auth.JWTIssuer, h handlers) *mux.Rout
 
 	api.Handle("/config", middleware.OptionalAuth(issuer, h.access)(http.HandlerFunc(h.config.Get))).Methods(http.MethodGet)
 
-	// админка OnlineConf
 	admin := api.PathPrefix("/admin").Subrouter()
 	requireAdmin := middleware.RequireAdmin(h.admins)
 	adminOnly := func(fn handler.UserHandlerFunc) http.Handler {

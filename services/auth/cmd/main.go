@@ -30,6 +30,7 @@ import (
 
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/propagation"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
@@ -70,6 +71,24 @@ func start() error {
 }
 
 func run(ctx context.Context, cfg *config.Config, logger *slog.Logger) error {
+
+	metrics, err := telemetry.New(ctx, "auth")
+
+	if err != nil {
+		return err
+	}
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
+		defer cancel()
+
+		if err := metrics.Shutdown(shutdownCtx); err != nil {
+			slog.Warn("shutdown auth telemetry", "error", err)
+		}
+	}()
+
+	otel.SetMeterProvider(metrics.Provider)
+	otel.SetTracerProvider(metrics.TracerProvider)
+	otel.SetTextMapPropagator(propagation.TraceContext{})
 	connectCtx, cancel := context.WithTimeout(ctx, connectTimeout)
 	defer cancel()
 
@@ -85,7 +104,12 @@ func run(ctx context.Context, cfg *config.Config, logger *slog.Logger) error {
 	}
 	defer rdb.Close()
 
-	profileConn, err := grpcclient.Dial(cfg.ProfileGRPCAddr, cfg.GRPCRequestTimeout)
+	profileConn, err := grpcclient.Dial(cfg.ProfileGRPCAddr, cfg.GRPCRequestTimeout,
+		grpc.WithStatsHandler(otelgrpc.NewClientHandler(
+			otelgrpc.WithTracerProvider(metrics.TracerProvider),
+			otelgrpc.WithMeterProvider(metrics.Provider),
+		)),
+	)
 	if err != nil {
 		return err
 	}
@@ -100,24 +124,10 @@ func run(ctx context.Context, cfg *config.Config, logger *slog.Logger) error {
 		cfg.JWTRefreshTTL,
 	)
 
-	metrics, err := telemetry.New("auth")
-
-	if err != nil {
-		return err
-	}
-	defer func() {
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
-		defer cancel()
-
-		if err := metrics.Shutdown(shutdownCtx); err != nil {
-			slog.Warn("shutdown auth telemetry", "error", err)
-		}
-	}()
-	otel.SetMeterProvider(metrics.Provider)
-
 	srv := grpc.NewServer(
 		grpc.StatsHandler(otelgrpc.NewServerHandler(
 			otelgrpc.WithMeterProvider(metrics.Provider),
+			otelgrpc.WithTracerProvider(metrics.TracerProvider),
 		)),
 
 		grpc.ChainUnaryInterceptor(

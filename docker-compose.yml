@@ -63,6 +63,7 @@ services:
       - path: ./services/auth/.env
         format: raw
     environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT-http://tempo:4317}
       GRPC_PORT: "50051"
       PROFILE_GRPC_ADDR: profile-${DEPLOYMENT_ID:-local}:50051
     networks:
@@ -87,6 +88,7 @@ services:
       - path: ./services/profile/.env
         format: raw
     environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT-http://tempo:4317}
       GRPC_PORT: "50051"
       ONLINECONF_GRPC_ADDR: onlineconf-${DEPLOYMENT_ID:-local}:50051
     networks:
@@ -113,6 +115,7 @@ services:
       - path: ./services/matching/.env
         format: raw
     environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT-http://tempo:4317}
       GRPC_PORT: "50051"
       PROFILE_GRPC_ADDR: profile-${DEPLOYMENT_ID:-local}:50051
       CHAT_GRPC_ADDR: chat-${DEPLOYMENT_ID:-local}:50051
@@ -143,6 +146,7 @@ services:
       - path: ./services/onlineconf/.env
         format: raw
     environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT-http://tempo:4317}
       GRPC_PORT: "50051"
     networks:
       backend:
@@ -164,6 +168,7 @@ services:
       - path: ./services/chat/.env
         format: raw
     environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT-http://tempo:4317}
       GRPC_PORT: "50051"
       PROFILE_GRPC_ADDR: profile-${DEPLOYMENT_ID:-local}:50051
       AUTH_GRPC_ADDR: auth-${DEPLOYMENT_ID:-local}:50051
@@ -189,6 +194,7 @@ services:
       - path: ./services/gateway/.env
         format: raw
     environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT-http://tempo:4317}
       PORT: "8080"
       AUTH_GRPC_ADDR: auth-${DEPLOYMENT_ID:-local}:50051
       PROFILE_GRPC_ADDR: profile-${DEPLOYMENT_ID:-local}:50051
@@ -252,6 +258,19 @@ services:
       retries: 12
       start_period: 10s
 
+  tempo:
+    image: grafana/tempo:3.1.1
+    restart: unless-stopped
+    profiles: [monitoring]
+    stop_grace_period: 30s
+    command:
+      - -target=all
+      - -config.file=/etc/tempo/config.yml
+    volumes:
+      - ./deploy/monitoring/tempo.yml:/etc/tempo/config.yml:ro
+      - microservices_tempo:/var/tempo
+    networks: [data, edge]
+
   grafana:
     image: grafana/grafana:13.3.2
     restart: unless-stopped
@@ -267,6 +286,8 @@ services:
     depends_on:
       prometheus:
         condition: service_healthy
+      tempo:
+        condition: service_started
 
   nginx:
     image: nginx:1.28-alpine
@@ -318,3 +339,4 @@ volumes:
   microservices_logs:
   microservices_grafana:
   microservices_prometheus:
+  microservices_tempo:

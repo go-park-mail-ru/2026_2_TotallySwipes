@@ -32,6 +32,7 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/propagation"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/health"
@@ -76,6 +77,24 @@ func start() error {
 
 func run(ctx context.Context, cfg *config.Config) error {
 
+	metrics, err := telemetry.New(ctx, "chat")
+
+	if err != nil {
+		return err
+	}
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
+		defer cancel()
+
+		if err := metrics.Shutdown(shutdownCtx); err != nil {
+			slog.Warn("shutdown chat telemetry", "error", err)
+		}
+	}()
+
+	otel.SetMeterProvider(metrics.Provider)
+	otel.SetTracerProvider(metrics.TracerProvider)
+	otel.SetTextMapPropagator(propagation.TraceContext{})
+
 	db, err := sql.Open("pgx", cfg.Database.URL)
 	if err != nil {
 		return fmt.Errorf("open postgres: %w", err)
@@ -99,6 +118,10 @@ func run(ctx context.Context, cfg *config.Config) error {
 	}
 
 	profileConn, err := grpc.NewClient(cfg.ProfileGRPCAddr,
+		grpc.WithStatsHandler(otelgrpc.NewClientHandler(
+			otelgrpc.WithTracerProvider(metrics.TracerProvider),
+			otelgrpc.WithMeterProvider(metrics.Provider),
+		)),
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithChainUnaryInterceptor(
 			grpcclient.RequestIDInterceptor,
@@ -121,6 +144,10 @@ func run(ctx context.Context, cfg *config.Config) error {
 	inspector := provider.NewFFprobeInspector(ffprobePath)
 
 	authConn, err := grpc.NewClient(cfg.AuthGRPCAddr,
+		grpc.WithStatsHandler(otelgrpc.NewClientHandler(
+			otelgrpc.WithTracerProvider(metrics.TracerProvider),
+			otelgrpc.WithMeterProvider(metrics.Provider),
+		)),
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithChainUnaryInterceptor(
 			grpcclient.RequestIDInterceptor,
@@ -137,25 +164,10 @@ func run(ctx context.Context, cfg *config.Config) error {
 	chatService := service.NewChatService(repo, profiles, eventBroker, storage, mediaLinks, inspector, accounts)
 	chatHandler := delivery.NewChatHandler(chatService)
 
-	metrics, err := telemetry.New("chat")
-
-	if err != nil {
-		return err
-	}
-	defer func() {
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
-		defer cancel()
-
-		if err := metrics.Shutdown(shutdownCtx); err != nil {
-			slog.Warn("shutdown auth telemetry", "error", err)
-		}
-	}()
-
-	otel.SetMeterProvider(metrics.Provider)
-
 	server := grpc.NewServer(
 		grpc.StatsHandler(otelgrpc.NewServerHandler(
 			otelgrpc.WithMeterProvider(metrics.Provider),
+			otelgrpc.WithTracerProvider(metrics.TracerProvider),
 		)),
 		grpc.MaxRecvMsgSize(maxGRPCMessageSize),
 		grpc.ChainUnaryInterceptor(

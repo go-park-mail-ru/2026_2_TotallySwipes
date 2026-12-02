@@ -34,6 +34,7 @@ import (
 
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/propagation"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/health"
@@ -75,6 +76,24 @@ func start() error {
 }
 
 func run(ctx context.Context, cfg *config.Config, logger *slog.Logger) error {
+
+	metrics, err := telemetry.New(ctx, "profile")
+
+	if err != nil {
+		return err
+	}
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
+		defer cancel()
+
+		if err := metrics.Shutdown(shutdownCtx); err != nil {
+			slog.Warn("shutdown profile telemetry", "error", err)
+		}
+	}()
+
+	otel.SetMeterProvider(metrics.Provider)
+	otel.SetTracerProvider(metrics.TracerProvider)
+	otel.SetTextMapPropagator(propagation.TraceContext{})
 	test, err := psychotest.Load()
 	if err != nil {
 		return err
@@ -101,6 +120,10 @@ func run(ctx context.Context, cfg *config.Config, logger *slog.Logger) error {
 	}
 
 	onlineConfConn, err := grpc.NewClient(cfg.OnlineConfAddr,
+		grpc.WithStatsHandler(otelgrpc.NewClientHandler(
+			otelgrpc.WithTracerProvider(metrics.TracerProvider),
+			otelgrpc.WithMeterProvider(metrics.Provider),
+		)),
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(onlineconf.MaxSnapshotSize)),
 		grpc.WithChainUnaryInterceptor(
@@ -132,26 +155,11 @@ func run(ctx context.Context, cfg *config.Config, logger *slog.Logger) error {
 		),
 	)
 
-	metrics, err := telemetry.New("profile")
-
-	if err != nil {
-		return err
-	}
-	defer func() {
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
-		defer cancel()
-
-		if err := metrics.Shutdown(shutdownCtx); err != nil {
-			slog.Warn("shutdown auth telemetry", "error", err)
-		}
-	}()
-
-	otel.SetMeterProvider(metrics.Provider)
-
 	srv := grpc.NewServer(
 		grpc.StatsHandler(
 			otelgrpc.NewServerHandler(
 				otelgrpc.WithMeterProvider(metrics.Provider),
+				otelgrpc.WithTracerProvider(metrics.TracerProvider),
 			),
 		),
 
@@ -180,15 +188,6 @@ func run(ctx context.Context, cfg *config.Config, logger *slog.Logger) error {
 		return fmt.Errorf("listen profile grpc: %w", err)
 	}
 	defer listener.Close()
-
-	defer func() {
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
-		defer cancel()
-
-		if err := metrics.Shutdown(shutdownCtx); err != nil {
-			slog.Warn("shutdown profile telemetry", "error", err)
-		}
-	}()
 
 	metricsRouter := http.NewServeMux()
 	metricsRouter.Handle("/metrics", metrics.Handler)
