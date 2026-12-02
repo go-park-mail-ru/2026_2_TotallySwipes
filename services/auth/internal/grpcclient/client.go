@@ -17,11 +17,13 @@ import (
 // Dial создаёт клиентское соединение (без TLS - сервисы общаются во внутренней сети).
 // Каждый вызов получает request ID из контекста, таймаут timeout (если у контекста нет дедлайна)
 // и ошибку, переведённую обратно в доменную через grpcerr.FromStatus.
-func Dial(addr string, timeout time.Duration) (*grpc.ClientConn, error) {
-	conn, err := grpc.NewClient(addr,
+func Dial(addr string, timeout time.Duration, options ...grpc.DialOption) (*grpc.ClientConn, error) {
+	defaults := []grpc.DialOption{
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithChainUnaryInterceptor(UnaryInterceptor(timeout)),
-	)
+	}
+
+	conn, err := grpc.NewClient(addr, append(defaults, options...)...)
 	if err != nil {
 		return nil, fmt.Errorf("grpc client %s: %w", addr, err)
 	}

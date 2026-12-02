@@ -146,7 +146,7 @@ done
 "${compose[@]}" -p "$core_project" up -d --no-deps --wait minio
 
 # Мониторинг сохраняет метрики, пользователей и дашборды в постоянном проекте.
-"${compose[@]}" -p "$core_project" --profile monitoring up -d --no-build --no-deps --wait node_exporter prometheus grafana
+"${compose[@]}" -p "$core_project" --profile monitoring up -d --no-build --no-deps --wait node_exporter prometheus tempo grafana
 
 "${compose[@]}" -p "$project" pull "${apps[@]}"
 "${compose[@]}" -p "$core_project" --profile tools run --rm -T --no-deps migrate

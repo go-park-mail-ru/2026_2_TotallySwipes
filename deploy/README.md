@@ -33,13 +33,84 @@ done
 - `deploy/minio/.env` — административная учётная запись MinIO.
 - `deploy/monitoring/grafana/.env` — логин, пароль и публичный URL Grafana.
 
+## Трассировка HTTP и gRPC
+
+`pkg/telemetry` создаёт провайдеры метрик и трейсов. Gateway, Auth, Profile,
+Matching, Chat и OnlineConf подключают их до создания gRPC-клиентов.
+Входящие HTTP-запросы Gateway и входящие/исходящие gRPC-вызовы создают спаны,
+связанные через W3C `traceparent`. Передача `request_id` продолжает работать отдельно.
+
+Для отправки трейсов в каждом `services/<name>/.env` задать адрес доступного
+OTLP/gRPC-приёмника, например Tempo:
+
+```dotenv
+OTEL_EXPORTER_OTLP_ENDPOINT=http://tempo:4317
+OTEL_TRACES_SAMPLER=parentbased_traceidratio
+OTEL_TRACES_SAMPLER_ARG=1
+```
+
+`1` записывает все корневые трейсы, `0.1` — примерно 10%; дочерние спаны
+наследуют решение родителя. Можно использовать стандартный
+`OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` вместо общего endpoint.
+При пустых обоих endpoint в окружении процесса трассировка выключена, метрики продолжают работать.
+Compose по умолчанию устанавливает `OTEL_EXPORTER_OTLP_ENDPOINT=http://tempo:4317`
+для всех шести сервисов, в том числе если в старых `*_ENV` секретах endpoint пустой.
+Для другого общего адреса задать `OTEL_EXPORTER_OTLP_ENDPOINT` в окружении команды Compose.
+Для выключения экспорта через Compose явно задать эту переменную пустой и не указывать
+`OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`.
+Эти переменные читает OpenTelemetry из окружения процесса, отдельные поля
+в конфигурациях сервисов не нужны. При деплое через Actions обновить
+соответствующие `*_ENV` секреты полными env-файлами.
+
+При остановке сервера `Telemetry.Shutdown` отправляет накопленные спаны
+в пределах `SHUTDOWN_TIMEOUT`. Имя сервиса задаётся точкой входа через `service.name`.
+Названия HTTP-спанов используют шаблоны маршрутов без конкретных ID.
+Для gRPC-стримов span завершается после закрытия RPC; для WebSocket HTTP-span
+живёт до выхода из обработчика. Отдельных спанов команд и событий WebSocket пока нет.
+
+Tempo запускается в профиле `monitoring` и принимает OTLP/gRPC на `tempo:4317`.
+Внешние порты Tempo не публикуются: сервисы обращаются к нему через сети `data`
+и `edge`, Grafana читает трейсы по `http://tempo:3200`. Конфигурация находится
+в `deploy/monitoring/tempo.yml`. WAL и блоки хранятся в постоянном volume
+`microservices_tempo`; срок хранения блоков — 24 часа.
+
+Источник данных `Tempo` (UID `tempo`) добавляется автоматически через provisioning.
+После деплоя откройте Grafana → Explore → Tempo, выберите время и выполните поиск
+по сервису. Пример TraceQL: `{ resource.service.name = "gateway" }`.
+Откройте найденный trace: в нём будут видны вложенные HTTP/gRPC-спаны сервисов.
+Metrics-generator Tempo не включён: существующие графики запросов продолжают
+использовать Prometheus. Prometheus также опрашивает служебные метрики Tempo.
+
+Для ручного запуска инфраструктуры трассировки:
+
+```bash
+docker compose -p totallyswipes-microservices --profile monitoring up -d tempo prometheus grafana
+```
+
+Сервисы нужно пересоздать после подключения настроек экспорта. В GitHub Actions
+это выполняется обычным деплоем: Tempo поднимается в постоянном проекте до запуска
+нового релиза приложений. При локальном запуске всего проекта используйте профиль
+`monitoring` вместе с `edge`, чтобы приёмник трейсов был доступен:
+
+```bash
+docker compose --profile edge --profile monitoring up -d --build
+```
+
+Volume Grafana и пользовательские дашборды при этом сохраняются. Дополнительный
+GitHub secret для Tempo не нужен: конфигурация не содержит учётных данных.
+Инструментирование SQL, Redis, MinIO и внешних HTTP-клиентов добавляется отдельно.
+У OnlineConf подключены трейсы входящих RPC; его HTTP `/metrics` остаётся
+отдельной незавершённой задачей.
+
+## Мониторинг
+
 Grafana запускается деплоем в постоянном проекте `totallyswipes-microservices`,
 сохраняет данные в volume `microservices_grafana` и доступна nginx в сети
 `totallyswipes-edge` по адресу `http://grafana:3000`. Порт на сервер не публикуется.
 Для ручного запуска:
 
 ```bash
-docker compose -f docker-compose.yml --profile monitoring up -d node_exporter prometheus grafana
+docker compose -f docker-compose.yml --profile monitoring up -d node_exporter prometheus tempo grafana
 ```
 
 В GitHub Actions секрет `GRAFANA_ENV` должен содержать весь `deploy/monitoring/grafana/.env`.

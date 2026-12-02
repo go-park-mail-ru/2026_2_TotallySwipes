@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"database/sql"
+	"dating-app/pkg/telemetry"
 	"fmt"
 	"log/slog"
 	"net"
@@ -23,6 +24,9 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/redis/go-redis/v9"
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/propagation"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
@@ -69,6 +73,24 @@ func start() error {
 
 func run(ctx context.Context, cfg *config.Config) error {
 
+	metrics, err := telemetry.New(ctx, "onlineconf")
+
+	if err != nil {
+		return err
+	}
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
+		defer cancel()
+
+		if err := metrics.Shutdown(shutdownCtx); err != nil {
+			slog.Warn("shutdown onlineconf telemetry", "error", err)
+		}
+	}()
+
+	otel.SetMeterProvider(metrics.Provider)
+	otel.SetTracerProvider(metrics.TracerProvider)
+	otel.SetTextMapPropagator(propagation.TraceContext{})
+
 	db, err := sql.Open("pgx", cfg.DatabaseURL)
 
 	if err != nil {
@@ -97,11 +119,17 @@ func run(ctx context.Context, cfg *config.Config) error {
 	handler := delivery.NewConfigHandler(service.New(repo, snapshots))
 
 	// ErrorInterceptor не нужен: delivery сам переводит ошибки в статусы домена onlineconf
-	server := grpc.NewServer(grpc.ChainUnaryInterceptor(
-		grpcserver.RecoveryInterceptor,
-		grpcserver.RequestIDInterceptor,
-		grpcserver.LoggingInterceptor,
-	))
+	server := grpc.NewServer(
+		grpc.StatsHandler(otelgrpc.NewServerHandler(
+			otelgrpc.WithTracerProvider(metrics.TracerProvider),
+			otelgrpc.WithMeterProvider(metrics.Provider),
+		)),
+		grpc.ChainUnaryInterceptor(
+			grpcserver.RecoveryInterceptor,
+			grpcserver.RequestIDInterceptor,
+			grpcserver.LoggingInterceptor,
+		),
+	)
 	pb.RegisterConfigReaderServer(server, handler)
 	pb.RegisterConfigAdminServer(server, handler)
 
