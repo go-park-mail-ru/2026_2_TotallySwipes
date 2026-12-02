@@ -1,0 +1,1986 @@
+openapi: 3.0.3
+
+info:
+  title: Totally Swipes — OnlineConf
+  version: 1.0.0
+  description: |-
+    Динамические конфигурации и feature flags.
+
+    Две части API:
+    - **Продуктовая** — `GET /api/v1/config`: значения для текущего пользователя.
+      Gateway запрашивает настройки в OnlineConf, который читает их из Redis.
+      Если снимок истёк или отсутствует, OnlineConf загружает его из Postgres.
+    - **Админская** — `/api/v1/admin/*`: доступна только администраторам, права проверяет backend
+      (gateway `RequireAdmin` + повторная проверка в сервисе onlineconf).
+
+    Общие правила (как в основном API):
+    - JSON в snake_case, время в RFC3339 (UTC);
+    - авторизация — cookie `access_token`;
+    - изменяющие запросы (POST/PUT/DELETE) требуют заголовок `X-CSRF-Token` и cookie `csrf_token`
+      (токен выдаёт `GET /api/v1/auth/csrf`);
+    - ошибка — `{"error": {"code": "...", "message": "...", "fields": {...}}}`;
+    - админские ответы отдаются с `Cache-Control: no-store`.
+
+    OnlineConf хранит снимок в Redis 10 с. Бэкенд получает свежие настройки после истечения TTL
+    при следующем запросе. Продуктовый фронт опрашивает `/config` раз в 20 с.
+
+    Вычисление флага для пользователя — один общий вычислитель (`pkg/onlineconf`) для продукта
+    и для «Проверить» в админке:
+    1. `value = false` (глобально выключен) → `false`, `globally_disabled`;
+    2. пользователь в исключениях с `enabled = false` → `false`, `excluded`;
+    3. пользователь в исключениях с `enabled = true` → `true`, `included`;
+    4. `bucket < rollout_percent × 100` → `true`, `rollout`, иначе `false`, `outside_rollout`.
+    Гость (в продукте, без сессии) → `false`, `anonymous`.
+
+    `bucket = uint32_be(SHA-256(input)[0:4]) % 10000`, где
+    `input = JSON-массив ["scope","name","rollout_salt","user_id"]` в компактной записи без пробелов,
+    `user_id` — десятичная строка без ведущих нулей. `name` — `[a-z0-9_]`, соль — `[a-z0-9]`,
+    поэтому сериализация одинакова в любом языке (в Go `json.Marshal` не экранирует ничего лишнего).
+    Встроенный hash языка не используется. Соль задаётся при создании флага и при обычных правках
+    не меняется, версия в хеш не входит — пользователь стабильно остаётся в своей группе,
+    рост процента сохраняет прежних участников.
+
+    Тестовые векторы (обязательны в тестах `pkg/onlineconf`):
+
+    | input | bucket |
+    |---|---|
+    | `["matching","timepad_enabled","k3f9a1","1"]` | 2881 |
+    | `["matching","timepad_enabled","k3f9a1","104"]` | 7613 |
+    | `["matching","timepad_enabled","k3f9a1","311"]` | 865 |
+    | `["matching","timepad_enabled","k3f9a1","412"]` | 2099 |
+    | `["matching","timepad_enabled","k3f9a1","12345"]` | 4370 |
+    | `["frontend","map_enabled","p0m2x7","104"]` | 9036 |
+    | `["frontend","map_enabled","p0m2x7","12345"]` | 7877 |
+
+    Разделы с пометкой **[extra]** — дополнительные фичи (откат из истории, управление админами, плавная раскатка).
+
+tags:
+  - name: product
+    description: Чтение настроек продуктовым фронтом
+  - name: product-changes
+    description: Изменения существующих ручек, на которые влияют настройки
+  - name: admin
+    description: Текущий администратор и справочники
+  - name: admin-configs
+    description: Конфигурации и feature flags
+  - name: admin-overrides
+    description: Персональные включения и исключения пользователей для флагов
+  - name: admin-history
+    description: История изменений
+  - name: admin-admins
+    description: '[extra] Управление администраторами'
+  - name: admin-rollout
+    description: '[extra, НЕ РЕАЛИЗОВАНО] Плавная раскатка по регламенту с подтверждением — контракт на будущее'
+
+security:
+  - cookieAuth: []
+
+paths:
+
+  # ───────────────────────────── Продуктовая часть ─────────────────────────────
+
+  /api/v1/config:
+    get:
+      tags: [product]
+      summary: Получить настройки для текущего пользователя
+      description: |-
+        Возвращает только настройки с `client_visible = true`.
+        - `flags` — флаги, уже рассчитанные для пользователя из cookie (глобальный выключатель,
+          исключения и процент применены), `true/false`;
+        - `config` — значения конфигов как есть (число, строка, массив или объект).
+
+        Правила раскатки, списки пользователей и серверные настройки в ответ не попадают.
+        `user_id` берётся только из сессии.
+
+        Работает и без авторизации: тогда все флаги для гостя `false` (причина `anonymous`),
+        конфиги отдаются как обычно. 401 не возвращает никогда, даже при истёкшем access-токене.
+
+        Фронт хранит ответ централизованно и уведомляет компоненты об изменениях:
+        - запрос при старте, раз в 20 с, сразу при возврате во вкладку и при восстановлении сети;
+        - таймаут 5 с, не больше одного запроса одновременно;
+        - после ответа `FEATURE_DISABLED` от любой ручки — внеочередной запрос;
+        - при выходе из аккаунта — очистка и остановка опроса; поздний ответ для прошлого
+          аккаунта не применяется.
+
+        Отсутствие ключа ≠ `false` / `0` / `null`: дефолт из кода берётся только когда ключа нет.
+      security:
+        - {}
+        - cookieAuth: []
+      responses:
+        '401':
+          "$ref": "#/components/responses/AccessUnauthorized"
+        '403':
+          "$ref": "#/components/responses/AccountBlocked"
+        '200':
+          description: Значения настроек
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum: [no-store]
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientConfig'
+              example:
+                revision: 42
+                flags:
+                  matching.timepad_enabled: true
+                  frontend.map_enabled: true
+                config:
+                  profile.max_photos: 6
+                  profile.photo_upload_policy:
+                    max_file_size_mb: 5
+                    allowed_mime_types: [image/jpeg, image/png, image/webp]
+        '503':
+          description: Настройки временно недоступны Также возвращается при недоступности
+            проверки авторизации; не разлогинивать пользователя.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+              examples:
+                existing:
+                  value:
+                    error:
+                      code: ONLINECONF_UNAVAILABLE
+                      message: Сервис настроек временно недоступен
+                authUnavailable:
+                  value:
+                    error:
+                      code: AUTH_UNAVAILABLE
+                      message: Сервис авторизации временно недоступен
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/matches/{match_id}/search-places:
+    post:
+      tags: [product-changes]
+      summary: Создать подбор мест через Timepad (изменение — флаг matching.timepad_enabled)
+      description: |-
+        Существующая ручка. Новое поведение: флаг `matching.timepad_enabled` проверяется
+        у инициатора нового подбора через OnlineConf. Выключен — 403 `FEATURE_DISABLED`,
+        в Timepad запрос не уходит.
+
+        Уже созданный подбор не затрагивается: `GET .../place-searches/{search_id}` и
+        `POST .../results` работают без проверки флага, второй участник может завершить
+        подбор, даже если сам не попал в раскатку.
+
+        [extra] Количество событий в новом подборе — `matching.timepad_events_limit`
+        (по умолчанию 10); созданный набор не меняется.
+
+        Остальные ответы — без изменений, см. основной openapi.yaml.
+      parameters:
+        - name: match_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Без изменений, см. основной openapi.yaml
+      responses:
+        '401':
+          "$ref": "#/components/responses/AccessUnauthorized"
+        '403':
+          description: Подбор мест отключён флагом для этого пользователя Также возвращается
+            при блокировке аккаунта; refresh не выполнять.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+              examples:
+                existing:
+                  value:
+                    error:
+                      code: FEATURE_DISABLED
+                      message: Подбор мест временно недоступен
+                accountBlocked:
+                  value:
+                    error:
+                      code: ACCOUNT_BLOCKED
+                      message: Ваш аккаунт заблокирован
+        '503':
+          description: Настройки временно недоступны Также возвращается при недоступности
+            проверки авторизации; не разлогинивать пользователя.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+              examples:
+                existing:
+                  value:
+                    error:
+                      code: ONLINECONF_UNAVAILABLE
+                      message: Сервис настроек временно недоступен
+                authUnavailable:
+                  value:
+                    error:
+                      code: AUTH_UNAVAILABLE
+                      message: Сервис авторизации временно недоступен
+  /api/v1/profile/me/photos:
+    post:
+      tags: [product-changes]
+      summary: Загрузить фото (изменение — max_photos и photo_upload_policy)
+      description: |-
+        Существующая ручка. Новое поведение:
+        - лимит фото — `profile.max_photos` (по умолчанию 6). Проверяется в транзакции с блокировкой
+          профиля, два параллельных запроса не займут одно место. При уменьшении лимита уже
+          загруженные фото остаются, новые добавить нельзя;
+        - размер и тип файла — `profile.photo_upload_policy` (по умолчанию 5 МБ, jpeg/png/webp).
+          Тип определяется по содержимому файла, а не по расширению.
+
+        Сообщения ошибок содержат актуальные значения.
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              description: Без изменений, см. основной openapi.yaml
+      responses:
+        '401':
+          "$ref": "#/components/responses/AccessUnauthorized"
+        '403':
+          "$ref": "#/components/responses/AccountBlocked"
+        '400':
+          description: Файл не подходит под photo_upload_policy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                size:
+                  value: {error: {code: PHOTO_POLICY, message: Фото должно быть не больше 3 МБ}}
+                type:
+                  value: {error: {code: PHOTO_POLICY, message: 'Поддерживаются форматы: JPEG, WEBP'}}
+        '409':
+          description: Достигнут лимит фотографий
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: PHOTO_LIMIT
+                  message: Можно загрузить не больше 3 фотографий
+        '503':
+          description: Настройки временно недоступны Также возвращается при недоступности
+            проверки авторизации; не разлогинивать пользователя.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+              examples:
+                existing:
+                  value:
+                    error:
+                      code: ONLINECONF_UNAVAILABLE
+                      message: Сервис настроек временно недоступен
+                authUnavailable:
+                  value:
+                    error:
+                      code: AUTH_UNAVAILABLE
+                      message: Сервис авторизации временно недоступен
+  /api/v1/admin/me:
+    get:
+      tags: [admin]
+      summary: Текущий администратор
+      description: |-
+        Первый запрос админки при старте.
+        - 200 — показать интерфейс;
+        - 401 — редирект на `/login?next=/admin/`;
+        - 403 — экран «Нет доступа».
+      responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
+        '200':
+          description: Пользователь — администратор
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserRef'
+              example: {user_id: 5, email: admin@swipes.ru}
+        '401':
+          "$ref": "#/components/responses/AccessUnauthorized"
+        '403':
+          "$ref": "#/components/responses/ForbiddenWithAccountBlocked"
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/admin/scopes:
+    get:
+      tags: [admin]
+      summary: Список scope
+      description: Фиксированный список областей. Используется для вкладок и выпадающего списка в форме.
+      responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
+        '200':
+          description: Список scope
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ScopeInfo'
+              example:
+                items:
+                  - {scope: frontend, title: Продуктовый фронт}
+                  - {scope: gateway, title: Gateway}
+                  - {scope: auth, title: Auth}
+                  - {scope: profile, title: Profile}
+                  - {scope: matching, title: Matching}
+                  - {scope: chat, title: Chat}
+        '401':
+          "$ref": "#/components/responses/AccessUnauthorized"
+        '403':
+          "$ref": "#/components/responses/ForbiddenWithAccountBlocked"
+  /api/v1/admin/configs:
+    get:
+      tags: [admin-configs]
+      summary: Список конфигов и флагов (фильтр по scope, поиск по названию)
+      description: |-
+        Простой поиск: `q` ищет подстроку (без учёта регистра) в полном ключе `scope.name`.
+        Без параметров — все настройки. Сортировка по `key`.
+      parameters:
+        - name: scope
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Scope'
+        - name: kind
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ConfigKind'
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+          example: map
+      responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
+        '200':
+          description: Список
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Config'
+              example:
+                items:
+                  - id: 12
+                    scope: matching
+                    name: timepad_enabled
+                    key: matching.timepad_enabled
+                    kind: flag
+                    value_type: bool
+                    value: true
+                    rollout_percent: 10
+                    constraints: null
+                    rollout_policy_id: null
+                    rollout: null
+                    client_visible: true
+                    description: Подбор мест для свидания через Timepad. Кнопка на фронте и создание подбора на бэке.
+                    version: 3
+                    overrides_count: 2
+                    created_at: '2026-11-28T10:40:00Z'
+                    updated_at: '2026-11-28T12:30:00Z'
+                    updated_by: {user_id: 5, email: admin@swipes.ru}
+                  - id: 13
+                    scope: profile
+                    name: max_photos
+                    key: profile.max_photos
+                    kind: config
+                    value_type: number
+                    value: 6
+                    rollout_percent: null
+                    constraints: {min: 1, max: 20, integer: true}
+                    rollout_policy_id: null
+                    rollout: null
+                    client_visible: true
+                    description: Максимальное количество фото в анкете
+                    version: 1
+                    overrides_count: 0
+                    created_at: '2026-11-28T10:40:00Z'
+                    updated_at: '2026-11-28T10:40:00Z'
+                    updated_by: {user_id: 5, email: admin@swipes.ru}
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          "$ref": "#/components/responses/AccessUnauthorized"
+        '403':
+          "$ref": "#/components/responses/ForbiddenWithAccountBlocked"
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags: [admin-configs]
+      summary: Создать конфиг или флаг
+      description: |-
+        Правила (проверяются на сервере, админка дублирует для удобства):
+        - `kind = flag` ⇒ `value_type = bool`, `rollout_percent` обязателен (0..100);
+          `rollout_salt` генерирует сервер;
+        - `kind = config` ⇒ `rollout_percent` и `rollout_policy_id` отсутствуют или null;
+        - `value` должен соответствовать `value_type`: bool, конечное число, строка ≤ 4096 символов,
+          JSON-массив, JSON-объект; сериализованный размер ≤ 64 КБ;
+        - для `number` можно задать `constraints` (`min`, `max`, `integer`), значение обязано им соответствовать;
+        - для ключей, которые читает продукт, сервер проверяет структуру JSON, а не только синтаксис.
+          Например, `profile.photo_upload_policy`: `max_file_size_mb` — целое 1..5 (больше не пропустит транспорт gateway),
+          `allowed_mime_types` — непустое подмножество `image/jpeg`, `image/png`, `image/webp`;
+        - пара `scope + name` уникальна среди неудалённых.
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfigCreate'
+            examples:
+              flag:
+                summary: Флаг
+                value:
+                  scope: matching
+                  name: timepad_enabled
+                  kind: flag
+                  value_type: bool
+                  value: true
+                  rollout_percent: 10
+                  client_visible: true
+                  description: Подбор мест для свидания через Timepad
+              number:
+                summary: Число с ограничениями
+                value:
+                  scope: profile
+                  name: max_photos
+                  kind: config
+                  value_type: number
+                  value: 6
+                  constraints: {min: 1, max: 20, integer: true}
+                  client_visible: true
+                  description: Максимальное количество фото в анкете
+              photoPolicy:
+                summary: JSON, который читает продукт
+                value:
+                  scope: profile
+                  name: photo_upload_policy
+                  kind: config
+                  value_type: json
+                  value: {max_file_size_mb: 5, allowed_mime_types: [image/jpeg, image/png, image/webp]}
+                  client_visible: true
+                  description: Допустимые форматы и размер фото
+              array:
+                summary: Массив
+                value:
+                  scope: matching
+                  name: feed_hidden_cities
+                  kind: config
+                  value_type: array
+                  value: [Тверь, Клин]
+                  client_visible: false
+                  description: Города, скрытые из ленты
+              frontendFlag:
+                summary: Флаг только для фронта
+                value:
+                  scope: frontend
+                  name: map_enabled
+                  kind: flag
+                  value_type: bool
+                  value: true
+                  rollout_percent: 100
+                  client_visible: true
+                  description: Карта Leaflet в профиле; выключена — остаётся определение по геолокации
+      responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
+        '201':
+          description: Создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Config'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          "$ref": "#/components/responses/AccessUnauthorized"
+        '403':
+          "$ref": "#/components/responses/ForbiddenOrCsrfWithAccountBlocked"
+        '409':
+          $ref: '#/components/responses/AlreadyExists'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/admin/configs/{config_id}:
+    parameters:
+      - $ref: '#/components/parameters/ConfigId'
+    get:
+      tags: [admin-configs]
+      summary: Карточка конфига или флага (с исключениями)
+      responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
+        '200':
+          description: Настройка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfigDetails'
+              example:
+                id: 12
+                scope: matching
+                name: timepad_enabled
+                key: matching.timepad_enabled
+                kind: flag
+                value_type: bool
+                value: true
+                rollout_percent: 10
+                constraints: null
+                rollout_policy_id: null
+                rollout: null
+                client_visible: true
+                description: Подбор мест для свидания через Timepad
+                version: 3
+                overrides_count: 2
+                created_at: '2026-11-28T10:40:00Z'
+                updated_at: '2026-11-28T12:30:00Z'
+                updated_by: {user_id: 5, email: admin@swipes.ru}
+                overrides:
+                  - user_id: 104
+                    email: tester@swipes.ru
+                    enabled: true
+                    created_at: '2026-11-28T12:35:00Z'
+                    created_by: {user_id: 5, email: admin@swipes.ru}
+                  - user_id: 230
+                    email: no-timepad@swipes.ru
+                    enabled: false
+                    created_at: '2026-11-28T12:36:00Z'
+                    created_by: {user_id: 5, email: admin@swipes.ru}
+        '401':
+          "$ref": "#/components/responses/AccessUnauthorized"
+        '403':
+          "$ref": "#/components/responses/ForbiddenWithAccountBlocked"
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    put:
+      tags: [admin-configs]
+      summary: Изменить конфиг или флаг
+      description: |-
+        `scope`, `name`, `kind`, `value_type` не меняются (для этого — удалить и создать заново).
+        Передаётся `version` из последнего GET; если настройку уже изменили — 409 `VERSION_CONFLICT`,
+        фронт показывает «Настройку уже изменили, обновите страницу».
+
+        **[extra]** Если у флага есть регламент раскатки, повысить `rollout_percent` через PUT нельзя
+        (400 `ROLLOUT_POLICY_VIOLATION`) — только `POST .../rollout/advance`. Понижать можно всегда.
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfigUpdate'
+            example:
+              value: true
+              rollout_percent: 25
+              client_visible: true
+              description: Карта выбора местоположения в профиле
+              version: 3
+      responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
+        '200':
+          description: Изменено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Config'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          "$ref": "#/components/responses/AccessUnauthorized"
+        '403':
+          "$ref": "#/components/responses/ForbiddenOrCsrfWithAccountBlocked"
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags: [admin-configs]
+      summary: Удалить конфиг или флаг
+      description: |-
+        Мягкое удаление: настройка пропадает из списка и из снапшота потребителей
+        (сервисы начинают использовать значения по умолчанию из кода), история сохраняется.
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+        - name: version
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
+        '204':
+          description: Удалено
+        '401':
+          "$ref": "#/components/responses/AccessUnauthorized"
+        '403':
+          "$ref": "#/components/responses/ForbiddenOrCsrfWithAccountBlocked"
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/admin/configs/{config_id}/evaluate:
+    parameters:
+      - $ref: '#/components/parameters/ConfigId'
+    get:
+      tags: [admin-configs]
+      summary: Проверить флаг для пользователя
+      description: |-
+        Диагностика: ничего не записывает, не включает фичу и не добавляет пользователя в исключения.
+        Считает тем же вычислителем, что и продукт (`pkg/onlineconf`), по **последней сохранённой**
+        версии флага (`source = saved_configuration`). Экземпляры продукта применяют её в течение
+        минуты — UI подписывает результат «По сохранённой версии; применение в продукте — до 1 минуты».
+
+        Только для флагов (`kind = flag`), для конфига — 400 `NOT_A_FLAG`.
+        Принимается только `user_id`, персональные данные в ответ не попадают.
+        Отсутствующий или нечисловой `user_id` — 400 (в гостя молча не превращается).
+        Существование пользователя не проверяется: bucket определён для любого ID.
+
+        Для `included`, `excluded`, `globally_disabled` поля `bucket` и `threshold` — null.
+
+        Предпросмотр несохранённых правок в MVP не делается.
+      parameters:
+        - name: user_id
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: '^[1-9][0-9]{0,18}$'
+          description: ID пользователя — десятичная строка без ведущих нулей
+          example: '311'
+      responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
+        '200':
+          description: Результат
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvaluateResult'
+              examples:
+                rollout:
+                  summary: Попал в процент (10 %)
+                  value: {user_id: '311', enabled: true, reason: rollout, flag_version: 3, config_revision: 42, bucket: 865, threshold: 1000, evaluated_at: '2026-11-28T12:00:00Z', source: saved_configuration}
+                outsideRollout:
+                  summary: Не попал в процент (10 %)
+                  value: {user_id: '412', enabled: false, reason: outside_rollout, flag_version: 3, config_revision: 42, bucket: 2099, threshold: 1000, evaluated_at: '2026-11-28T12:00:00Z', source: saved_configuration}
+                included:
+                  summary: Принудительно включён
+                  value: {user_id: '104', enabled: true, reason: included, flag_version: 3, config_revision: 42, bucket: null, threshold: null, evaluated_at: '2026-11-28T12:00:00Z', source: saved_configuration}
+                excluded:
+                  summary: Принудительно исключён
+                  value: {user_id: '230', enabled: false, reason: excluded, flag_version: 3, config_revision: 42, bucket: null, threshold: null, evaluated_at: '2026-11-28T12:00:00Z', source: saved_configuration}
+                globallyDisabled:
+                  summary: Глобально выключен
+                  value: {user_id: '104', enabled: false, reason: globally_disabled, flag_version: 4, config_revision: 43, bucket: null, threshold: null, evaluated_at: '2026-11-28T12:05:00Z', source: saved_configuration}
+        '400':
+          description: Некорректный user_id или настройка не является флагом
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                badId:
+                  value: {error: {code: VALIDATION_ERROR, message: Некорректные данные, fields: {user_id: ID — положительное целое число}}}
+                notAFlag:
+                  value: {error: {code: NOT_A_FLAG, message: Проверка доступна только для флагов}}
+        '401':
+          "$ref": "#/components/responses/AccessUnauthorized"
+        '403':
+          "$ref": "#/components/responses/ForbiddenWithAccountBlocked"
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ───────────────────────────── Админка: исключения ─────────────────────────────
+
+  /api/v1/admin/configs/{config_id}/overrides:
+    parameters:
+      - $ref: '#/components/parameters/ConfigId'
+    post:
+      tags: [admin-overrides]
+      summary: Принудительно включить или выключить флаг пользователю
+      description: |-
+        Создаёт или обновляет исключение (повторный вызов для того же пользователя меняет `enabled`).
+        Пользователь задаётся `email` или `user_id` (ровно одно из полей).
+        Одна запись на пользователя, поэтому одновременно быть во включённых и исключённых нельзя.
+
+        Исключение действует независимо от процента раскатки, но **не обходит глобальное
+        выключение** (`value = false` — выключено для всех).
+        Не больше 10 000 исключений на флаг — для массового включения используйте процент.
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OverrideUpsert'
+            examples:
+              byEmail:
+                value: {email: tester@swipes.ru, enabled: true}
+              byId:
+                value: {user_id: 230, enabled: false}
+      responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
+        '200':
+          description: Исключение создано или обновлено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Override'
+        '400':
+          description: Ошибка валидации, настройка не флаг или превышен лимит исключений
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                notAFlag:
+                  value: {error: {code: NOT_A_FLAG, message: Исключения доступны только для флагов}}
+                tooMany:
+                  value: {error: {code: TOO_MANY_OVERRIDES, message: Слишком много исключений (максимум 10000). Используйте процент раскатки}}
+                validation:
+                  value: {error: {code: VALIDATION_ERROR, message: Некорректные данные, fields: {email: Укажите email или user_id}}}
+        '401':
+          "$ref": "#/components/responses/AccessUnauthorized"
+        '403':
+          "$ref": "#/components/responses/ForbiddenOrCsrfWithAccountBlocked"
+        '404':
+          $ref: '#/components/responses/NotFoundOrUserNotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/admin/configs/{config_id}/overrides/{user_id}:
+    parameters:
+      - $ref: '#/components/parameters/ConfigId'
+      - $ref: '#/components/parameters/UserIdPath'
+    delete:
+      tags: [admin-overrides]
+      summary: Удалить исключение
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
+        '204':
+          description: Удалено (или его и не было)
+        '401':
+          "$ref": "#/components/responses/AccessUnauthorized"
+        '403':
+          "$ref": "#/components/responses/ForbiddenOrCsrfWithAccountBlocked"
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ───────────────────────────── Админка: история ─────────────────────────────
+
+  /api/v1/admin/history:
+    get:
+      tags: [admin-history]
+      summary: История изменений
+      description: |-
+        Кто, когда и что изменил. Без `config_id` — общая лента (включая действия с админами).
+        Пагинация: первая страница без `before_id`, следующая — `before_id = next_before_id`.
+        Сортировка от новых к старым.
+      parameters:
+        - name: config_id
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+        - name: before_id
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
+        '200':
+          description: Страница истории
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_before_id]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/HistoryEntry'
+                  next_before_id:
+                    type: integer
+                    format: int64
+                    nullable: true
+                    description: null — больше записей нет
+              example:
+                items:
+                  - id: 903
+                    config_id: 12
+                    key: matching.timepad_enabled
+                    action: override_set
+                    before: null
+                    after: {user_id: 230, email: no-timepad@swipes.ru, enabled: false}
+                    actor: {user_id: 5, email: admin@swipes.ru}
+                    created_at: '2026-11-28T12:36:00Z'
+                  - id: 901
+                    config_id: 12
+                    key: matching.timepad_enabled
+                    action: update
+                    before: {value: true, rollout_percent: 100}
+                    after: {value: true, rollout_percent: 10}
+                    actor: {user_id: 5, email: admin@swipes.ru}
+                    created_at: '2026-11-28T12:30:00Z'
+                next_before_id: 901
+        '401':
+          "$ref": "#/components/responses/AccessUnauthorized"
+        '403':
+          "$ref": "#/components/responses/ForbiddenWithAccountBlocked"
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/admin/history/{history_id}/revert:
+    parameters:
+      - name: history_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+    post:
+      tags: [admin-history]
+      summary: '[extra] Вернуть значение из записи истории'
+      description: |-
+        Откат — это новое изменение: поля из `before` этой записи записываются как новое значение,
+        версия растёт, в историю добавляется запись `revert` со ссылкой на исходную.
+        Прежние записи не удаляются. Значение проходит ту же валидацию, что и обычное сохранение.
+        Доступно для записей `update` и `revert`.
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version]
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+                  description: Текущая версия настройки
+            example: {version: 4}
+      responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
+        '200':
+          description: Значение возвращено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Config'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          "$ref": "#/components/responses/AccessUnauthorized"
+        '403':
+          "$ref": "#/components/responses/ForbiddenOrCsrfWithAccountBlocked"
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+
+  # ───────────────────────────── [extra] Администраторы ─────────────────────────────
+
+  /api/v1/admin/admins:
+    get:
+      tags: [admin-admins]
+      summary: '[extra] Список администраторов'
+      responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
+        '200':
+          description: Администраторы
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Admin'
+              example:
+                items:
+                  - {user_id: 5, email: admin@swipes.ru, granted_by: null, created_at: '2026-11-28T10:00:00Z'}
+                  - {user_id: 7, email: egor@swipes.ru, granted_by: {user_id: 5, email: admin@swipes.ru}, created_at: '2026-11-28T15:40:00Z'}
+        '401':
+          "$ref": "#/components/responses/AccessUnauthorized"
+        '403':
+          "$ref": "#/components/responses/ForbiddenWithAccountBlocked"
+    post:
+      tags: [admin-admins]
+      summary: '[extra] Выдать доступ к админке'
+      description: Доступ применяется сразу, перелогин не нужен (права проверяются на каждый запрос).
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              additionalProperties: false
+              properties:
+                email:
+                  type: string
+                  format: email
+            example: {email: egor@swipes.ru}
+      responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
+        '201':
+          description: Администратор добавлен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Admin'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          "$ref": "#/components/responses/AccessUnauthorized"
+        '403':
+          "$ref": "#/components/responses/ForbiddenOrCsrfWithAccountBlocked"
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '409':
+          $ref: '#/components/responses/AlreadyExists'
+
+  /api/v1/admin/admins/{user_id}:
+    parameters:
+      - $ref: '#/components/parameters/UserIdPath'
+    delete:
+      tags: [admin-admins]
+      summary: '[extra] Отозвать доступ к админке'
+      description: Применяется сразу. Удалить последнего администратора нельзя.
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
+        '204':
+          description: Доступ отозван
+        '400':
+          description: Нельзя удалить последнего администратора
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example: {error: {code: LAST_ADMIN, message: Нельзя удалить последнего администратора}}
+        '401':
+          "$ref": "#/components/responses/AccessUnauthorized"
+        '403':
+          "$ref": "#/components/responses/ForbiddenOrCsrfWithAccountBlocked"
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ───────────────────────────── [extra] Плавная раскатка ─────────────────────────────
+
+  /api/v1/admin/configs/{config_id}/rollout/advance:
+    parameters:
+      - $ref: '#/components/parameters/ConfigId'
+    post:
+      tags: [admin-rollout]
+      summary: '[extra] Подтвердить переход на следующую ступень'
+      description: |-
+        Переводит флаг на следующую ступень регламента (`rollout.next_percent`).
+        Доступно, когда `rollout.ready_for_approval = true`, то есть прошло не меньше
+        `min_interval_seconds` с последнего изменения ступени.
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version]
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+            example: {version: 4}
+      responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
+        '200':
+          description: Ступень повышена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Config'
+        '400':
+          description: Рано, нет регламента или уже последняя ступень
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                tooEarly:
+                  value: {error: {code: STAGE_TOO_EARLY, message: 'Следующий этап доступен после 12:31'}}
+                noPolicy:
+                  value: {error: {code: NO_ROLLOUT_POLICY, message: У флага не задан регламент раскатки}}
+                finished:
+                  value: {error: {code: ROLLOUT_FINISHED, message: Флаг уже раскатан на 100%}}
+        '401':
+          "$ref": "#/components/responses/AccessUnauthorized"
+        '403':
+          "$ref": "#/components/responses/ForbiddenOrCsrfWithAccountBlocked"
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+
+  /api/v1/admin/configs/{config_id}/rollout/rollback:
+    parameters:
+      - $ref: '#/components/parameters/ConfigId'
+    post:
+      tags: [admin-rollout]
+      summary: '[extra] Откатить раскатку'
+      description: |-
+        Аварийный откат: понижает процент до любой меньшей ступени регламента или до 0.
+        Разрешён всегда, без ожидания интервала.
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [percent, version]
+              properties:
+                percent:
+                  type: integer
+                  minimum: 0
+                  maximum: 99
+                  description: 0 или одна из ступеней регламента ниже текущей
+                version:
+                  type: integer
+                  minimum: 1
+            example: {percent: 0, version: 5}
+      responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
+        '200':
+          description: Откат выполнен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Config'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          "$ref": "#/components/responses/AccessUnauthorized"
+        '403':
+          "$ref": "#/components/responses/ForbiddenOrCsrfWithAccountBlocked"
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+
+  /api/v1/admin/rollout-policies:
+    get:
+      tags: [admin-rollout]
+      summary: '[extra] Регламенты раскатки'
+      responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
+        '200':
+          description: Список регламентов
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RolloutPolicy'
+              example:
+                items:
+                  - {id: 1, name: Стандарт, stages: [1, 10, 25, 50, 100], min_interval_seconds: 60, requires_approval: true, flags_count: 1}
+                  - {id: 2, name: Осторожно, stages: [1, 5, 10, 20, 50, 100], min_interval_seconds: 600, requires_approval: true, flags_count: 0}
+        '401':
+          "$ref": "#/components/responses/AccessUnauthorized"
+        '403':
+          "$ref": "#/components/responses/ForbiddenWithAccountBlocked"
+    post:
+      tags: [admin-rollout]
+      summary: '[extra] Создать регламент'
+      description: '`stages` — строго возрастающие числа 1..100, последняя ступень — 100, не меньше 2 ступеней.'
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RolloutPolicyInput'
+            example: {name: Осторожно, stages: [1, 5, 10, 20, 50, 100], min_interval_seconds: 600, requires_approval: true}
+      responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
+        '201':
+          description: Создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RolloutPolicy'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          "$ref": "#/components/responses/AccessUnauthorized"
+        '403':
+          "$ref": "#/components/responses/ForbiddenOrCsrfWithAccountBlocked"
+  /api/v1/admin/rollout-policies/{policy_id}:
+    parameters:
+      - name: policy_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+    put:
+      tags: [admin-rollout]
+      summary: '[extra] Изменить регламент'
+      description: Флаги, привязанные к регламенту, остаются на текущем проценте; следующая ступень берётся из нового списка.
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RolloutPolicyInput'
+      responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
+        '200':
+          description: Изменено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RolloutPolicy'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          "$ref": "#/components/responses/AccessUnauthorized"
+        '403':
+          "$ref": "#/components/responses/ForbiddenOrCsrfWithAccountBlocked"
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [admin-rollout]
+      summary: '[extra] Удалить регламент'
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      responses:
+        '503':
+          "$ref": "#/components/responses/AuthUnavailable"
+        '204':
+          description: Удалено
+        '401':
+          "$ref": "#/components/responses/AccessUnauthorized"
+        '403':
+          "$ref": "#/components/responses/ForbiddenOrCsrfWithAccountBlocked"
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Регламент используется флагами
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example: {error: {code: POLICY_IN_USE, message: Регламент используется флагами}}
+
+components:
+
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: access_token
+
+  parameters:
+    CsrfHeader:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      description: Значение cookie csrf_token (выдаёт GET /api/v1/auth/csrf)
+      schema:
+        type: string
+        minLength: 1
+    ConfigId:
+      name: config_id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    UserIdPath:
+      name: user_id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+
+  schemas:
+
+    Scope:
+      type: string
+      enum: [frontend, gateway, auth, profile, matching, chat]
+      description: Область, которой принадлежит настройка
+
+    ScopeInfo:
+      type: object
+      required: [scope, title]
+      properties:
+        scope:
+          $ref: '#/components/schemas/Scope'
+        title:
+          type: string
+
+    ConfigKind:
+      type: string
+      enum: [flag, config]
+      description: flag — feature toggle с раскаткой и исключениями; config — значение
+
+    ValueType:
+      type: string
+      enum: [bool, number, string, array, json]
+      description: Тип значения. У flag всегда bool. json — JSON-объект
+
+    AnyValue:
+      description: |-
+        Значение любого JSON-типа в соответствии с value_type:
+        bool — true/false; number — конечное число; string — до 4096 символов;
+        array — JSON-массив; json — JSON-объект. Сериализованный размер ≤ 64 КБ.
+      nullable: false
+      example: 6
+
+    UserRef:
+      type: object
+      required: [user_id, email]
+      properties:
+        user_id:
+          type: integer
+          format: int64
+        email:
+          type: string
+          format: email
+
+    ClientConfig:
+      type: object
+      required: [revision, flags, config]
+      properties:
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Растёт при любом изменении; если не изменился — перерисовывать не нужно
+        flags:
+          type: object
+          description: Ключ `scope.name` → флаг, рассчитанный для текущего пользователя
+          additionalProperties:
+            type: boolean
+        config:
+          type: object
+          description: Ключ `scope.name` → значение конфига (число, строка, массив, объект)
+          additionalProperties:
+            $ref: '#/components/schemas/AnyValue'
+
+    NumberConstraints:
+      type: object
+      nullable: true
+      description: Ограничения для value_type = number; null — без ограничений
+      properties:
+        min:
+          type: number
+          nullable: true
+        max:
+          type: number
+          nullable: true
+        integer:
+          type: boolean
+          default: false
+      example: {min: 1, max: 20, integer: true}
+
+    RolloutState:
+      type: object
+      nullable: true
+      description: '[extra] Состояние раскатки по регламенту; null — регламент не привязан'
+      required: [policy_id, policy_name, stages, stage_index, next_percent, next_available_at, ready_for_approval]
+      properties:
+        policy_id:
+          type: integer
+          format: int64
+        policy_name:
+          type: string
+        stages:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+            maximum: 100
+        stage_index:
+          type: integer
+          nullable: true
+          description: Индекс текущей ступени в stages; null — раскатка ещё не начата (0 %)
+        next_percent:
+          type: integer
+          nullable: true
+          description: null — уже 100 %
+        next_available_at:
+          type: string
+          format: date-time
+          nullable: true
+        ready_for_approval:
+          type: boolean
+          description: Интервал прошёл, можно подтверждать следующую ступень
+      example:
+        policy_id: 1
+        policy_name: Стандарт
+        stages: [1, 10, 25, 50, 100]
+        stage_index: 1
+        next_percent: 25
+        next_available_at: '2026-11-28T12:31:00Z'
+        ready_for_approval: true
+
+    Config:
+      type: object
+      required: [id, scope, name, key, kind, value_type, value, rollout_percent, constraints, rollout_policy_id, rollout,
+                 client_visible, description, version, overrides_count, created_at, updated_at, updated_by]
+      properties:
+        id:
+          type: integer
+          format: int64
+        scope:
+          $ref: '#/components/schemas/Scope'
+        name:
+          type: string
+          pattern: '^[a-z0-9_]{1,64}$'
+        key:
+          type: string
+          description: scope.name, только чтение
+          example: matching.timepad_enabled
+        kind:
+          $ref: '#/components/schemas/ConfigKind'
+        value_type:
+          $ref: '#/components/schemas/ValueType'
+        value:
+          $ref: '#/components/schemas/AnyValue'
+        rollout_percent:
+          type: integer
+          minimum: 0
+          maximum: 100
+          nullable: true
+          description: Процент пользователей (только flag; у config — null)
+        constraints:
+          $ref: '#/components/schemas/NumberConstraints'
+        rollout_policy_id:
+          type: integer
+          format: int64
+          nullable: true
+          description: '[extra] Привязанный регламент раскатки'
+        rollout:
+          $ref: '#/components/schemas/RolloutState'
+        client_visible:
+          type: boolean
+          description: Отдаётся ли продуктовому фронту через GET /api/v1/config
+        description:
+          type: string
+          maxLength: 1000
+        version:
+          type: integer
+          minimum: 1
+          description: Версия для защиты от одновременного редактирования
+        overrides_count:
+          type: integer
+          minimum: 0
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        updated_by:
+          allOf:
+            - $ref: '#/components/schemas/UserRef'
+          description: 'У настроек из миграции, которые ещё не меняли: user_id = 0, email = ""'
+
+    ConfigDetails:
+      allOf:
+        - $ref: '#/components/schemas/Config'
+        - type: object
+          required: [overrides]
+          properties:
+            overrides:
+              type: array
+              description: Персональные исключения (у config — пустой массив)
+              items:
+                $ref: '#/components/schemas/Override'
+
+    ConfigCreate:
+      type: object
+      required: [scope, name, kind, value_type, value]
+      additionalProperties: false
+      properties:
+        scope:
+          $ref: '#/components/schemas/Scope'
+        name:
+          type: string
+          pattern: '^[a-z0-9_]{1,64}$'
+        kind:
+          $ref: '#/components/schemas/ConfigKind'
+        value_type:
+          $ref: '#/components/schemas/ValueType'
+        value:
+          $ref: '#/components/schemas/AnyValue'
+        rollout_percent:
+          type: integer
+          minimum: 0
+          maximum: 100
+          nullable: true
+          description: Обязателен для flag
+        constraints:
+          $ref: '#/components/schemas/NumberConstraints'
+        rollout_policy_id:
+          type: integer
+          format: int64
+          nullable: true
+          description: '[extra] Только для flag'
+        client_visible:
+          type: boolean
+          default: false
+        description:
+          type: string
+          maxLength: 1000
+          default: ''
+
+    ConfigUpdate:
+      type: object
+      required: [value, client_visible, description, version]
+      additionalProperties: false
+      properties:
+        value:
+          $ref: '#/components/schemas/AnyValue'
+        rollout_percent:
+          type: integer
+          minimum: 0
+          maximum: 100
+          nullable: true
+          description: Только для flag
+        constraints:
+          allOf:
+            - $ref: '#/components/schemas/NumberConstraints'
+          description: |-
+            PUT заменяет настройку целиком: без поля ограничения снимаются. Ключи, которые читает
+            продукт (`profile.max_photos` 1..20, `matching.timepad_events_limit` 1..30), сервер
+            проверяет всегда, независимо от constraints.
+        rollout_policy_id:
+          type: integer
+          format: int64
+          nullable: true
+          description: |-
+            [extra] Только для flag. При привязке регламента текущий процент округляется вниз
+            до ближайшей ступени (или 0).
+        client_visible:
+          type: boolean
+        description:
+          type: string
+          maxLength: 1000
+        version:
+          type: integer
+          minimum: 1
+
+    Override:
+      type: object
+      required: [user_id, email, enabled, created_at, created_by]
+      properties:
+        user_id:
+          type: integer
+          format: int64
+        email:
+          type: string
+          format: email
+        enabled:
+          type: boolean
+          description: true — принудительно включён, false — принудительно выключен
+        created_at:
+          type: string
+          format: date-time
+        created_by:
+          $ref: '#/components/schemas/UserRef'
+
+    OverrideUpsert:
+      type: object
+      required: [enabled]
+      additionalProperties: false
+      description: Ровно одно из полей user_id или email
+      properties:
+        user_id:
+          type: integer
+          format: int64
+          minimum: 1
+        email:
+          type: string
+          format: email
+        enabled:
+          type: boolean
+
+    EvaluateResult:
+      type: object
+      required: [user_id, enabled, reason, flag_version, config_revision, bucket, threshold, evaluated_at, source]
+      properties:
+        user_id:
+          type: string
+          description: Проверенный ID (как передан, десятичной строкой)
+        enabled:
+          type: boolean
+        reason:
+          type: string
+          enum: [globally_disabled, excluded, included, rollout, outside_rollout]
+          description: |-
+            globally_disabled — флаг выключен для всех (побеждает всё);
+            excluded / included — персонально исключён / включён;
+            rollout / outside_rollout — попал / не попал в процент.
+            (anonymous встречается только в продукте для гостя, в админке не возвращается)
+        flag_version:
+          type: integer
+          minimum: 1
+          description: Версия флага, по которой посчитан результат
+        config_revision:
+          type: integer
+          format: int64
+          description: Общая revision конфигурации на момент проверки (сравнить с revision из GET /api/v1/config)
+        bucket:
+          type: integer
+          minimum: 0
+          maximum: 9999
+          nullable: true
+          description: Корзина пользователя 0..9999; только для rollout / outside_rollout
+        threshold:
+          type: integer
+          minimum: 0
+          maximum: 10000
+          nullable: true
+          description: rollout_percent × 100; пользователь в раскатке, если bucket < threshold
+        evaluated_at:
+          type: string
+          format: date-time
+        source:
+          type: string
+          enum: [saved_configuration]
+          description: Проверяется последняя сохранённая версия, не кеш конкретного экземпляра продукта
+
+    HistoryEntry:
+      type: object
+      required: [id, config_id, key, action, before, after, actor, created_at]
+      properties:
+        id:
+          type: integer
+          format: int64
+        config_id:
+          type: integer
+          format: int64
+          nullable: true
+          description: null для действий, не относящихся к настройке (админы, регламенты)
+        key:
+          type: string
+          nullable: true
+          example: matching.timepad_enabled
+        action:
+          type: string
+          enum: [create, update, delete, revert, override_set, override_delete,
+                 admin_add, admin_remove, rollout_advance, rollout_rollback,
+                 policy_create, policy_update, policy_delete]
+        reverted_from:
+          type: integer
+          format: int64
+          nullable: true
+          description: Для action = revert — id записи истории, значение из которой вернули
+        before:
+          type: object
+          nullable: true
+          description: Изменённые поля до (null для create)
+        after:
+          type: object
+          nullable: true
+          description: Изменённые поля после (null для delete)
+        actor:
+          $ref: '#/components/schemas/UserRef'
+        created_at:
+          type: string
+          format: date-time
+
+    Admin:
+      type: object
+      required: [user_id, email, granted_by, created_at]
+      properties:
+        user_id:
+          type: integer
+          format: int64
+        email:
+          type: string
+          format: email
+        granted_by:
+          allOf:
+            - $ref: '#/components/schemas/UserRef'
+          nullable: true
+          description: null — первый администратор, назначен скриптом
+        created_at:
+          type: string
+          format: date-time
+
+    RolloutPolicyInput:
+      type: object
+      required: [name, stages, min_interval_seconds, requires_approval]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        stages:
+          type: array
+          minItems: 2
+          maxItems: 20
+          description: Строго возрастающие, 1..100, последняя — 100
+          items:
+            type: integer
+            minimum: 1
+            maximum: 100
+        min_interval_seconds:
+          type: integer
+          minimum: 0
+          description: Минимальная пауза между ступенями
+        requires_approval:
+          type: boolean
+          description: Переход на следующую ступень только по подтверждению администратора
+
+    RolloutPolicy:
+      allOf:
+        - $ref: '#/components/schemas/RolloutPolicyInput'
+        - type: object
+          required: [id, flags_count]
+          properties:
+            id:
+              type: integer
+              format: int64
+            flags_count:
+              type: integer
+              minimum: 0
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              description: |-
+                Коды OnlineConf: UNAUTHORIZED, FORBIDDEN, CSRF_INVALID, NOT_FOUND, USER_NOT_FOUND, ONLINECONF_UNAVAILABLE,
+                ALREADY_EXISTS, VERSION_CONFLICT, VALIDATION_ERROR, NOT_A_FLAG, TOO_MANY_OVERRIDES,
+                LAST_ADMIN, ROLLOUT_POLICY_VIOLATION, STAGE_TOO_EARLY, NO_ROLLOUT_POLICY,
+                ROLLOUT_FINISHED, POLICY_IN_USE, INTERNAL_SERVER_ERROR.
+                Продуктовые: FEATURE_DISABLED (403), PHOTO_LIMIT (409), PHOTO_POLICY (400).
+            message:
+              type: string
+              description: Текст для показа пользователю
+            fields:
+              type: object
+              description: Ошибки отдельных полей (для VALIDATION_ERROR)
+              additionalProperties:
+                type: string
+
+  responses:
+    Unauthorized:
+      description: >-
+        Access-токен отсутствует, недействителен или истёк. Клиенту нужно вызвать
+        POST /api/v1/auth/refresh и повторить запрос; если refresh тоже вернул 401 —
+        админка перенаправляет на /login?next=/admin/.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example: {error: {code: UNAUTHORIZED, message: Необходима авторизация}}
+    Forbidden:
+      description: Пользователь не администратор
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example: {error: {code: FORBIDDEN, message: Нет доступа к админке}}
+    ForbiddenOrCsrf:
+      description: Пользователь не администратор или неверный CSRF-токен
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            forbidden:
+              value: {error: {code: FORBIDDEN, message: Нет доступа к админке}}
+            csrf:
+              value: {error: {code: CSRF_INVALID, message: Отсутствует или неверный CSRF-токен}}
+    NotFound:
+      description: Ресурс не найден или удалён
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example: {error: {code: NOT_FOUND, message: Настройка не найдена}}
+    UserNotFound:
+      description: Пользователь с таким email или id не найден
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example: {error: {code: USER_NOT_FOUND, message: Пользователь не найден}}
+    NotFoundOrUserNotFound:
+      description: Настройка или пользователь не найдены
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            config:
+              value: {error: {code: NOT_FOUND, message: Настройка не найдена}}
+            user:
+              value: {error: {code: USER_NOT_FOUND, message: Пользователь не найден}}
+    AlreadyExists:
+      description: Такой объект уже существует
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example: {error: {code: ALREADY_EXISTS, message: Настройка profile.max_photos уже существует}}
+    VersionConflict:
+      description: Объект изменили после того, как его загрузили
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example: {error: {code: VERSION_CONFLICT, message: Настройку уже изменили, обновите страницу}}
+    ValidationError:
+      description: Некорректные данные
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            invalidValue:
+              value:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Некорректные данные
+                  fields: {value: Значение должно быть числом}
+            invalidName:
+              value:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Некорректные данные
+                  fields: {name: 'Только латиница в нижнем регистре, цифры и _, до 64 символов'}
+            outOfRange:
+              value:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Некорректные данные
+                  fields: {value: Значение должно быть целым числом от 1 до 20}
+            badJsonStructure:
+              summary: JSON корректный, но структура не подходит
+              value:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Некорректные данные
+                  fields: {value: 'allowed_mime_types: поддерживаются только image/jpeg, image/png, image/webp'}
+            policyViolation:
+              summary: '[extra] Повышение процента в обход регламента'
+              value:
+                error:
+                  code: ROLLOUT_POLICY_VIOLATION
+                  message: 'Процент повышается только по ступеням регламента: следующая — 25%'
+    OnlineConfUnavailable:
+      description: Настройки временно недоступны
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: ONLINECONF_UNAVAILABLE
+              message: Сервис настроек временно недоступен
+
+    InternalServerError:
+      description: Внутренняя ошибка сервера
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example: {error: {code: INTERNAL_SERVER_ERROR, message: Внутренняя ошибка сервера}}
+    AccountBlocked:
+      description: Аккаунт заблокирован. Фронт показывает блокировку и не вызывает refresh.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+          examples:
+            blocked:
+              value:
+                error:
+                  code: ACCOUNT_BLOCKED
+                  message: Ваш аккаунт заблокирован
+    AccessUnauthorized:
+      description: Нет действительной авторизации. Refresh допускается при ACCESS_TOKEN_EXPIRED;
+        при SESSION_REVOKED требуется новый вход, повторять refresh нельзя.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+          examples:
+            missing:
+              value:
+                error:
+                  code: UNAUTHORIZED
+                  message: Необходима авторизация
+            expired:
+              value:
+                error:
+                  code: ACCESS_TOKEN_EXPIRED
+                  message: Срок действия access-токена истёк
+            revoked:
+              value:
+                error:
+                  code: SESSION_REVOKED
+                  message: Сессия отозвана. Войдите заново
+    AuthUnavailable:
+      description: Не удалось проверить доступ через Auth или его хранилища. Запрос не
+        выполняется; завершать авторизацию или запускать refresh не нужно.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+          examples:
+            unavailable:
+              value:
+                error:
+                  code: AUTH_UNAVAILABLE
+                  message: Сервис авторизации временно недоступен
+    ForbiddenWithAccountBlocked:
+      description: Пользователь не администратор Также возвращается при блокировке аккаунта;
+        refresh не выполнять.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+          examples:
+            existing:
+              value:
+                error:
+                  code: FORBIDDEN
+                  message: Нет доступа к админке
+            accountBlocked:
+              value:
+                error:
+                  code: ACCOUNT_BLOCKED
+                  message: Ваш аккаунт заблокирован
+    ForbiddenOrCsrfWithAccountBlocked:
+      description: Пользователь не администратор или неверный CSRF-токен Также возвращается
+        при блокировке аккаунта; refresh не выполнять.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+          examples:
+            forbidden:
+              value:
+                error:
+                  code: FORBIDDEN
+                  message: Нет доступа к админке
+            csrf:
+              value:
+                error:
+                  code: CSRF_INVALID
+                  message: Отсутствует или неверный CSRF-токен
+            accountBlocked:
+              value:
+                error:
+                  code: ACCOUNT_BLOCKED
+                  message: Ваш аккаунт заблокирован

@@ -12,4 +12,4 @@ done
 pg_addr=$("${compose[@]}" port postgres 5432)
 export TEST_HISTORY_DATABASE_URL="postgres://integration:integration@${pg_addr}/integration?sslmode=disable"
 export TEST_REDIS_ADDR=$("${compose[@]}" port redis 6379)
-go test -tags=integration -race -count=1 -timeout=2m ./internal/repository/postgres/integration_tests ./internal/repository/redis/integration_tests
+go test -tags=integration -race -count=1 -timeout=2m ./services/profile/internal/repository/postgres/integration_tests ./services/profile/internal/repository/redis/integration_tests ./services/matching/internal/repository/postgres/integration_tests ./services/matching/internal/repository/redis/integration_tests

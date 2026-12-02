@@ -1,0 +1,246 @@
+syntax = "proto3";
+
+package totallyswipes.onlineconf.v1;
+
+option go_package = "dating-app/services/onlineconf/api/gen/go/onlineconf/v1;onlineconfpb";
+
+// ConfigReader отдаёт снимок настроек продуктовым сервисам
+service ConfigReader {
+  // GetSnapshot возвращает настройки по ключам, видимые клиенту или полный снимок без фильтра
+  rpc GetSnapshot(GetSnapshotRequest) returns (GetSnapshotResponse);
+}
+
+// ConfigAdmin обслуживает админку, каждый метод проверяет, что actor_id - админ
+service ConfigAdmin {
+  rpc Me(MeRequest) returns (MeResponse);
+
+  rpc ListConfigs(ListConfigsRequest) returns (ListConfigsResponse);
+  rpc GetConfig(GetConfigRequest) returns (ConfigDetails);
+  rpc CreateConfig(CreateConfigRequest) returns (Config);
+  rpc UpdateConfig(UpdateConfigRequest) returns (Config);
+  rpc DeleteConfig(DeleteConfigRequest) returns (Empty);
+
+  rpc SetOverride(SetOverrideRequest) returns (Override);
+  rpc DeleteOverride(DeleteOverrideRequest) returns (Empty);
+
+  rpc Evaluate(EvaluateRequest) returns (EvaluateResponse);
+
+  rpc ListHistory(ListHistoryRequest) returns (ListHistoryResponse);
+  rpc RevertHistory(RevertHistoryRequest) returns (Config);
+
+  rpc ListAdmins(ListAdminsRequest) returns (ListAdminsResponse);
+  rpc AddAdmin(AddAdminRequest) returns (Admin);
+  rpc RemoveAdmin(RemoveAdminRequest) returns (Empty);
+}
+
+message Empty {}
+
+message GetSnapshotRequest {
+  int64 known_revision = 1;
+  repeated string keys = 2; // scope.name
+  bool client_visible_only = 3;
+}
+
+message SnapshotEntry {
+  string scope = 1;
+  string name = 2;
+  string kind = 3;        // flag | config
+  string value_type = 4;  // bool | number | string | array | json
+  bytes value_json = 5;   // flag: true/false (enabled)
+  int32 rollout_percent = 6;
+  string rollout_salt = 7;
+  bool client_visible = 8;
+  repeated int64 include = 9;  // по возрастанию
+  repeated int64 exclude = 10; // по возрастанию
+  int32 version = 11;
+}
+
+message GetSnapshotResponse {
+  bool not_modified = 1;
+  int64 revision = 2;
+  repeated SnapshotEntry entries = 3;
+}
+
+message UserRef {
+  int64 user_id = 1;
+  string email = 2;
+}
+
+message NumberConstraints {
+  optional double min = 1;
+  optional double max = 2;
+  bool integer = 3;
+}
+
+message Config {
+  int64 id = 1;
+  string scope = 2;
+  string name = 3;
+  string kind = 4;
+  string value_type = 5;
+  bytes value_json = 6;
+  optional int32 rollout_percent = 7;
+  NumberConstraints constraints = 8; // не задано - без ограничений
+  bool client_visible = 9;
+  string description = 10;
+  int32 version = 11;
+  int32 overrides_count = 12;
+  string created_at = 13; // RFC3339
+  string updated_at = 14; // RFC3339
+  UserRef updated_by = 15;
+}
+
+message Override {
+  int64 user_id = 1;
+  string email = 2;
+  bool enabled = 3;
+  string created_at = 4;
+  UserRef created_by = 5;
+}
+
+message ConfigDetails {
+  Config config = 1;
+  repeated Override overrides = 2;
+}
+
+message MeRequest {
+  int64 actor_id = 1;
+}
+
+message MeResponse {
+  bool is_admin = 1;
+  UserRef user = 2;
+}
+
+message ListConfigsRequest {
+  int64 actor_id = 1;
+  string scope = 2;
+  string kind = 3;
+  string query = 4;
+}
+
+message ListConfigsResponse {
+  repeated Config items = 1;
+}
+
+message GetConfigRequest {
+  int64 actor_id = 1;
+  int64 id = 2;
+}
+
+message CreateConfigRequest {
+  int64 actor_id = 1;
+  string scope = 2;
+  string name = 3;
+  string kind = 4;
+  string value_type = 5;
+  bytes value_json = 6;
+  optional int32 rollout_percent = 7;
+  NumberConstraints constraints = 8;
+  bool client_visible = 9;
+  string description = 10;
+}
+
+message UpdateConfigRequest {
+  int64 actor_id = 1;
+  int64 id = 2;
+  bytes value_json = 3;
+  optional int32 rollout_percent = 4;
+  NumberConstraints constraints = 5;
+  bool client_visible = 6;
+  string description = 7;
+  int32 expected_version = 8;
+}
+
+message DeleteConfigRequest {
+  int64 actor_id = 1;
+  int64 id = 2;
+  int32 expected_version = 3;
+}
+
+message SetOverrideRequest {
+  int64 actor_id = 1;
+  int64 config_id = 2;
+  int64 user_id = 3; // либо user_id, либо email
+  string email = 4;
+  bool enabled = 5;
+}
+
+message DeleteOverrideRequest {
+  int64 actor_id = 1;
+  int64 config_id = 2;
+  int64 user_id = 3;
+}
+
+message EvaluateRequest {
+  int64 actor_id = 1;
+  int64 config_id = 2;
+  int64 user_id = 3;
+}
+
+message EvaluateResponse {
+  int64 user_id = 1;
+  bool enabled = 2;
+  string reason = 3; // globally_disabled | excluded | included | rollout | outside_rollout
+  int32 flag_version = 4;
+  int64 config_revision = 5;
+  optional int32 bucket = 6;
+  optional int32 threshold = 7;
+  string evaluated_at = 8;
+  string source = 9; // saved_configuration
+}
+
+message HistoryEntry {
+  int64 id = 1;
+  optional int64 config_id = 2;
+  string key = 3;
+  string action = 4;
+  bytes before_json = 5; // пусто - null
+  bytes after_json = 6;  // пусто - null
+  UserRef actor = 7;
+  string created_at = 8;
+  optional int64 reverted_from = 9;
+}
+
+message ListHistoryRequest {
+  int64 actor_id = 1;
+  optional int64 config_id = 2;
+  optional int64 before_id = 3;
+  int32 limit = 4;
+}
+
+message ListHistoryResponse {
+  repeated HistoryEntry items = 1;
+  optional int64 next_before_id = 2;
+}
+
+message RevertHistoryRequest {
+  int64 actor_id = 1;
+  int64 history_id = 2;
+  int32 expected_version = 3;
+}
+
+message Admin {
+  int64 user_id = 1;
+  string email = 2;
+  UserRef granted_by = 3; // не задано - первый администратор
+  string created_at = 4;
+}
+
+message ListAdminsRequest {
+  int64 actor_id = 1;
+}
+
+message ListAdminsResponse {
+  repeated Admin items = 1;
+}
+
+message AddAdminRequest {
+  int64 actor_id = 1;
+  string email = 2;
+}
+
+message RemoveAdminRequest {
+  int64 actor_id = 1;
+  int64 user_id = 2;
+}

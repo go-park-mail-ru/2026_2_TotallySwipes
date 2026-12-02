@@ -1,0 +1,13 @@
+apiVersion: 1
+
+providers:
+  - name: totally-swipes-auto
+    orgId: 1
+    folder: Totally Swipes — Автоматические
+    folderUid: totally-swipes-auto-folder
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/dashboards-auto

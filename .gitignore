@@ -13,8 +13,11 @@ coverage.out
 coverage.html
 scripts/seed/photos/*
 !scripts/seed/photos/.gitkeep
+scripts/seed/35_women_photos/
+scripts/seed/images_mens/
 
 __pycache__/
 logs/
 
 certs/
+/arifacts/
