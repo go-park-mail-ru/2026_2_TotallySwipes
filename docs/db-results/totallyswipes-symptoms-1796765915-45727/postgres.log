@@ -1,0 +1,1422 @@
+postgres-1  | The files belonging to this database system will be owned by user "postgres".
+postgres-1  | This user must also own the server process.
+postgres-1  | 
+postgres-1  | The database cluster will be initialized with locale "en_US.utf8".
+postgres-1  | The default database encoding has accordingly been set to "UTF8".
+postgres-1  | The default text search configuration will be set to "english".
+postgres-1  | 
+postgres-1  | Data page checksums are disabled.
+postgres-1  | 
+postgres-1  | fixing permissions on existing directory /var/lib/postgresql/data ... ok
+postgres-1  | creating subdirectories ... ok
+postgres-1  | selecting dynamic shared memory implementation ... posix
+postgres-1  | selecting default max_connections ... 100
+postgres-1  | selecting default shared_buffers ... 128MB
+postgres-1  | selecting default time zone ... Etc/UTC
+postgres-1  | creating configuration files ... ok
+postgres-1  | running bootstrap script ... ok
+postgres-1  | performing post-bootstrap initialization ... ok
+postgres-1  | syncing data to disk ... ok
+postgres-1  | 
+postgres-1  | Success. You can now start the database server using:
+postgres-1  | 
+postgres-1  |     pg_ctl -D /var/lib/postgresql/data -l logfile start
+postgres-1  | 
+postgres-1  | waiting for server to start....2026-12-08 21:38:36.494 UTC [50] LOG:  starting PostgreSQL 16.15 (Debian 16.15-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+postgres-1  | 2026-12-08 21:38:36.499 UTC [50] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+postgres-1  | 2026-12-08 21:38:36.503 UTC [53] LOG:  database system was shut down at 2026-12-08 21:38:36 UTC
+postgres-1  | 2026-12-08 21:38:36.511 UTC [50] LOG:  database system is ready to accept connections
+postgres-1  |  done
+postgres-1  | server started
+postgres-1  | 2026-12-08 21:38:36.650 UTC [67]  user=[unknown] db=[unknown] app=[unknown] client=[local] LOG:  connection received: host=[local]
+postgres-1  | 2026-12-08 21:38:36.656 UTC [67]  user=access_admin db=postgres app=[unknown] client=[local] LOG:  connection authorized: user=access_admin database=postgres application_name=psql
+postgres-1  | 2026-12-08 21:38:36.679 UTC [67]  user=access_admin db=postgres app=psql client=[local] LOG:  disconnection: session time: 0:00:00.029 user=access_admin database=postgres host=[local]
+postgres-1  | 2026-12-08 21:38:36.768 UTC [69]  user=[unknown] db=[unknown] app=[unknown] client=[local] LOG:  connection received: host=[local]
+postgres-1  | 2026-12-08 21:38:36.774 UTC [69]  user=access_admin db=postgres app=[unknown] client=[local] LOG:  connection authorized: user=access_admin database=postgres application_name=psql
+postgres-1  | 2026-12-08 21:38:36.781 UTC [69]  user=access_admin db=postgres app=psql client=[local] LOG:  statement: CREATE DATABASE "access_test" ;
+postgres-1  | CREATE DATABASE
+postgres-1  | 2026-12-08 21:38:36.798 UTC [69]  user=access_admin db=postgres app=psql client=[local] LOG:  disconnection: session time: 0:00:00.029 user=access_admin database=postgres host=[local]
+postgres-1  | 
+postgres-1  | 
+postgres-1  | /usr/local/bin/docker-entrypoint.sh: sourcing /docker-entrypoint-initdb.d/10_postgis.sh
+postgres-1  | 2026-12-08 21:38:36.887 UTC [71]  user=[unknown] db=[unknown] app=[unknown] client=[local] LOG:  connection received: host=[local]
+postgres-1  | 2026-12-08 21:38:36.892 UTC [71]  user=access_admin db=access_test app=[unknown] client=[local] LOG:  connection authorized: user=access_admin database=access_test application_name=psql
+postgres-1  | 2026-12-08 21:38:36.900 UTC [71]  user=access_admin db=access_test app=psql client=[local] LOG:  statement: CREATE DATABASE template_postgis IS_TEMPLATE true;
+postgres-1  | CREATE DATABASE
+postgres-1  | 2026-12-08 21:38:36.917 UTC [71]  user=access_admin db=access_test app=psql client=[local] LOG:  disconnection: session time: 0:00:00.030 user=access_admin database=access_test host=[local]
+postgres-1  | Loading PostGIS extensions into template_postgis
+postgres-1  | 2026-12-08 21:38:37.003 UTC [73]  user=[unknown] db=[unknown] app=[unknown] client=[local] LOG:  connection received: host=[local]
+postgres-1  | 2026-12-08 21:38:37.009 UTC [73]  user=access_admin db=template_postgis app=[unknown] client=[local] LOG:  connection authorized: user=access_admin database=template_postgis application_name=psql
+postgres-1  | 2026-12-08 21:38:37.017 UTC [73]  user=access_admin db=template_postgis app=psql client=[local] LOG:  statement: CREATE EXTENSION IF NOT EXISTS postgis;
+postgres-1  | CREATE EXTENSION
+postgres-1  | 2026-12-08 21:38:37.255 UTC [73]  user=access_admin db=template_postgis app=psql client=[local] LOG:  statement: CREATE EXTENSION IF NOT EXISTS postgis_topology;
+postgres-1  | CREATE EXTENSION
+postgres-1  | 2026-12-08 21:38:37.278 UTC [74]  user=[unknown] db=[unknown] app=[unknown] client=[local] LOG:  connection received: host=[local]
+postgres-1  | 2026-12-08 21:38:37.283 UTC [74]  user=access_admin db=template_postgis app=[unknown] client=[local] LOG:  connection authorized: user=access_admin database=template_postgis application_name=psql
+postgres-1  | You are now connected to database "template_postgis" as user "access_admin".
+postgres-1  | 2026-12-08 21:38:37.288 UTC [73]  user=access_admin db=template_postgis app=psql client=[local] LOG:  disconnection: session time: 0:00:00.285 user=access_admin database=template_postgis host=[local]
+postgres-1  | DO
+postgres-1  | 2026-12-08 21:38:37.486 UTC [74]  user=access_admin db=template_postgis app=psql client=[local] LOG:  disconnection: session time: 0:00:00.208 user=access_admin database=template_postgis host=[local]
+postgres-1  | Loading PostGIS extensions into access_test
+postgres-1  | 2026-12-08 21:38:37.575 UTC [76]  user=[unknown] db=[unknown] app=[unknown] client=[local] LOG:  connection received: host=[local]
+postgres-1  | 2026-12-08 21:38:37.580 UTC [76]  user=access_admin db=access_test app=[unknown] client=[local] LOG:  connection authorized: user=access_admin database=access_test application_name=psql
+postgres-1  | 2026-12-08 21:38:37.587 UTC [76]  user=access_admin db=access_test app=psql client=[local] LOG:  statement: CREATE EXTENSION IF NOT EXISTS postgis;
+postgres-1  | CREATE EXTENSION
+postgres-1  | 2026-12-08 21:38:37.831 UTC [76]  user=access_admin db=access_test app=psql client=[local] LOG:  statement: CREATE EXTENSION IF NOT EXISTS postgis_topology;
+postgres-1  | CREATE EXTENSION
+postgres-1  | 2026-12-08 21:38:37.854 UTC [84]  user=[unknown] db=[unknown] app=[unknown] client=[local] LOG:  connection received: host=[local]
+postgres-1  | 2026-12-08 21:38:37.860 UTC [84]  user=access_admin db=access_test app=[unknown] client=[local] LOG:  connection authorized: user=access_admin database=access_test application_name=psql
+postgres-1  | You are now connected to database "access_test" as user "access_admin".
+postgres-1  | 2026-12-08 21:38:37.865 UTC [76]  user=access_admin db=access_test app=psql client=[local] LOG:  disconnection: session time: 0:00:00.290 user=access_admin database=access_test host=[local]
+postgres-1  | DO
+postgres-1  | 2026-12-08 21:38:38.066 UTC [84]  user=access_admin db=access_test app=psql client=[local] LOG:  disconnection: session time: 0:00:00.211 user=access_admin database=access_test host=[local]
+postgres-1  | 
+postgres-1  | 2026-12-08 21:38:38.076 UTC [50] LOG:  received fast shutdown request
+postgres-1  | 2026-12-08 21:38:38.076 UTC [50] LOG:  aborting any active transactions
+postgres-1  | waiting for server to shut down....2026-12-08 21:38:38.080 UTC [50] LOG:  background worker "logical replication launcher" (PID 56) exited with exit code 1
+postgres-1  | 2026-12-08 21:38:38.080 UTC [51] LOG:  shutting down
+postgres-1  | 2026-12-08 21:38:38.080 UTC [51] LOG:  checkpoint starting: shutdown immediate
+postgres-1  | 2026-12-08 21:38:38.095 UTC [51] LOG:  checkpoint complete: wrote 4455 buffers (13.6%); 0 WAL file(s) added, 0 removed, 2 recycled; write=0.011 s, sync=0.002 s, total=0.015 s; sync files=961, longest=0.001 s, average=0.000 s; distance=34754 kB, estimate=34754 kB; lsn=0/36E32B8, redo lsn=0/36E32B8
+postgres-1  | 2026-12-08 21:38:38.105 UTC [50] LOG:  database system is shut down
+postgres-1  |  done
+postgres-1  | server stopped
+postgres-1  | 
+postgres-1  | PostgreSQL init process complete; ready for start up.
+postgres-1  | 
+postgres-1  | 2026-12-08 21:38:38.241 UTC [1] LOG:  starting PostgreSQL 16.15 (Debian 16.15-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+postgres-1  | 2026-12-08 21:38:38.243 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
+postgres-1  | 2026-12-08 21:38:38.243 UTC [1] LOG:  listening on IPv6 address "::", port 5432
+postgres-1  | 2026-12-08 21:38:38.246 UTC [1] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+postgres-1  | 2026-12-08 21:38:38.249 UTC [89] LOG:  database system was shut down at 2026-12-08 21:38:38 UTC
+postgres-1  | 2026-12-08 21:38:38.257 UTC [1] LOG:  database system is ready to accept connections
+postgres-1  | 2026-12-08 21:38:38.922 UTC [100]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=45972
+postgres-1  | 2026-12-08 21:38:39.210 UTC [107]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=45988
+postgres-1  | 2026-12-08 21:38:39.232 UTC [107]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="access_admin" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:39.232 UTC [107]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=access_admin database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:39.245 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE EXTENSION IF NOT EXISTS btree_gist;
+postgres-1  | 2026-12-08 21:38:39.274 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE "user" (
+postgres-1  | 	    "id" BIGINT GENERATED ALWAYS AS IDENTITY NOT NULL PRIMARY KEY,
+postgres-1  | 	    "email" TEXT NOT NULL UNIQUE,
+postgres-1  | 	    "password_hash" TEXT NOT NULL,
+postgres-1  | 	    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    "updated_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    CONSTRAINT "user_id_positive" CHECK (id > 0),
+postgres-1  | 	    CONSTRAINT "user_email_valid" CHECK (char_length(email) BETWEEN 1 AND 254 AND email !~ '[[:space:]]'),
+postgres-1  | 	    CONSTRAINT "user_password_hash_nonblank" CHECK (password_hash ~ '[^[:space:]]'),
+postgres-1  | 	    CONSTRAINT "user_created_at_finite" CHECK (isfinite(created_at)),
+postgres-1  | 	    CONSTRAINT "user_updated_at_finite" CHECK (isfinite(updated_at)),
+postgres-1  | 	    CONSTRAINT "user_updated_not_before_created" CHECK (updated_at >= created_at)
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:39.284 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE "profile" (
+postgres-1  | 	    "id" BIGINT GENERATED ALWAYS AS IDENTITY NOT NULL PRIMARY KEY,
+postgres-1  | 	    "user_id" BIGINT NOT NULL UNIQUE,
+postgres-1  | 	    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    "updated_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    CONSTRAINT "profile_id_positive" CHECK (id > 0),
+postgres-1  | 	    CONSTRAINT "profile_created_at_finite" CHECK (isfinite(created_at)),
+postgres-1  | 	    CONSTRAINT "profile_updated_at_finite" CHECK (isfinite(updated_at)),
+postgres-1  | 	    CONSTRAINT "profile_updated_not_before_created" CHECK (updated_at >= created_at),
+postgres-1  | 	    CONSTRAINT "profile_owner" FOREIGN KEY ("user_id")
+postgres-1  | 	        REFERENCES "user" ("id") ON DELETE CASCADE ON UPDATE RESTRICT
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:39.287 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE "profile_version" (
+postgres-1  | 	    "id" BIGINT GENERATED ALWAYS AS IDENTITY NOT NULL PRIMARY KEY,
+postgres-1  | 	    "profile_id" BIGINT NOT NULL,
+postgres-1  | 	    "revision" INTEGER NOT NULL,
+postgres-1  | 	    "recorded_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    -- Поля анкеты заполняются по шагам онбординга, поэтому все необязательны.
+postgres-1  | 	    -- Обязательный минимум для показа в ленте проверяет backend.
+postgres-1  | 	    "name" TEXT,
+postgres-1  | 	    "birth_date" DATE,
+postgres-1  | 	    "sex" TEXT,
+postgres-1  | 	    "dating_goal" TEXT,
+postgres-1  | 	    "about_me" TEXT,
+postgres-1  | 	    "search_sex" TEXT,
+postgres-1  | 	    "search_age_from" INTEGER,
+postgres-1  | 	    "search_age_to" INTEGER,
+postgres-1  | 	    UNIQUE ("profile_id", "revision"),
+postgres-1  | 	    CONSTRAINT "profile_version_id_positive" CHECK (id > 0),
+postgres-1  | 	    CONSTRAINT "profile_version_revision_positive" CHECK (revision > 0),
+postgres-1  | 	    CONSTRAINT "profile_version_recorded_at_finite" CHECK (isfinite(recorded_at)),
+postgres-1  | 	    CONSTRAINT "profile_version_birth_date_finite" CHECK (isfinite(birth_date)),
+postgres-1  | 	    CONSTRAINT "profile_version_sex_valid" CHECK (sex IN ('male', 'female')),
+postgres-1  | 	    CONSTRAINT "profile_version_name_valid" CHECK (char_length(name) BETWEEN 1 AND 100 AND name ~ '[^[:space:]]'),
+postgres-1  | 	    CONSTRAINT "profile_version_dating_goal_valid" CHECK (dating_goal IN ('relationship', 'friendship', 'casual')),
+postgres-1  | 	    CONSTRAINT "profile_version_search_sex_valid" CHECK (search_sex IN ('male', 'female', 'all')),
+postgres-1  | 	    CONSTRAINT "profile_version_search_age_valid" CHECK (search_age_from >= 18 AND search_age_to >= search_age_from),
+postgres-1  | 	    CONSTRAINT "profile_version_search_age_pair" CHECK ((search_age_from IS NULL) = (search_age_to IS NULL)),
+postgres-1  | 	    CONSTRAINT "version_owner" FOREIGN KEY ("profile_id")
+postgres-1  | 	        REFERENCES "profile" ("id") ON DELETE CASCADE ON UPDATE RESTRICT
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:39.289 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE "profile_psycho" (
+postgres-1  | 	    "id" BIGINT GENERATED ALWAYS AS IDENTITY NOT NULL PRIMARY KEY,
+postgres-1  | 	    "profile_id" BIGINT NOT NULL,
+postgres-1  | 	    "revision" INTEGER NOT NULL,
+postgres-1  | 	    "recorded_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    "openness" NUMERIC,
+postgres-1  | 	    "conscientiousness" NUMERIC,
+postgres-1  | 	    "extraversion" NUMERIC,
+postgres-1  | 	    "agreeableness" NUMERIC,
+postgres-1  | 	    "neuroticism" NUMERIC,
+postgres-1  | 	    "personality_type" TEXT NULL,
+postgres-1  | 	    UNIQUE ("profile_id", "revision"),
+postgres-1  | 	    CONSTRAINT "profile_psycho_id_positive" CHECK (id > 0),
+postgres-1  | 	    CONSTRAINT "profile_psycho_revision_positive" CHECK (revision > 0),
+postgres-1  | 	    CONSTRAINT "profile_psycho_recorded_at_finite" CHECK (isfinite(recorded_at)),
+postgres-1  | 	    CONSTRAINT "profile_psycho_scores_complete" CHECK (( openness IS NULL AND conscientiousness IS NULL AND extraversion IS NULL AND agreeableness IS NULL AND neuroticism IS NULL ) OR ( openness IS NOT NULL AND conscientiousness IS NOT NULL AND extraversion IS NOT NULL AND agreeableness IS NOT NULL AND neuroticism IS NOT NULL )),
+postgres-1  | 	    CONSTRAINT "profile_psycho_openness_finite" CHECK (openness <> 'NaN'::numeric AND openness <> 'Infinity'::numeric AND openness <> '-Infinity'::numeric),
+postgres-1  | 	    CONSTRAINT "profile_psycho_conscientiousness_finite" CHECK (conscientiousness <> 'NaN'::numeric AND conscientiousness <> 'Infinity'::numeric AND conscientiousness <> '-Infinity'::numeric),
+postgres-1  | 	    CONSTRAINT "profile_psycho_extraversion_finite" CHECK (extraversion <> 'NaN'::numeric AND extraversion <> 'Infinity'::numeric AND extraversion <> '-Infinity'::numeric),
+postgres-1  | 	    CONSTRAINT "profile_psycho_agreeableness_finite" CHECK (agreeableness <> 'NaN'::numeric AND agreeableness <> 'Infinity'::numeric AND agreeableness <> '-Infinity'::numeric),
+postgres-1  | 	    CONSTRAINT "profile_psycho_neuroticism_finite" CHECK (neuroticism <> 'NaN'::numeric AND neuroticism <> 'Infinity'::numeric AND neuroticism <> '-Infinity'::numeric),
+postgres-1  | 	    CONSTRAINT "profile_psycho_personality_type_valid" CHECK (personality_type IN (
+postgres-1  | 	        'EXPLORER', 'VISIONARY', 'STRATEGIST', 'INVENTOR', 'DREAMER', 'CURATOR', 'INSPIRER', 'DEBATER',
+postgres-1  | 	        'ORGANIZER', 'CONNECTOR', 'COMPANION', 'DRIVER', 'ANCHOR', 'CRAFTSPERSON', 'OBSERVER', 'KEEPER'
+postgres-1  | 	    )),
+postgres-1  | 	    CONSTRAINT "profile_psycho_personality_type_needs_scores" CHECK (personality_type IS NULL OR openness IS NOT NULL),
+postgres-1  | 	    CONSTRAINT "psycho_owner" FOREIGN KEY ("profile_id")
+postgres-1  | 	        REFERENCES "profile" ("id") ON DELETE CASCADE ON UPDATE RESTRICT
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:39.291 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE "user_answer" (
+postgres-1  | 	    "profile_psycho_id" BIGINT NOT NULL,
+postgres-1  | 	    "question_no" SMALLINT NOT NULL,
+postgres-1  | 	    "answer_value" SMALLINT NOT NULL,
+postgres-1  | 	    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    PRIMARY KEY ("profile_psycho_id", "question_no"),
+postgres-1  | 	    CONSTRAINT "user_answer_question_no_valid" CHECK (question_no BETWEEN 1 AND 10),
+postgres-1  | 	    CONSTRAINT "user_answer_value_valid" CHECK (answer_value BETWEEN 1 AND 7),
+postgres-1  | 	    CONSTRAINT "user_answer_created_at_finite" CHECK (isfinite(created_at)),
+postgres-1  | 	    CONSTRAINT "answer_result" FOREIGN KEY ("profile_psycho_id")
+postgres-1  | 	        REFERENCES "profile_psycho" ("id") ON DELETE CASCADE ON UPDATE RESTRICT
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:39.291 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE "plan" (
+postgres-1  | 	    "id" BIGINT GENERATED ALWAYS AS IDENTITY NOT NULL PRIMARY KEY,
+postgres-1  | 	    "name" TEXT NOT NULL UNIQUE,
+postgres-1  | 	    "ads_enabled" BOOLEAN NOT NULL DEFAULT TRUE,
+postgres-1  | 	    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    "updated_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    CONSTRAINT "plan_id_positive" CHECK (id > 0),
+postgres-1  | 	    CONSTRAINT "plan_name_valid" CHECK (char_length(name) BETWEEN 1 AND 100 AND name ~ '[^[:space:]]'),
+postgres-1  | 	    CONSTRAINT "plan_created_at_finite" CHECK (isfinite(created_at)),
+postgres-1  | 	    CONSTRAINT "plan_updated_at_finite" CHECK (isfinite(updated_at)),
+postgres-1  | 	    CONSTRAINT "plan_updated_not_before_created" CHECK (updated_at >= created_at)
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:39.292 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE "subscription" (
+postgres-1  | 	    "id" BIGINT GENERATED ALWAYS AS IDENTITY NOT NULL PRIMARY KEY,
+postgres-1  | 	    "user_id" BIGINT NOT NULL,
+postgres-1  | 	    "plan_id" BIGINT NOT NULL,
+postgres-1  | 	    "starts_at" TIMESTAMPTZ NOT NULL,
+postgres-1  | 	    "ends_at" TIMESTAMPTZ NOT NULL,
+postgres-1  | 	    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    "updated_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    CONSTRAINT "subscription_id_positive" CHECK (id > 0),
+postgres-1  | 	    CONSTRAINT "subscription_period_finite" CHECK (isfinite(starts_at) AND isfinite(ends_at)),
+postgres-1  | 	    CONSTRAINT "subscription_period_valid" CHECK (ends_at > starts_at),
+postgres-1  | 	    CONSTRAINT "subscription_no_overlap" EXCLUDE USING gist (
+postgres-1  | 	        user_id WITH =,
+postgres-1  | 	        tstzrange(starts_at, ends_at, '[)') WITH &&
+postgres-1  | 	    ),
+postgres-1  | 	    CONSTRAINT "subscription_created_at_finite" CHECK (isfinite(created_at)),
+postgres-1  | 	    CONSTRAINT "subscription_updated_at_finite" CHECK (isfinite(updated_at)),
+postgres-1  | 	    CONSTRAINT "subscription_updated_not_before_created" CHECK (updated_at >= created_at),
+postgres-1  | 	    CONSTRAINT "subscription_user" FOREIGN KEY ("user_id")
+postgres-1  | 	        REFERENCES "user" ("id") ON DELETE CASCADE ON UPDATE RESTRICT,
+postgres-1  | 	    CONSTRAINT "subscription_plan" FOREIGN KEY ("plan_id")
+postgres-1  | 	        REFERENCES "plan" ("id") ON DELETE RESTRICT ON UPDATE RESTRICT
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:39.294 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE "tag" (
+postgres-1  | 	    "id" BIGINT GENERATED ALWAYS AS IDENTITY NOT NULL PRIMARY KEY,
+postgres-1  | 	    "name" TEXT NOT NULL UNIQUE,
+postgres-1  | 	    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    "updated_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    CONSTRAINT "tag_id_positive" CHECK (id > 0),
+postgres-1  | 	    CONSTRAINT "tag_name_valid" CHECK (char_length(name) BETWEEN 1 AND 100 AND name ~ '[^[:space:]]'),
+postgres-1  | 	    CONSTRAINT "tag_created_at_finite" CHECK (isfinite(created_at)),
+postgres-1  | 	    CONSTRAINT "tag_updated_at_finite" CHECK (isfinite(updated_at)),
+postgres-1  | 	    CONSTRAINT "tag_updated_not_before_created" CHECK (updated_at >= created_at)
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:39.295 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE "profile_tag" (
+postgres-1  | 	    "profile_version_id" BIGINT NOT NULL,
+postgres-1  | 	    "tag_id" BIGINT NOT NULL,
+postgres-1  | 	    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    PRIMARY KEY ("profile_version_id", "tag_id"),
+postgres-1  | 	    CONSTRAINT "profile_tag_created_at_finite" CHECK (isfinite(created_at)),
+postgres-1  | 	    CONSTRAINT "profile_tag_version" FOREIGN KEY ("profile_version_id")
+postgres-1  | 	        REFERENCES "profile_version" ("id") ON DELETE CASCADE ON UPDATE RESTRICT,
+postgres-1  | 	    CONSTRAINT "profile_tag_tag" FOREIGN KEY ("tag_id")
+postgres-1  | 	        REFERENCES "tag" ("id") ON DELETE RESTRICT ON UPDATE RESTRICT
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:39.295 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE "report_type" (
+postgres-1  | 	    "id" BIGINT GENERATED ALWAYS AS IDENTITY NOT NULL PRIMARY KEY,
+postgres-1  | 	    "name" TEXT NOT NULL UNIQUE,
+postgres-1  | 	    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    "updated_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    CONSTRAINT "report_type_id_positive" CHECK (id > 0),
+postgres-1  | 	    CONSTRAINT "report_type_name_valid" CHECK (char_length(name) BETWEEN 1 AND 100 AND name ~ '[^[:space:]]'),
+postgres-1  | 	    CONSTRAINT "report_type_created_at_finite" CHECK (isfinite(created_at)),
+postgres-1  | 	    CONSTRAINT "report_type_updated_at_finite" CHECK (isfinite(updated_at)),
+postgres-1  | 	    CONSTRAINT "report_type_updated_not_before_created" CHECK (updated_at >= created_at)
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:39.296 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE "report" (
+postgres-1  | 	    "id" BIGINT GENERATED ALWAYS AS IDENTITY NOT NULL PRIMARY KEY,
+postgres-1  | 	    "author_id" BIGINT NOT NULL,
+postgres-1  | 	    "reported_user_id" BIGINT NOT NULL,
+postgres-1  | 	    "report_type_id" BIGINT NOT NULL,
+postgres-1  | 	    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    "updated_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    UNIQUE ("author_id", "reported_user_id", "report_type_id"),
+postgres-1  | 	    CONSTRAINT "report_id_positive" CHECK (id > 0),
+postgres-1  | 	    CONSTRAINT "report_not_self" CHECK (author_id <> reported_user_id),
+postgres-1  | 	    CONSTRAINT "report_created_at_finite" CHECK (isfinite(created_at)),
+postgres-1  | 	    CONSTRAINT "report_updated_at_finite" CHECK (isfinite(updated_at)),
+postgres-1  | 	    CONSTRAINT "report_updated_not_before_created" CHECK (updated_at >= created_at),
+postgres-1  | 	    CONSTRAINT "report_author" FOREIGN KEY ("author_id")
+postgres-1  | 	        REFERENCES "user" ("id") ON DELETE CASCADE ON UPDATE RESTRICT,
+postgres-1  | 	    CONSTRAINT "report_target" FOREIGN KEY ("reported_user_id")
+postgres-1  | 	        REFERENCES "user" ("id") ON DELETE CASCADE ON UPDATE RESTRICT,
+postgres-1  | 	    CONSTRAINT "report_type_ref" FOREIGN KEY ("report_type_id")
+postgres-1  | 	        REFERENCES "report_type" ("id") ON DELETE RESTRICT ON UPDATE RESTRICT
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:39.297 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE "photo" (
+postgres-1  | 	    "id" BIGINT GENERATED ALWAYS AS IDENTITY NOT NULL PRIMARY KEY,
+postgres-1  | 	    "profile_id" BIGINT NOT NULL,
+postgres-1  | 	    "storage_key" TEXT NOT NULL UNIQUE,
+postgres-1  | 	    "position" SMALLINT NOT NULL,
+postgres-1  | 	    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    "updated_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    -- DEFERRABLE: при удалении фото оставшиеся сдвигаются одним UPDATE,
+postgres-1  | 	    -- уникальность проверяется в конце оператора, а не на каждой строке.
+postgres-1  | 	    CONSTRAINT "photo_profile_position_key" UNIQUE ("profile_id", "position") DEFERRABLE INITIALLY IMMEDIATE,
+postgres-1  | 	    CONSTRAINT "photo_id_positive" CHECK (id > 0),
+postgres-1  | 	    CONSTRAINT "photo_storage_key_valid" CHECK (storage_key ~ '[^[:space:]]' AND char_length(storage_key) <= 1024),
+postgres-1  | 	    CONSTRAINT "photo_position_valid" CHECK (position BETWEEN 1 AND 6),
+postgres-1  | 	    CONSTRAINT "photo_created_at_finite" CHECK (isfinite(created_at)),
+postgres-1  | 	    CONSTRAINT "photo_updated_at_finite" CHECK (isfinite(updated_at)),
+postgres-1  | 	    CONSTRAINT "photo_updated_not_before_created" CHECK (updated_at >= created_at),
+postgres-1  | 	    CONSTRAINT "photo_profile" FOREIGN KEY ("profile_id")
+postgres-1  | 	        REFERENCES "profile" ("id") ON DELETE CASCADE ON UPDATE RESTRICT
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:39.298 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE "photo_comment" (
+postgres-1  | 	    "id" BIGINT GENERATED ALWAYS AS IDENTITY NOT NULL PRIMARY KEY,
+postgres-1  | 	    "author_id" BIGINT NOT NULL,
+postgres-1  | 	    "photo_id" BIGINT NOT NULL,
+postgres-1  | 	    "body" TEXT NOT NULL,
+postgres-1  | 	    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    "updated_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    CONSTRAINT "photo_comment_id_positive" CHECK (id > 0),
+postgres-1  | 	    CONSTRAINT "photo_comment_body_valid" CHECK (char_length(body) BETWEEN 1 AND 2000 AND body ~ '[^[:space:]]'),
+postgres-1  | 	    CONSTRAINT "photo_comment_created_at_finite" CHECK (isfinite(created_at)),
+postgres-1  | 	    CONSTRAINT "photo_comment_updated_at_finite" CHECK (isfinite(updated_at)),
+postgres-1  | 	    CONSTRAINT "photo_comment_updated_not_before_created" CHECK (updated_at >= created_at),
+postgres-1  | 	    CONSTRAINT "photo_comment_author" FOREIGN KEY ("author_id")
+postgres-1  | 	        REFERENCES "user" ("id") ON DELETE CASCADE ON UPDATE RESTRICT,
+postgres-1  | 	    CONSTRAINT "photo_comment_photo" FOREIGN KEY ("photo_id")
+postgres-1  | 	        REFERENCES "photo" ("id") ON DELETE CASCADE ON UPDATE RESTRICT
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:39.299 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE "profile_like" (
+postgres-1  | 	    "id" BIGINT GENERATED ALWAYS AS IDENTITY NOT NULL PRIMARY KEY,
+postgres-1  | 	    "author_id" BIGINT NOT NULL,
+postgres-1  | 	    "profile_id" BIGINT NOT NULL,
+postgres-1  | 	    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    UNIQUE ("author_id", "profile_id"),
+postgres-1  | 	    CONSTRAINT "profile_like_id_positive" CHECK (id > 0),
+postgres-1  | 	    CONSTRAINT "profile_like_created_at_finite" CHECK (isfinite(created_at)),
+postgres-1  | 	    CONSTRAINT "profile_like_author" FOREIGN KEY ("author_id")
+postgres-1  | 	        REFERENCES "user" ("id") ON DELETE CASCADE ON UPDATE RESTRICT,
+postgres-1  | 	    CONSTRAINT "profile_like_profile" FOREIGN KEY ("profile_id")
+postgres-1  | 	        REFERENCES "profile" ("id") ON DELETE CASCADE ON UPDATE RESTRICT
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:39.299 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE "match" (
+postgres-1  | 	    "id" BIGINT GENERATED ALWAYS AS IDENTITY NOT NULL PRIMARY KEY,
+postgres-1  | 	    "first_user_id" BIGINT NOT NULL,
+postgres-1  | 	    "second_user_id" BIGINT NOT NULL,
+postgres-1  | 	    "access_to_message" BOOLEAN NOT NULL DEFAULT TRUE,
+postgres-1  | 	    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    "updated_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    UNIQUE ("first_user_id", "second_user_id"),
+postgres-1  | 	    CONSTRAINT "match_id_positive" CHECK (id > 0),
+postgres-1  | 	    CONSTRAINT "match_users_canonical_order" CHECK (first_user_id < second_user_id),
+postgres-1  | 	    CONSTRAINT "match_created_at_finite" CHECK (isfinite(created_at)),
+postgres-1  | 	    CONSTRAINT "match_updated_at_finite" CHECK (isfinite(updated_at)),
+postgres-1  | 	    CONSTRAINT "match_updated_not_before_created" CHECK (updated_at >= created_at),
+postgres-1  | 	    CONSTRAINT "match_first_user" FOREIGN KEY ("first_user_id")
+postgres-1  | 	        REFERENCES "user" ("id") ON DELETE CASCADE ON UPDATE RESTRICT,
+postgres-1  | 	    CONSTRAINT "match_second_user" FOREIGN KEY ("second_user_id")
+postgres-1  | 	        REFERENCES "user" ("id") ON DELETE CASCADE ON UPDATE RESTRICT
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:39.300 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE "message" (
+postgres-1  | 	    "id" BIGINT GENERATED ALWAYS AS IDENTITY NOT NULL PRIMARY KEY,
+postgres-1  | 	    "match_id" BIGINT NOT NULL,
+postgres-1  | 	    "sender_id" BIGINT NOT NULL,
+postgres-1  | 	    "body" TEXT NOT NULL,
+postgres-1  | 	    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    "updated_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    CONSTRAINT "message_id_positive" CHECK (id > 0),
+postgres-1  | 	    CONSTRAINT "message_body_valid" CHECK (char_length(body) BETWEEN 1 AND 10000 AND body ~ '[^[:space:]]'),
+postgres-1  | 	    CONSTRAINT "message_created_at_finite" CHECK (isfinite(created_at)),
+postgres-1  | 	    CONSTRAINT "message_updated_at_finite" CHECK (isfinite(updated_at)),
+postgres-1  | 	    CONSTRAINT "message_updated_not_before_created" CHECK (updated_at >= created_at),
+postgres-1  | 	    CONSTRAINT "message_match" FOREIGN KEY ("match_id")
+postgres-1  | 	        REFERENCES "match" ("id") ON DELETE CASCADE ON UPDATE RESTRICT,
+postgres-1  | 	    CONSTRAINT "message_sender" FOREIGN KEY ("sender_id")
+postgres-1  | 	        REFERENCES "user" ("id") ON DELETE CASCADE ON UPDATE RESTRICT
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:39.301 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE FUNCTION reject_history_update() RETURNS trigger
+postgres-1  | 	LANGUAGE plpgsql AS $$
+postgres-1  | 	BEGIN
+postgres-1  | 	    RAISE EXCEPTION '% rows cannot be updated; create a new record instead', TG_TABLE_NAME
+postgres-1  | 	        USING ERRCODE = '23514', CONSTRAINT = TG_NAME;
+postgres-1  | 	END;
+postgres-1  | 	$$;
+postgres-1  | 2026-12-08 21:38:39.303 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TRIGGER user_answer_no_update
+postgres-1  | 	    BEFORE UPDATE ON user_answer
+postgres-1  | 	    FOR EACH ROW EXECUTE FUNCTION reject_history_update();
+postgres-1  | 2026-12-08 21:38:39.303 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TRIGGER profile_tag_no_update
+postgres-1  | 	    BEFORE UPDATE ON profile_tag
+postgres-1  | 	    FOR EACH ROW EXECUTE FUNCTION reject_history_update();
+postgres-1  | 2026-12-08 21:38:39.303 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TRIGGER profile_like_no_update
+postgres-1  | 	    BEFORE UPDATE ON profile_like
+postgres-1  | 	    FOR EACH ROW EXECUTE FUNCTION reject_history_update();
+postgres-1  | 2026-12-08 21:38:39.303 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TRIGGER profile_version_no_update
+postgres-1  | 	    BEFORE UPDATE ON profile_version
+postgres-1  | 	    FOR EACH ROW EXECUTE FUNCTION reject_history_update();
+postgres-1  | 2026-12-08 21:38:39.303 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE FUNCTION protect_completed_psycho() RETURNS trigger
+postgres-1  | 	LANGUAGE plpgsql AS $$
+postgres-1  | 	BEGIN
+postgres-1  | 	    IF OLD.openness IS NOT NULL OR
+postgres-1  | 	       (NEW.id, NEW.profile_id, NEW.revision, NEW.recorded_at)
+postgres-1  | 	       IS DISTINCT FROM
+postgres-1  | 	       (OLD.id, OLD.profile_id, OLD.revision, OLD.recorded_at)
+postgres-1  | 	    THEN
+postgres-1  | 	        RAISE EXCEPTION 'psycho result % cannot be rewritten', OLD.id
+postgres-1  | 	            USING ERRCODE = '23514', CONSTRAINT = 'profile_psycho_no_rewrite';
+postgres-1  | 	    END IF;
+postgres-1  | 	    RETURN NEW;
+postgres-1  | 	END;
+postgres-1  | 	$$;
+postgres-1  | 2026-12-08 21:38:39.304 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TRIGGER profile_psycho_no_rewrite
+postgres-1  | 	    BEFORE UPDATE ON profile_psycho
+postgres-1  | 	    FOR EACH ROW EXECUTE FUNCTION protect_completed_psycho();
+postgres-1  | 2026-12-08 21:38:39.304 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE FUNCTION protect_history_delete() RETURNS trigger
+postgres-1  | 	LANGUAGE plpgsql AS $$
+postgres-1  | 	DECLARE
+postgres-1  | 	    owner_exists BOOLEAN;
+postgres-1  | 	BEGIN
+postgres-1  | 	    CASE TG_TABLE_NAME
+postgres-1  | 	        WHEN 'user_answer' THEN
+postgres-1  | 	            SELECT EXISTS (SELECT 1 FROM profile_psycho WHERE id = OLD.profile_psycho_id)
+postgres-1  | 	                INTO owner_exists;
+postgres-1  | 	        WHEN 'profile_tag' THEN
+postgres-1  | 	            SELECT EXISTS (SELECT 1 FROM profile_version WHERE id = OLD.profile_version_id)
+postgres-1  | 	                INTO owner_exists;
+postgres-1  | 	        WHEN 'profile_like' THEN
+postgres-1  | 	            SELECT EXISTS (SELECT 1 FROM "user" WHERE id = OLD.author_id)
+postgres-1  | 	               AND EXISTS (SELECT 1 FROM profile WHERE id = OLD.profile_id)
+postgres-1  | 	                INTO owner_exists;
+postgres-1  | 	        WHEN 'profile_version', 'profile_psycho' THEN
+postgres-1  | 	            SELECT EXISTS (SELECT 1 FROM profile WHERE id = OLD.profile_id)
+postgres-1  | 	                INTO owner_exists;
+postgres-1  | 	        ELSE
+postgres-1  | 	            RAISE EXCEPTION 'unsupported history table: %', TG_TABLE_NAME;
+postgres-1  | 	    END CASE;
+postgres-1  | 	
+postgres-1  | 	    IF owner_exists THEN
+postgres-1  | 	        RAISE EXCEPTION '% historical rows cannot be deleted directly', TG_TABLE_NAME
+postgres-1  | 	            USING ERRCODE = '23514', CONSTRAINT = TG_NAME;
+postgres-1  | 	    END IF;
+postgres-1  | 	    RETURN OLD;
+postgres-1  | 	END;
+postgres-1  | 	$$;
+postgres-1  | 2026-12-08 21:38:39.305 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TRIGGER user_answer_no_delete
+postgres-1  | 	    BEFORE DELETE ON user_answer
+postgres-1  | 	    FOR EACH ROW EXECUTE FUNCTION protect_history_delete();
+postgres-1  | 2026-12-08 21:38:39.305 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TRIGGER profile_tag_no_delete
+postgres-1  | 	    BEFORE DELETE ON profile_tag
+postgres-1  | 	    FOR EACH ROW EXECUTE FUNCTION protect_history_delete();
+postgres-1  | 2026-12-08 21:38:39.305 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TRIGGER profile_like_no_delete
+postgres-1  | 	    BEFORE DELETE ON profile_like
+postgres-1  | 	    FOR EACH ROW EXECUTE FUNCTION protect_history_delete();
+postgres-1  | 2026-12-08 21:38:39.305 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TRIGGER profile_version_no_delete
+postgres-1  | 	    BEFORE DELETE ON profile_version
+postgres-1  | 	    FOR EACH ROW EXECUTE FUNCTION protect_history_delete();
+postgres-1  | 2026-12-08 21:38:39.305 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TRIGGER profile_psycho_no_delete
+postgres-1  | 	    BEFORE DELETE ON profile_psycho
+postgres-1  | 	    FOR EACH ROW EXECUTE FUNCTION protect_history_delete();
+postgres-1  | 2026-12-08 21:38:39.307 UTC [107]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.096 user=access_admin database=access_test host=127.0.0.1 port=45988
+postgres-1  | 2026-12-08 21:38:39.472 UTC [114]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=46002
+postgres-1  | 2026-12-08 21:38:39.495 UTC [114]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="access_admin" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:39.495 UTC [114]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=access_admin database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:39.520 UTC [114]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.048 user=access_admin database=access_test host=127.0.0.1 port=46002
+postgres-1  | 2026-12-08 21:38:39.681 UTC [121]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=46004
+postgres-1  | 2026-12-08 21:38:39.703 UTC [121]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="access_admin" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:39.703 UTC [121]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=access_admin database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:39.712 UTC [121]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE "search_filter" (
+postgres-1  | 	    "user_id" BIGINT NOT NULL PRIMARY KEY,
+postgres-1  | 	    "sex" TEXT NOT NULL,
+postgres-1  | 	    "age_from" SMALLINT NOT NULL,
+postgres-1  | 	    "age_to" SMALLINT NOT NULL,
+postgres-1  | 	    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    "updated_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    CONSTRAINT "search_filter_sex_valid" CHECK (sex IN ('male', 'female', 'all')),
+postgres-1  | 	    CONSTRAINT "search_filter_age_valid" CHECK (age_from >= 18 AND age_to <= 100 AND age_to >= age_from),
+postgres-1  | 	    CONSTRAINT "search_filter_created_at_finite" CHECK (isfinite(created_at)),
+postgres-1  | 	    CONSTRAINT "search_filter_updated_at_finite" CHECK (isfinite(updated_at)),
+postgres-1  | 	    CONSTRAINT "search_filter_updated_not_before_created" CHECK (updated_at >= created_at),
+postgres-1  | 	    CONSTRAINT "search_filter_owner" FOREIGN KEY ("user_id")
+postgres-1  | 	        REFERENCES "user" ("id") ON DELETE CASCADE ON UPDATE RESTRICT
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:39.748 UTC [121]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER TABLE "profile_version"
+postgres-1  | 	    DROP COLUMN "search_sex",
+postgres-1  | 	    DROP COLUMN "search_age_from",
+postgres-1  | 	    DROP COLUMN "search_age_to";
+postgres-1  | 2026-12-08 21:38:39.752 UTC [121]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.071 user=access_admin database=access_test host=127.0.0.1 port=46004
+postgres-1  | 2026-12-08 21:38:39.907 UTC [128]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=46012
+postgres-1  | 2026-12-08 21:38:39.929 UTC [128]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="access_admin" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:39.929 UTC [128]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=access_admin database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:39.939 UTC [128]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER TABLE "profile_version"
+postgres-1  | 	    ADD COLUMN "education" TEXT,
+postgres-1  | 	    ADD COLUMN "work" TEXT,
+postgres-1  | 	    ADD COLUMN "smoking" TEXT,
+postgres-1  | 	    ADD COLUMN "alcohol" TEXT,
+postgres-1  | 	    ADD COLUMN "height" SMALLINT,
+postgres-1  | 	    ADD CONSTRAINT "profile_version_education_valid" CHECK (education IN ('secondary', 'vocational', 'incomplete_higher', 'higher', 'degree')),
+postgres-1  | 	    ADD CONSTRAINT "profile_version_work_valid" CHECK (char_length(work) BETWEEN 1 AND 100 AND work ~ '[^[:space:]]'),
+postgres-1  | 	    ADD CONSTRAINT "profile_version_smoking_valid" CHECK (smoking IN ('negative', 'neutral', 'positive')),
+postgres-1  | 	    ADD CONSTRAINT "profile_version_alcohol_valid" CHECK (alcohol IN ('negative', 'neutral', 'positive')),
+postgres-1  | 	    ADD CONSTRAINT "profile_version_height_valid" CHECK (height BETWEEN 100 AND 250);
+postgres-1  | 2026-12-08 21:38:39.955 UTC [128]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.049 user=access_admin database=access_test host=127.0.0.1 port=46012
+postgres-1  | 2026-12-08 21:38:40.054 UTC [142]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=46016
+postgres-1  | 2026-12-08 21:38:40.112 UTC [143]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=46018
+postgres-1  | 2026-12-08 21:38:40.134 UTC [143]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="access_admin" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:40.134 UTC [143]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=access_admin database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:40.143 UTC [143]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: DROP TABLE "profile_like";
+postgres-1  | 2026-12-08 21:38:40.151 UTC [143]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE "swipe" (
+postgres-1  | 	    "target_profile_id" BIGINT NOT NULL,
+postgres-1  | 	    "author_id" BIGINT NOT NULL,
+postgres-1  | 	    "action" TEXT NOT NULL,
+postgres-1  | 	    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    "updated_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    PRIMARY KEY ("author_id", "target_profile_id"),
+postgres-1  | 	    CONSTRAINT "swipe_action_valid" CHECK (action IN ('like', 'dislike', 'super_like')),
+postgres-1  | 	    CONSTRAINT "swipe_created_at_finite" CHECK (isfinite(created_at)),
+postgres-1  | 	    CONSTRAINT "swipe_updated_at_finite" CHECK (isfinite(updated_at)),
+postgres-1  | 	    CONSTRAINT "swipe_updated_not_before_created" CHECK (updated_at >= created_at),
+postgres-1  | 	    CONSTRAINT "swipe_author" FOREIGN KEY ("author_id")
+postgres-1  | 	        REFERENCES "user" ("id") ON DELETE CASCADE ON UPDATE RESTRICT,
+postgres-1  | 	    CONSTRAINT "swipe_profile" FOREIGN KEY ("target_profile_id")
+postgres-1  | 	        REFERENCES "profile" ("id") ON DELETE CASCADE ON UPDATE RESTRICT
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:40.168 UTC [143]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.056 user=access_admin database=access_test host=127.0.0.1 port=46018
+postgres-1  | 2026-12-08 21:38:40.328 UTC [150]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=46024
+postgres-1  | 2026-12-08 21:38:40.350 UTC [150]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="access_admin" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:40.350 UTC [150]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=access_admin database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:40.359 UTC [150]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE EXTENSION IF NOT EXISTS postgis;
+postgres-1  | 2026-12-08 21:38:40.360 UTC [150]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE "user_location" (
+postgres-1  | 	    user_id BIGINT PRIMARY KEY REFERENCES "user"(id) ON DELETE CASCADE,
+postgres-1  | 	    city text NOT NULL CHECK (btrim(city) <> ''),
+postgres-1  | 	    district text CHECK (district IS NULL OR btrim(district) <> ''),
+postgres-1  | 	    coordinates geography(Point, 4326) NOT NULL,
+postgres-1  | 	    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    CONSTRAINT user_location_dates CHECK (created_at <= updated_at)
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:40.392 UTC [150]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.064 user=access_admin database=access_test host=127.0.0.1 port=46024
+postgres-1  | 2026-12-08 21:38:40.553 UTC [156]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=46032
+postgres-1  | 2026-12-08 21:38:40.575 UTC [156]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="access_admin" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:40.575 UTC [156]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=access_admin database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:40.584 UTC [156]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER TABLE "match"
+postgres-1  | 	    ADD COLUMN "first_user_seen_at" TIMESTAMPTZ,
+postgres-1  | 	    ADD COLUMN "second_user_seen_at" TIMESTAMPTZ,
+postgres-1  | 	    ADD CONSTRAINT "match_first_user_seen_at_finite" CHECK (isfinite(first_user_seen_at)),
+postgres-1  | 	    ADD CONSTRAINT "match_second_user_seen_at_finite" CHECK (isfinite(second_user_seen_at));
+postgres-1  | 2026-12-08 21:38:40.597 UTC [156]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.044 user=access_admin database=access_test host=127.0.0.1 port=46032
+postgres-1  | 2026-12-08 21:38:40.754 UTC [163]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=46044
+postgres-1  | 2026-12-08 21:38:40.777 UTC [163]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="access_admin" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:40.777 UTC [163]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=access_admin database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:40.785 UTC [163]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER TABLE "user"
+postgres-1  | 	    ADD COLUMN is_disabled BOOLEAN NOT NULL DEFAULT FALSE;
+postgres-1  | 2026-12-08 21:38:40.795 UTC [163]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE chat (
+postgres-1  | 	    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+postgres-1  | 	    match_id BIGINT NOT NULL UNIQUE CHECK (match_id > 0),
+postgres-1  | 	    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP CHECK (isfinite(created_at))
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:40.806 UTC [163]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE chat_member (
+postgres-1  | 	    chat_id BIGINT NOT NULL REFERENCES chat(id) ON DELETE RESTRICT,
+postgres-1  | 	    user_id BIGINT NOT NULL CHECK (user_id > 0),
+postgres-1  | 	    seen_at TIMESTAMPTZ CHECK (isfinite(seen_at)),
+postgres-1  | 	    last_read_seq BIGINT NOT NULL DEFAULT 0 CHECK (last_read_seq >= 0),
+postgres-1  | 	    PRIMARY KEY (chat_id, user_id)
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:40.808 UTC [163]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE INDEX chat_member_user_idx ON chat_member(user_id, chat_id);
+postgres-1  | 2026-12-08 21:38:40.808 UTC [163]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE chat_sequence (
+postgres-1  | 	    chat_id BIGINT PRIMARY KEY REFERENCES chat(id) ON DELETE CASCADE,
+postgres-1  | 	    last_seq BIGINT NOT NULL DEFAULT 0 CHECK (last_seq >= 0)
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:40.826 UTC [163]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER TABLE message
+postgres-1  | 	    ADD COLUMN chat_id BIGINT,
+postgres-1  | 	    ADD COLUMN seq BIGINT,
+postgres-1  | 	    ADD COLUMN client_message_id TEXT,
+postgres-1  | 	    ADD COLUMN type TEXT NOT NULL DEFAULT 'text',
+postgres-1  | 	    ADD COLUMN storage_key TEXT DEFAULT NULL,
+postgres-1  | 	    ADD COLUMN duration_seconds DOUBLE PRECISION,
+postgres-1  | 	    ADD COLUMN edited_at TIMESTAMPTZ,
+postgres-1  | 	    ADD COLUMN deleted_at TIMESTAMPTZ,
+postgres-1  | 	    ADD COLUMN version BIGINT NOT NULL DEFAULT 1;
+postgres-1  | 2026-12-08 21:38:40.833 UTC [163]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER TABLE message
+postgres-1  | 	    DROP CONSTRAINT message_match,
+postgres-1  | 	    DROP CONSTRAINT message_sender,
+postgres-1  | 	    DROP CONSTRAINT message_body_valid,
+postgres-1  | 	    DROP COLUMN match_id,
+postgres-1  | 	    ALTER COLUMN chat_id SET NOT NULL,
+postgres-1  | 	    ALTER COLUMN seq SET NOT NULL,
+postgres-1  | 	    ALTER COLUMN sender_id DROP NOT NULL,
+postgres-1  | 	    ALTER COLUMN body DROP NOT NULL,
+postgres-1  | 	    ADD CONSTRAINT message_chat FOREIGN KEY (chat_id) REFERENCES chat(id) ON DELETE RESTRICT,
+postgres-1  | 	    ADD CONSTRAINT message_chat_sender FOREIGN KEY (chat_id, sender_id)
+postgres-1  | 	        REFERENCES chat_member(chat_id, user_id) ON DELETE RESTRICT,
+postgres-1  | 	    ADD CONSTRAINT message_chat_seq_unique UNIQUE (chat_id, seq),
+postgres-1  | 	    ADD CONSTRAINT message_client_id_unique UNIQUE (chat_id, sender_id, client_message_id),
+postgres-1  | 	    ADD CONSTRAINT message_seq_positive CHECK (seq > 0),
+postgres-1  | 	    ADD CONSTRAINT message_version_positive CHECK (version > 0),
+postgres-1  | 	    ADD CONSTRAINT message_client_id_valid CHECK (
+postgres-1  | 	        client_message_id IS NULL OR
+postgres-1  | 	        (char_length(client_message_id) BETWEEN 1 AND 128 AND client_message_id ~ '[^[:space:]]')
+postgres-1  | 	    ),
+postgres-1  | 	    ADD CONSTRAINT message_type_valid CHECK (type IN ('text', 'voice', 'video_note', 'system')),
+postgres-1  | 	    ADD CONSTRAINT message_sender_type CHECK ((type = 'system') = (sender_id IS NULL)),
+postgres-1  | 	    ADD CONSTRAINT message_system_client_id CHECK (type <> 'system' OR client_message_id IS NULL),
+postgres-1  | 	    ADD CONSTRAINT message_body_valid CHECK (
+postgres-1  | 	        body IS NULL OR (char_length(body) BETWEEN 1 AND 10000 AND body ~ '[^[:space:]]')
+postgres-1  | 	    ),
+postgres-1  | 	    ADD CONSTRAINT message_storage_key_valid CHECK (
+postgres-1  | 	        storage_key IS NULL OR (char_length(storage_key) BETWEEN 1 AND 1024 AND storage_key ~ '[^[:space:]]')
+postgres-1  | 	    ),
+postgres-1  | 	    ADD CONSTRAINT message_content_type CHECK (
+postgres-1  | 	        (type IN ('text', 'system') AND body IS NOT NULL AND storage_key IS NULL AND duration_seconds IS NULL)
+postgres-1  | 	        OR
+postgres-1  | 	        (type IN ('voice', 'video_note') AND body IS NULL AND storage_key IS NOT NULL
+postgres-1  | 	            AND duration_seconds IS NOT NULL)
+postgres-1  | 	    ),
+postgres-1  | 	    ADD CONSTRAINT message_duration_valid CHECK (
+postgres-1  | 	        duration_seconds IS NULL OR (duration_seconds > 0 AND duration_seconds < 'Infinity'::float8)
+postgres-1  | 	    ),
+postgres-1  | 	    ADD CONSTRAINT message_edited_at_valid CHECK (
+postgres-1  | 	        edited_at IS NULL OR (isfinite(edited_at) AND edited_at >= created_at AND edited_at <= updated_at)
+postgres-1  | 	    ),
+postgres-1  | 	    ADD CONSTRAINT message_deleted_at_valid CHECK (
+postgres-1  | 	        deleted_at IS NULL OR (isfinite(deleted_at) AND deleted_at >= created_at AND deleted_at <= updated_at)
+postgres-1  | 	    );
+postgres-1  | 2026-12-08 21:38:40.841 UTC [163]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE INDEX message_unread_idx ON message(chat_id, seq) WHERE deleted_at IS NULL;
+postgres-1  | 2026-12-08 21:38:40.841 UTC [163]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE user_block (
+postgres-1  | 	    blocker_id BIGINT NOT NULL CHECK (blocker_id > 0),
+postgres-1  | 	    blocked_user_id BIGINT NOT NULL CHECK (blocked_user_id > 0),
+postgres-1  | 	    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP CHECK (isfinite(created_at)),
+postgres-1  | 	    PRIMARY KEY (blocker_id, blocked_user_id),
+postgres-1  | 	    CONSTRAINT user_block_not_self CHECK (blocker_id <> blocked_user_id)
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:40.842 UTC [163]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE INDEX user_block_target_idx ON user_block(blocked_user_id, blocker_id);
+postgres-1  | 2026-12-08 21:38:40.842 UTC [163]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER TABLE report
+postgres-1  | 	    DROP CONSTRAINT report_author_id_reported_user_id_report_type_id_key,
+postgres-1  | 	    DROP CONSTRAINT report_author,
+postgres-1  | 	    DROP CONSTRAINT report_target,
+postgres-1  | 	    ADD COLUMN body TEXT,
+postgres-1  | 	    ADD COLUMN status TEXT NOT NULL DEFAULT 'pending',
+postgres-1  | 	    ADD COLUMN reviewed_by BIGINT,
+postgres-1  | 	    ADD COLUMN reviewed_at TIMESTAMPTZ,
+postgres-1  | 	    ADD CONSTRAINT report_user_ids_positive CHECK (author_id > 0 AND reported_user_id > 0),
+postgres-1  | 	    ADD CONSTRAINT report_body_valid CHECK (
+postgres-1  | 	        body IS NULL OR (char_length(body) BETWEEN 1 AND 10000 AND body ~ '[^[:space:]]')
+postgres-1  | 	    ),
+postgres-1  | 	    ADD CONSTRAINT report_status_valid CHECK (status IN ('pending', 'accepted', 'rejected')),
+postgres-1  | 	    ADD CONSTRAINT report_review_state CHECK (
+postgres-1  | 	        (status = 'pending' AND reviewed_by IS NULL AND reviewed_at IS NULL)
+postgres-1  | 	        OR
+postgres-1  | 	        (status IN ('accepted', 'rejected') AND reviewed_by IS NOT NULL AND reviewed_by > 0
+postgres-1  | 	            AND reviewed_at IS NOT NULL AND isfinite(reviewed_at)
+postgres-1  | 	            AND reviewed_at >= created_at AND reviewed_at <= updated_at)
+postgres-1  | 	    );
+postgres-1  | 2026-12-08 21:38:40.844 UTC [163]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER TABLE report ADD CONSTRAINT report_body_required CHECK (body IS NOT NULL) NOT VALID;
+postgres-1  | 2026-12-08 21:38:40.844 UTC [163]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE INDEX report_queue_idx ON report(status, created_at, id);
+postgres-1  | 2026-12-08 21:38:40.844 UTC [163]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE INDEX report_target_idx ON report(reported_user_id, created_at);
+postgres-1  | 2026-12-08 21:38:40.845 UTC [163]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE report_message (
+postgres-1  | 	    report_id BIGINT NOT NULL REFERENCES report(id) ON DELETE CASCADE,
+postgres-1  | 	    message_id BIGINT NOT NULL REFERENCES message(id) ON DELETE RESTRICT,
+postgres-1  | 	    PRIMARY KEY (report_id, message_id)
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:40.845 UTC [163]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE INDEX report_message_message_idx ON report_message(message_id);
+postgres-1  | 2026-12-08 21:38:40.847 UTC [163]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.092 user=access_admin database=access_test host=127.0.0.1 port=46044
+postgres-1  | 2026-12-08 21:38:41.006 UTC [170]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=46056
+postgres-1  | 2026-12-08 21:38:41.029 UTC [170]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="access_admin" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:41.029 UTC [170]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=access_admin database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:41.037 UTC [170]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER TABLE message
+postgres-1  | 	    ADD COLUMN media_sha256 TEXT,
+postgres-1  | 	    ADD CONSTRAINT message_media_sha256_valid CHECK (
+postgres-1  | 	        media_sha256 IS NULL OR (
+postgres-1  | 	            type IN ('voice', 'video_note') AND media_sha256 ~ '^[0-9a-f]{64}$'
+postgres-1  | 	        )
+postgres-1  | 	    );
+postgres-1  | 2026-12-08 21:38:41.051 UTC [170]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.044 user=access_admin database=access_test host=127.0.0.1 port=46056
+postgres-1  | 2026-12-08 21:38:41.190 UTC [184]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=46062
+postgres-1  | 2026-12-08 21:38:41.216 UTC [185]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=46078
+postgres-1  | 2026-12-08 21:38:41.239 UTC [185]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="access_admin" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:41.239 UTC [185]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=access_admin database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:41.247 UTC [185]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER TABLE chat_member
+postgres-1  | 	    ADD COLUMN card_version BIGINT NOT NULL DEFAULT 1 CHECK (card_version > 0);
+postgres-1  | 2026-12-08 21:38:41.259 UTC [185]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE chat_user_state (
+postgres-1  | 	    user_id BIGINT PRIMARY KEY CHECK (user_id > 0),
+postgres-1  | 	    summary_version BIGINT NOT NULL DEFAULT 1 CHECK (summary_version > 0)
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:41.277 UTC [185]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.060 user=access_admin database=access_test host=127.0.0.1 port=46078
+postgres-1  | 2026-12-08 21:38:41.438 UTC [192]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=46092
+postgres-1  | 2026-12-08 21:38:41.461 UTC [192]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="access_admin" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:41.461 UTC [192]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=access_admin database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:41.469 UTC [192]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE SCHEMA onlineconf;
+postgres-1  | 2026-12-08 21:38:41.474 UTC [192]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE onlineconf.rollout_policies (
+postgres-1  | 	    id BIGSERIAL PRIMARY KEY,
+postgres-1  | 	    name TEXT NOT NULL CHECK (btrim(name) <> ''),
+postgres-1  | 	    stages SMALLINT[] NOT NULL,
+postgres-1  | 	    min_interval INTERVAL NOT NULL DEFAULT INTERVAL '1 minute'
+postgres-1  | 	        CHECK (min_interval >= INTERVAL '0 seconds'),
+postgres-1  | 	    requires_approval BOOLEAN NOT NULL DEFAULT TRUE,
+postgres-1  | 	    created_by BIGINT REFERENCES public."user" (id),
+postgres-1  | 	    CHECK (
+postgres-1  | 	        array_ndims(stages) = 1
+postgres-1  | 	        AND array_lower(stages, 1) = 1
+postgres-1  | 	        AND cardinality(stages) > 0
+postgres-1  | 	        AND array_position(stages, NULL) IS NULL
+postgres-1  | 	        AND 0 < ALL(stages)
+postgres-1  | 	        AND 100 >= ALL(stages)
+postgres-1  | 	    )
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:41.492 UTC [192]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE onlineconf.configs (
+postgres-1  | 	    id BIGSERIAL PRIMARY KEY,
+postgres-1  | 	    scope TEXT NOT NULL CHECK (scope IN ('frontend', 'gateway', 'auth', 'profile', 'matching', 'chat')),
+postgres-1  | 	    name TEXT NOT NULL CHECK (name ~ '^[a-z0-9_]{1,64}$'),
+postgres-1  | 	    kind TEXT NOT NULL CHECK (kind IN ('flag', 'config')),
+postgres-1  | 	    value_type TEXT NOT NULL CHECK (value_type IN ('bool', 'number', 'string', 'array', 'json')),
+postgres-1  | 	    value JSONB NOT NULL,
+postgres-1  | 	    rollout_percent SMALLINT,
+postgres-1  | 	    policy_id BIGINT REFERENCES onlineconf.rollout_policies (id),
+postgres-1  | 	    stage_index INTEGER CHECK (stage_index >= 0),
+postgres-1  | 	    stage_changed_at TIMESTAMPTZ,
+postgres-1  | 	    client_visible BOOLEAN NOT NULL DEFAULT FALSE,
+postgres-1  | 	    description TEXT NOT NULL DEFAULT '',
+postgres-1  | 	    version INTEGER NOT NULL DEFAULT 1 CHECK (version > 0),
+postgres-1  | 	    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    updated_by BIGINT REFERENCES public."user" (id),
+postgres-1  | 	    deleted_at TIMESTAMPTZ,
+postgres-1  | 	    CHECK (
+postgres-1  | 	        (value_type = 'bool' AND jsonb_typeof(value) = 'boolean')
+postgres-1  | 	        OR (value_type = 'number' AND jsonb_typeof(value) = 'number')
+postgres-1  | 	        OR (value_type = 'string' AND jsonb_typeof(value) = 'string')
+postgres-1  | 	        OR (value_type = 'array' AND jsonb_typeof(value) = 'array')
+postgres-1  | 	        OR value_type = 'json'
+postgres-1  | 	    ),
+postgres-1  | 	    CHECK (
+postgres-1  | 	        (kind = 'flag' AND value_type = 'bool' AND rollout_percent IS NOT NULL
+postgres-1  | 	            AND rollout_percent BETWEEN 0 AND 100)
+postgres-1  | 	        OR (kind = 'config' AND rollout_percent IS NULL AND policy_id IS NULL
+postgres-1  | 	            AND stage_index IS NULL AND stage_changed_at IS NULL)
+postgres-1  | 	    ),
+postgres-1  | 	    CHECK (
+postgres-1  | 	        (policy_id IS NULL AND stage_index IS NULL AND stage_changed_at IS NULL)
+postgres-1  | 	        OR (policy_id IS NOT NULL AND stage_index IS NOT NULL AND stage_changed_at IS NOT NULL)
+postgres-1  | 	    )
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:41.495 UTC [192]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE UNIQUE INDEX configs_active_scope_name_idx
+postgres-1  | 	    ON onlineconf.configs (scope, name)
+postgres-1  | 	    WHERE deleted_at IS NULL;
+postgres-1  | 2026-12-08 21:38:41.497 UTC [192]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE onlineconf.flag_overrides (
+postgres-1  | 	    config_id BIGINT NOT NULL REFERENCES onlineconf.configs (id),
+postgres-1  | 	    user_id BIGINT NOT NULL REFERENCES public."user" (id),
+postgres-1  | 	    enabled BOOLEAN NOT NULL,
+postgres-1  | 	    created_by BIGINT NOT NULL REFERENCES public."user" (id),
+postgres-1  | 	    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+postgres-1  | 	    PRIMARY KEY (config_id, user_id)
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:41.498 UTC [192]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE onlineconf.history (
+postgres-1  | 	    id BIGSERIAL PRIMARY KEY,
+postgres-1  | 	    config_id BIGINT REFERENCES onlineconf.configs (id),
+postgres-1  | 	    entity TEXT NOT NULL CHECK (entity IN ('config', 'flag', 'admin', 'rollout_policy')),
+postgres-1  | 	    action TEXT NOT NULL CHECK (action IN ('create', 'update', 'delete', 'grant', 'revoke')),
+postgres-1  | 	    "before" JSONB,
+postgres-1  | 	    "after" JSONB,
+postgres-1  | 	    actor_id BIGINT REFERENCES public."user" (id),
+postgres-1  | 	    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:41.499 UTC [192]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE INDEX history_config_created_idx
+postgres-1  | 	    ON onlineconf.history (config_id, created_at DESC, id DESC);
+postgres-1  | 2026-12-08 21:38:41.499 UTC [192]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE onlineconf.admins (
+postgres-1  | 	    user_id BIGINT PRIMARY KEY REFERENCES public."user" (id),
+postgres-1  | 	    granted_by BIGINT REFERENCES public."user" (id),
+postgres-1  | 	    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:41.500 UTC [192]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE onlineconf.state (
+postgres-1  | 	    id SMALLINT PRIMARY KEY CHECK (id = 1),
+postgres-1  | 	    revision BIGINT NOT NULL DEFAULT 1 CHECK (revision > 0)
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:41.523 UTC [192]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.085 user=access_admin database=access_test host=127.0.0.1 port=46092
+postgres-1  | 2026-12-08 21:38:41.686 UTC [199]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=46100
+postgres-1  | 2026-12-08 21:38:41.708 UTC [199]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="access_admin" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:41.708 UTC [199]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=access_admin database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:41.717 UTC [199]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER TABLE photo
+postgres-1  | 	    DROP CONSTRAINT photo_position_valid,
+postgres-1  | 	    ADD CONSTRAINT photo_position_valid CHECK (position BETWEEN 1 AND 20);
+postgres-1  | 2026-12-08 21:38:41.731 UTC [199]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.045 user=access_admin database=access_test host=127.0.0.1 port=46100
+postgres-1  | 2026-12-08 21:38:41.886 UTC [206]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=46104
+postgres-1  | 2026-12-08 21:38:41.909 UTC [206]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="access_admin" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:41.909 UTC [206]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=access_admin database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:41.918 UTC [206]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER SCHEMA onlineconf RENAME TO onlineconf_dev3;
+postgres-1  | 2026-12-08 21:38:41.922 UTC [206]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE SCHEMA onlineconf;
+postgres-1  | 2026-12-08 21:38:41.923 UTC [206]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE onlineconf.config (
+postgres-1  | 	    id               BIGSERIAL PRIMARY KEY,
+postgres-1  | 	    scope            TEXT        NOT NULL CHECK (scope IN ('frontend', 'gateway', 'auth', 'profile', 'matching', 'chat')),
+postgres-1  | 	    name             TEXT        NOT NULL CHECK (name ~ '^[a-z0-9_]{1,64}$'),
+postgres-1  | 	    kind             TEXT        NOT NULL CHECK (kind IN ('flag', 'config')),
+postgres-1  | 	    value_type       TEXT        NOT NULL CHECK (value_type IN ('bool', 'number', 'string', 'array', 'json')),
+postgres-1  | 	    -- у флага - глобальный выключатель
+postgres-1  | 	    value            JSONB       NOT NULL,
+postgres-1  | 	    rollout_percent  SMALLINT    NULL CHECK (rollout_percent BETWEEN 0 AND 100),
+postgres-1  | 	    rollout_salt     TEXT        NULL CHECK (rollout_salt ~ '^[a-z0-9]{4,32}$'),
+postgres-1  | 	    -- {"min": 1, "max": 20, "integer": true}
+postgres-1  | 	    constraints      JSONB       NULL,
+postgres-1  | 	    client_visible   BOOLEAN     NOT NULL DEFAULT FALSE,
+postgres-1  | 	    description      TEXT        NOT NULL DEFAULT '' CHECK (length(description) <= 1000),
+postgres-1  | 	    version          INTEGER     NOT NULL DEFAULT 1 CHECK (version > 0),
+postgres-1  | 	    created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+postgres-1  | 	    updated_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+postgres-1  | 	    updated_by       BIGINT      NULL,
+postgres-1  | 	    deleted_at       TIMESTAMPTZ NULL,
+postgres-1  | 	    CONSTRAINT config_flag_shape CHECK (
+postgres-1  | 	        (kind = 'flag' AND value_type = 'bool' AND rollout_percent IS NOT NULL AND rollout_salt IS NOT NULL)
+postgres-1  | 	        OR (kind = 'config' AND rollout_percent IS NULL AND rollout_salt IS NULL)
+postgres-1  | 	    ),
+postgres-1  | 	    CONSTRAINT config_value_size CHECK (pg_column_size(value) <= 65536)
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:41.939 UTC [206]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE UNIQUE INDEX config_scope_name_alive_uq ON onlineconf.config (scope, name) WHERE deleted_at IS NULL;
+postgres-1  | 2026-12-08 21:38:41.941 UTC [206]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE onlineconf.flag_override (
+postgres-1  | 	    config_id   BIGINT      NOT NULL REFERENCES onlineconf.config (id) ON DELETE CASCADE,
+postgres-1  | 	    user_id     BIGINT      NOT NULL CHECK (user_id > 0),
+postgres-1  | 	    enabled     BOOLEAN     NOT NULL,
+postgres-1  | 	    created_by  BIGINT      NOT NULL,
+postgres-1  | 	    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+postgres-1  | 	    PRIMARY KEY (config_id, user_id)
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:41.943 UTC [206]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE onlineconf.history (
+postgres-1  | 	    id             BIGSERIAL PRIMARY KEY,
+postgres-1  | 	    config_id      BIGINT      NULL REFERENCES onlineconf.config (id),
+postgres-1  | 	    config_key     TEXT        NULL,
+postgres-1  | 	    action         TEXT        NOT NULL CHECK (action IN (
+postgres-1  | 	        'create', 'update', 'delete', 'revert', 'override_set', 'override_delete',
+postgres-1  | 	        'admin_add', 'admin_remove'
+postgres-1  | 	    )),
+postgres-1  | 	    before         JSONB       NULL,
+postgres-1  | 	    after          JSONB       NULL,
+postgres-1  | 	    actor_id       BIGINT      NOT NULL,
+postgres-1  | 	    reverted_from  BIGINT      NULL REFERENCES onlineconf.history (id),
+postgres-1  | 	    created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:41.945 UTC [206]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE INDEX history_config_id_idx ON onlineconf.history (config_id, id DESC);
+postgres-1  | 2026-12-08 21:38:41.945 UTC [206]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE onlineconf.admin (
+postgres-1  | 	    user_id     BIGINT      PRIMARY KEY CHECK (user_id > 0),
+postgres-1  | 	    granted_by  BIGINT      NULL,
+postgres-1  | 	    created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:41.945 UTC [206]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE TABLE onlineconf.state (
+postgres-1  | 	    id        SMALLINT PRIMARY KEY CHECK (id = 1),
+postgres-1  | 	    revision  BIGINT   NOT NULL CHECK (revision > 0)
+postgres-1  | 	);
+postgres-1  | 2026-12-08 21:38:41.980 UTC [206]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.094 user=access_admin database=access_test host=127.0.0.1 port=46104
+postgres-1  | 2026-12-08 21:38:42.142 UTC [213]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=46106
+postgres-1  | 2026-12-08 21:38:42.165 UTC [213]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="access_admin" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:42.165 UTC [213]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=access_admin database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:42.174 UTC [213]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: DROP INDEX public.report_queue_idx;
+postgres-1  | 2026-12-08 21:38:42.179 UTC [213]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER TABLE public.report
+postgres-1  | 	    DROP COLUMN report_type_id,
+postgres-1  | 	    DROP COLUMN status,
+postgres-1  | 	    DROP COLUMN reviewed_by,
+postgres-1  | 	    DROP COLUMN reviewed_at,
+postgres-1  | 	    DROP COLUMN updated_at,
+postgres-1  | 	    DROP CONSTRAINT report_body_required,
+postgres-1  | 	    ALTER COLUMN body SET NOT NULL;
+postgres-1  | 2026-12-08 21:38:42.204 UTC [213]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.061 user=access_admin database=access_test host=127.0.0.1 port=46106
+postgres-1  | 2026-12-08 21:38:42.326 UTC [227]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=46114
+postgres-1  | 2026-12-08 21:38:42.360 UTC [228]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=46116
+postgres-1  | 2026-12-08 21:38:42.382 UTC [228]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="access_admin" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:42.382 UTC [228]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=access_admin database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:42.411 UTC [228]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.051 user=access_admin database=access_test host=127.0.0.1 port=46116
+postgres-1  | 2026-12-08 21:38:42.572 UTC [235]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=46132
+postgres-1  | 2026-12-08 21:38:42.595 UTC [235]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="access_admin" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:42.595 UTC [235]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=access_admin database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:42.604 UTC [235]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER TABLE public.report
+postgres-1  | 	    ADD COLUMN reason TEXT NOT NULL DEFAULT 'other',
+postgres-1  | 	    ADD COLUMN status TEXT NOT NULL DEFAULT 'pending',
+postgres-1  | 	    ADD COLUMN reviewed_by BIGINT,
+postgres-1  | 	    ADD COLUMN reviewed_at TIMESTAMPTZ,
+postgres-1  | 	    ADD COLUMN review_comment TEXT;
+postgres-1  | 2026-12-08 21:38:42.616 UTC [235]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER TABLE public.report
+postgres-1  | 	    ADD CONSTRAINT report_reason_valid CHECK (
+postgres-1  | 	        reason IN ('spam', 'scam', 'fake_profile', 'harassment',
+postgres-1  | 	                   'threats', 'inappropriate_content', 'other')
+postgres-1  | 	    ),
+postgres-1  | 	    ADD CONSTRAINT report_status_valid CHECK (status IN ('pending', 'resolved', 'rejected')),
+postgres-1  | 	    ADD CONSTRAINT report_review_comment_valid CHECK (
+postgres-1  | 	        review_comment IS NULL OR char_length(review_comment) <= 1000
+postgres-1  | 	    ),
+postgres-1  | 	    ADD CONSTRAINT report_review_state CHECK (
+postgres-1  | 	        (status = 'pending' AND reviewed_by IS NULL AND reviewed_at IS NULL AND review_comment IS NULL)
+postgres-1  | 	        OR
+postgres-1  | 	        (status IN ('resolved', 'rejected') AND reviewed_by IS NOT NULL AND reviewed_by > 0
+postgres-1  | 	            AND reviewed_at IS NOT NULL AND isfinite(reviewed_at)
+postgres-1  | 	            AND reviewed_at >= created_at)
+postgres-1  | 	    );
+postgres-1  | 2026-12-08 21:38:42.620 UTC [235]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE INDEX report_pending_page_idx
+postgres-1  | 	    ON public.report (created_at DESC, id DESC)
+postgres-1  | 	    WHERE status = 'pending';
+postgres-1  | 2026-12-08 21:38:42.639 UTC [235]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.066 user=access_admin database=access_test host=127.0.0.1 port=46132
+postgres-1  | 2026-12-08 21:38:42.802 UTC [242]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=46144
+postgres-1  | 2026-12-08 21:38:42.824 UTC [242]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="access_admin" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:42.825 UTC [242]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=access_admin database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:42.833 UTC [242]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: DROP INDEX public.report_pending_page_idx;
+postgres-1  | 2026-12-08 21:38:42.838 UTC [242]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE INDEX report_pending_page_idx
+postgres-1  | 	    ON public.report (id DESC)
+postgres-1  | 	    WHERE status = 'pending';
+postgres-1  | 2026-12-08 21:38:42.850 UTC [242]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.048 user=access_admin database=access_test host=127.0.0.1 port=46144
+postgres-1  | 2026-12-08 21:38:43.010 UTC [249]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=46148
+postgres-1  | 2026-12-08 21:38:43.033 UTC [249]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="access_admin" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:43.033 UTC [249]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=access_admin database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:43.061 UTC [249]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.050 user=access_admin database=access_test host=127.0.0.1 port=46148
+postgres-1  | 2026-12-08 21:38:43.223 UTC [256]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=46160
+postgres-1  | 2026-12-08 21:38:43.245 UTC [256]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="access_admin" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:43.245 UTC [256]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=access_admin database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:43.274 UTC [256]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.051 user=access_admin database=access_test host=127.0.0.1 port=46160
+postgres-1  | 2026-12-08 21:38:43.440 UTC [270]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=46168
+postgres-1  | 2026-12-08 21:38:43.462 UTC [271]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=46180
+postgres-1  | 2026-12-08 21:38:43.469 UTC [270]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="access_admin" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:43.469 UTC [270]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=access_admin database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:43.498 UTC [270]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.057 user=access_admin database=access_test host=127.0.0.1 port=46168
+postgres-1  | 2026-12-08 21:38:43.660 UTC [278]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=46190
+postgres-1  | 2026-12-08 21:38:43.683 UTC [278]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="access_admin" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:43.683 UTC [278]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=access_admin database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:43.711 UTC [278]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.051 user=access_admin database=access_test host=127.0.0.1 port=46190
+postgres-1  | 2026-12-08 21:38:43.876 UTC [285]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=46200
+postgres-1  | 2026-12-08 21:38:43.899 UTC [285]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="access_admin" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:43.899 UTC [285]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=access_admin database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:43.933 UTC [285]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER ROLE auth_app       CONNECTION LIMIT 25;
+postgres-1  | 2026-12-08 21:38:43.934 UTC [285]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER ROLE profile_app    CONNECTION LIMIT 25;
+postgres-1  | 2026-12-08 21:38:43.934 UTC [285]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER ROLE matching_app   CONNECTION LIMIT 25;
+postgres-1  | 2026-12-08 21:38:43.934 UTC [285]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER ROLE chat_app       CONNECTION LIMIT 25;
+postgres-1  | 2026-12-08 21:38:43.935 UTC [285]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER ROLE onlineconf_app CONNECTION LIMIT 12;
+postgres-1  | 2026-12-08 21:38:43.935 UTC [285]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER ROLE monitor        CONNECTION LIMIT 3;
+postgres-1  | 2026-12-08 21:38:43.936 UTC [285]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER ROLE monitor SET statement_timeout = '10s';
+postgres-1  | 2026-12-08 21:38:43.936 UTC [285]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER ROLE monitor SET lock_timeout = '1s';
+postgres-1  | 2026-12-08 21:38:43.936 UTC [285]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER ROLE monitor SET search_path = monitoring, pg_catalog;
+postgres-1  | 2026-12-08 21:38:43.937 UTC [285]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.061 user=access_admin database=access_test host=127.0.0.1 port=46200
+postgres-1  | 2026-12-08 21:38:44.095 UTC [292]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=46204
+postgres-1  | 2026-12-08 21:38:44.118 UTC [292]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="access_admin" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:44.118 UTC [292]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=access_admin database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:44.133 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: REVOKE ALL PRIVILEGES ON DATABASE "access_test" FROM PUBLIC;
+postgres-1  | 2026-12-08 21:38:44.137 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+postgres-1  | 2026-12-08 21:38:44.137 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT CONNECT ON DATABASE "access_test"
+postgres-1  | 	    TO auth_app, profile_app, matching_app, chat_app, onlineconf_app, monitor;
+postgres-1  | 2026-12-08 21:38:44.139 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT USAGE ON SCHEMA public
+postgres-1  | 	    TO auth_app, profile_app, matching_app, chat_app, onlineconf_app;
+postgres-1  | 2026-12-08 21:38:44.139 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT SELECT (id, email, password_hash, is_disabled), INSERT (email, password_hash)
+postgres-1  | 	    ON TABLE public."user"
+postgres-1  | 	    TO auth_app;
+postgres-1  | 2026-12-08 21:38:44.140 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT UPDATE (is_disabled, updated_at) ON TABLE public."user" TO auth_app;
+postgres-1  | 2026-12-08 21:38:44.140 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT USAGE ON SCHEMA onlineconf TO auth_app;
+postgres-1  | 2026-12-08 21:38:44.141 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT SELECT ON TABLE onlineconf.admin TO auth_app;
+postgres-1  | 2026-12-08 21:38:44.141 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT INSERT (user_id)
+postgres-1  | 	    ON TABLE public.profile
+postgres-1  | 	    TO auth_app;
+postgres-1  | 2026-12-08 21:38:44.141 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT USAGE ON SEQUENCE public.user_id_seq, public.profile_id_seq
+postgres-1  | 	    TO auth_app;
+postgres-1  | 2026-12-08 21:38:44.141 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT SELECT (id, is_disabled) ON TABLE public."user" TO profile_app;
+postgres-1  | 2026-12-08 21:38:44.141 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT SELECT, UPDATE
+postgres-1  | 	    ON TABLE public.profile
+postgres-1  | 	    TO profile_app;
+postgres-1  | 2026-12-08 21:38:44.141 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT SELECT, INSERT
+postgres-1  | 	    ON TABLE public.profile_version, public.profile_psycho,
+postgres-1  | 	             public.user_answer, public.profile_tag
+postgres-1  | 	    TO profile_app;
+postgres-1  | 2026-12-08 21:38:44.142 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT SELECT ON TABLE public.tag
+postgres-1  | 	    TO profile_app;
+postgres-1  | 2026-12-08 21:38:44.142 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.photo
+postgres-1  | 	    TO profile_app;
+postgres-1  | 2026-12-08 21:38:44.142 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT SELECT, INSERT, UPDATE
+postgres-1  | 	    ON TABLE public.search_filter, public.user_location
+postgres-1  | 	    TO profile_app;
+postgres-1  | 2026-12-08 21:38:44.142 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT SELECT ON TABLE public.swipe, public."match"
+postgres-1  | 	    TO profile_app;
+postgres-1  | 2026-12-08 21:38:44.143 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT USAGE ON SEQUENCE public.profile_version_id_seq,
+postgres-1  | 	                        public.profile_psycho_id_seq,
+postgres-1  | 	                        public.photo_id_seq
+postgres-1  | 	    TO profile_app;
+postgres-1  | 2026-12-08 21:38:44.143 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT SELECT
+postgres-1  | 	    ON TABLE public.profile, public.profile_version, public.profile_psycho,
+postgres-1  | 	             public.photo, public.tag, public.profile_tag,
+postgres-1  | 	             public.search_filter, public.user_location
+postgres-1  | 	    TO matching_app;
+postgres-1  | 2026-12-08 21:38:44.143 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT SELECT (id, is_disabled) ON TABLE public."user"
+postgres-1  | 	    TO matching_app;
+postgres-1  | 2026-12-08 21:38:44.143 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT UPDATE (updated_at) ON TABLE public."user"
+postgres-1  | 	    TO matching_app;
+postgres-1  | 2026-12-08 21:38:44.143 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT USAGE ON SCHEMA onlineconf TO matching_app;
+postgres-1  | 2026-12-08 21:38:44.143 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT SELECT (user_id) ON TABLE onlineconf.admin TO matching_app;
+postgres-1  | 2026-12-08 21:38:44.143 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT SELECT, INSERT, UPDATE
+postgres-1  | 	    ON TABLE public.swipe, public."match"
+postgres-1  | 	    TO matching_app;
+postgres-1  | 2026-12-08 21:38:44.143 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT SELECT, INSERT, DELETE ON TABLE public.user_block
+postgres-1  | 	    TO matching_app;
+postgres-1  | 2026-12-08 21:38:44.144 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT USAGE ON SEQUENCE public.match_id_seq
+postgres-1  | 	    TO matching_app;
+postgres-1  | 2026-12-08 21:38:44.144 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT SELECT (id, match_id) ON TABLE public.chat
+postgres-1  | 	    TO matching_app;
+postgres-1  | 2026-12-08 21:38:44.144 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT SELECT, INSERT, UPDATE
+postgres-1  | 	    ON TABLE public.chat, public.chat_member, public.chat_sequence, public.chat_user_state
+postgres-1  | 	    TO chat_app;
+postgres-1  | 2026-12-08 21:38:44.144 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT SELECT, INSERT ON TABLE public.message
+postgres-1  | 	    TO chat_app;
+postgres-1  | 2026-12-08 21:38:44.144 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT SELECT ON TABLE public."match", public.user_block
+postgres-1  | 	    TO chat_app;
+postgres-1  | 2026-12-08 21:38:44.144 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT SELECT (id, is_disabled) ON TABLE public."user"
+postgres-1  | 	    TO chat_app;
+postgres-1  | 2026-12-08 21:38:44.144 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT USAGE ON SEQUENCE public.chat_id_seq, public.message_id_seq
+postgres-1  | 	    TO chat_app;
+postgres-1  | 2026-12-08 21:38:44.144 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT SELECT, INSERT, UPDATE ON TABLE public.report
+postgres-1  | 	    TO chat_app;
+postgres-1  | 2026-12-08 21:38:44.144 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT USAGE ON SEQUENCE public.report_id_seq
+postgres-1  | 	    TO chat_app;
+postgres-1  | 2026-12-08 21:38:44.145 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT USAGE ON SCHEMA onlineconf TO chat_app;
+postgres-1  | 2026-12-08 21:38:44.145 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT SELECT ON TABLE onlineconf.admin TO chat_app;
+postgres-1  | 2026-12-08 21:38:44.145 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT USAGE ON SCHEMA onlineconf
+postgres-1  | 	    TO onlineconf_app;
+postgres-1  | 2026-12-08 21:38:44.145 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT SELECT, INSERT, UPDATE
+postgres-1  | 	    ON TABLE onlineconf.config
+postgres-1  | 	    TO onlineconf_app;
+postgres-1  | 2026-12-08 21:38:44.145 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT SELECT, INSERT, UPDATE, DELETE
+postgres-1  | 	    ON TABLE onlineconf.flag_override, onlineconf.admin
+postgres-1  | 	    TO onlineconf_app;
+postgres-1  | 2026-12-08 21:38:44.145 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT SELECT, UPDATE (revision) ON TABLE onlineconf.state
+postgres-1  | 	    TO onlineconf_app;
+postgres-1  | 2026-12-08 21:38:44.145 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT SELECT, INSERT
+postgres-1  | 	    ON TABLE onlineconf.history
+postgres-1  | 	    TO onlineconf_app;
+postgres-1  | 2026-12-08 21:38:44.145 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT USAGE ON SEQUENCE onlineconf.config_id_seq, onlineconf.history_id_seq
+postgres-1  | 	    TO onlineconf_app;
+postgres-1  | 2026-12-08 21:38:44.145 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT USAGE ON SCHEMA public
+postgres-1  | 	    TO onlineconf_app;
+postgres-1  | 2026-12-08 21:38:44.145 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT SELECT (id, email) ON TABLE public."user"
+postgres-1  | 	    TO onlineconf_app;
+postgres-1  | 2026-12-08 21:38:44.146 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT pg_monitor TO monitor;
+postgres-1  | 2026-12-08 21:38:44.147 UTC [292]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.052 user=access_admin database=access_test host=127.0.0.1 port=46204
+postgres-1  | 2026-12-08 21:38:44.307 UTC [299]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54328
+postgres-1  | 2026-12-08 21:38:44.330 UTC [299]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="access_admin" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:44.330 UTC [299]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=access_admin database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:44.339 UTC [299]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE SCHEMA IF NOT EXISTS monitoring;
+postgres-1  | 2026-12-08 21:38:44.343 UTC [299]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: REVOKE ALL ON SCHEMA monitoring FROM PUBLIC;
+postgres-1  | 2026-12-08 21:38:44.345 UTC [299]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: GRANT USAGE ON SCHEMA monitoring TO monitor;
+postgres-1  | 2026-12-08 21:38:44.345 UTC [299]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: CREATE EXTENSION IF NOT EXISTS pg_stat_statements WITH SCHEMA monitoring;
+postgres-1  | 2026-12-08 21:38:44.372 UTC [299]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.065 user=access_admin database=access_test host=127.0.0.1 port=54328
+postgres-1  | 2026-12-08 21:38:44.544 UTC [313]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54334
+postgres-1  | 2026-12-08 21:38:44.571 UTC [313]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="access_admin" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:44.571 UTC [313]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=access_admin database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:44.578 UTC [313]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER ROLE auth_app PASSWORD '[скрыто]';
+postgres-1  | 2026-12-08 21:38:44.588 UTC [313]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER ROLE profile_app PASSWORD '[скрыто]';
+postgres-1  | 2026-12-08 21:38:44.592 UTC [313]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER ROLE matching_app PASSWORD '[скрыто]';
+postgres-1  | 2026-12-08 21:38:44.596 UTC [313]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER ROLE chat_app PASSWORD '[скрыто]';
+postgres-1  | 2026-12-08 21:38:44.600 UTC [313]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER ROLE onlineconf_app PASSWORD '[скрыто]';
+postgres-1  | 2026-12-08 21:38:44.603 UTC [314]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54344
+postgres-1  | 2026-12-08 21:38:44.603 UTC [313]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  statement: ALTER ROLE monitor PASSWORD '[скрыто]';
+postgres-1  | 2026-12-08 21:38:44.608 UTC [313]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.064 user=access_admin database=access_test host=127.0.0.1 port=54334
+postgres-1  | 2026-12-08 21:38:45.765 UTC [322]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54346
+postgres-1  | 2026-12-08 21:38:46.922 UTC [330]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54358
+postgres-1  | 2026-12-08 21:38:48.063 UTC [338]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54372
+postgres-1  | 2026-12-08 21:38:49.192 UTC [346]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54384
+postgres-1  | 2026-12-08 21:38:49.647 UTC [353]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54386
+postgres-1  | 2026-12-08 21:38:49.669 UTC [353]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="access_admin" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:49.669 UTC [353]  user=access_admin db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=access_admin database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:49.837 UTC [353]  user=access_admin db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.190 user=access_admin database=access_test host=127.0.0.1 port=54386
+postgres-1  | 2026-12-08 21:38:49.998 UTC [360]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54390
+postgres-1  | 2026-12-08 21:38:50.021 UTC [360]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:50.021 UTC [360]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-holder
+postgres-1  | 2026-12-08 21:38:50.338 UTC [368]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54396
+postgres-1  | 2026-12-08 21:38:50.507 UTC [375]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54406
+postgres-1  | 2026-12-08 21:38:50.530 UTC [375]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:50.530 UTC [375]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-waiter
+postgres-1  | 2026-12-08 21:38:51.492 UTC [383]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54418
+postgres-1  | 2026-12-08 21:38:51.556 UTC [375]  user=chat_app db=access_test app=symptoms-waiter client=127.0.0.1 LOG:  process 375 still waiting for ShareLock on transaction 769 after 1005.351 ms
+postgres-1  | 2026-12-08 21:38:51.556 UTC [375]  user=chat_app db=access_test app=symptoms-waiter client=127.0.0.1 DETAIL:  Process holding the lock: 360. Wait queue: 375.
+postgres-1  | 2026-12-08 21:38:51.556 UTC [375]  user=chat_app db=access_test app=symptoms-waiter client=127.0.0.1 CONTEXT:  while updating tuple (0,1) in relation "chat_sequence"
+postgres-1  | 2026-12-08 21:38:51.556 UTC [375]  user=chat_app db=access_test app=symptoms-waiter client=127.0.0.1 STATEMENT:  UPDATE public.chat_sequence SET last_seq = last_seq + 1 WHERE chat_id = 900000001;
+postgres-1  | 2026-12-08 21:38:51.721 UTC [390]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54428
+postgres-1  | 2026-12-08 21:38:51.743 UTC [390]  user=monitor db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="monitor" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:51.743 UTC [390]  user=monitor db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=monitor database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:51.781 UTC [390]  user=monitor db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.061 user=monitor database=access_test host=127.0.0.1 port=54428
+postgres-1  | 2026-12-08 21:38:52.267 UTC [391]  user=[unknown] db=[unknown] app=[unknown] client=172.21.0.3 LOG:  connection received: host=172.21.0.3 port=47746
+postgres-1  | 2026-12-08 21:38:52.267 UTC [392]  user=[unknown] db=[unknown] app=[unknown] client=172.21.0.3 LOG:  connection received: host=172.21.0.3 port=47736
+postgres-1  | 2026-12-08 21:38:52.285 UTC [392]  user=monitor db=access_test app=[unknown] client=172.21.0.3 LOG:  connection authenticated: identity="monitor" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:128)
+postgres-1  | 2026-12-08 21:38:52.285 UTC [392]  user=monitor db=access_test app=[unknown] client=172.21.0.3 LOG:  connection authorized: user=monitor database=access_test application_name=postgres_exporter
+postgres-1  | 2026-12-08 21:38:52.285 UTC [391]  user=monitor db=access_test app=[unknown] client=172.21.0.3 LOG:  connection authenticated: identity="monitor" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:128)
+postgres-1  | 2026-12-08 21:38:52.285 UTC [391]  user=monitor db=access_test app=[unknown] client=172.21.0.3 LOG:  connection authorized: user=monitor database=access_test application_name=postgres_exporter
+postgres-1  | 2026-12-08 21:38:52.366 UTC [391]  user=monitor db=access_test app=postgres_exporter client=172.21.0.3 LOG:  disconnection: session time: 0:00:00.100 user=monitor database=access_test host=172.21.0.3 port=47746
+postgres-1  | 2026-12-08 21:38:52.551 UTC [375]  user=chat_app db=access_test app=symptoms-waiter client=127.0.0.1 ERROR:  canceling statement due to lock timeout
+postgres-1  | 2026-12-08 21:38:52.551 UTC [375]  user=chat_app db=access_test app=symptoms-waiter client=127.0.0.1 CONTEXT:  while updating tuple (0,1) in relation "chat_sequence"
+postgres-1  | 2026-12-08 21:38:52.551 UTC [375]  user=chat_app db=access_test app=symptoms-waiter client=127.0.0.1 STATEMENT:  UPDATE public.chat_sequence SET last_seq = last_seq + 1 WHERE chat_id = 900000001;
+postgres-1  | 2026-12-08 21:38:52.553 UTC [375]  user=chat_app db=access_test app=symptoms-waiter client=127.0.0.1 LOG:  disconnection: session time: 0:00:02.046 user=chat_app database=access_test host=127.0.0.1 port=54406
+postgres-1  | 2026-12-08 21:38:52.630 UTC [400]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54436
+postgres-1  | 2026-12-08 21:38:53.759 UTC [409]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54450
+postgres-1  | 2026-12-08 21:38:54.055 UTC [360]  user=chat_app db=access_test app=symptoms-holder client=127.0.0.1 LOG:  duration: 4028.772 ms  statement: BEGIN;
+postgres-1  | 	  UPDATE public.chat_sequence SET last_seq = last_seq WHERE chat_id = 900000001;
+postgres-1  | 	  SELECT pg_sleep(4);
+postgres-1  | 	  COMMIT;
+postgres-1  | 2026-12-08 21:38:54.060 UTC [360]  user=chat_app db=access_test app=symptoms-holder client=127.0.0.1 LOG:  disconnection: session time: 0:00:04.062 user=chat_app database=access_test host=127.0.0.1 port=54390
+postgres-1  | 2026-12-08 21:38:54.231 UTC [417]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=39630
+postgres-1  | 2026-12-08 21:38:54.253 UTC [417]  user=monitor db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="monitor" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:54.253 UTC [417]  user=monitor db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=monitor database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:54.279 UTC [417]  user=monitor db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.047 user=monitor database=access_test host=127.0.0.1 port=39630
+postgres-1  | 2026-12-08 21:38:54.446 UTC [430]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=39632
+postgres-1  | 2026-12-08 21:38:54.446 UTC [431]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=39640
+postgres-1  | 2026-12-08 21:38:54.470 UTC [430]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:54.470 UTC [430]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-deadlock-b
+postgres-1  | 2026-12-08 21:38:54.472 UTC [431]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:54.472 UTC [431]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-deadlock-a
+postgres-1  | 2026-12-08 21:38:54.905 UTC [439]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=39652
+postgres-1  | 2026-12-08 21:38:56.059 UTC [447]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=39658
+postgres-1  | 2026-12-08 21:38:56.506 UTC [430]  user=chat_app db=access_test app=symptoms-deadlock-b client=127.0.0.1 LOG:  process 430 detected deadlock while waiting for ShareLock on transaction 785 after 1005.028 ms
+postgres-1  | 2026-12-08 21:38:56.506 UTC [430]  user=chat_app db=access_test app=symptoms-deadlock-b client=127.0.0.1 DETAIL:  Process holding the lock: 431. Wait queue: .
+postgres-1  | 2026-12-08 21:38:56.506 UTC [430]  user=chat_app db=access_test app=symptoms-deadlock-b client=127.0.0.1 CONTEXT:  while updating tuple (0,2) in relation "chat_sequence"
+postgres-1  | 2026-12-08 21:38:56.506 UTC [430]  user=chat_app db=access_test app=symptoms-deadlock-b client=127.0.0.1 STATEMENT:  BEGIN;
+postgres-1  | 	  UPDATE public.chat_sequence SET last_seq = last_seq + 1 WHERE chat_id = 900000003;
+postgres-1  | 	  SELECT pg_sleep(1);
+postgres-1  | 	  UPDATE public.chat_sequence SET last_seq = last_seq + 1 WHERE chat_id = 900000002;
+postgres-1  | 	  COMMIT;
+postgres-1  | 2026-12-08 21:38:56.507 UTC [430]  user=chat_app db=access_test app=symptoms-deadlock-b client=127.0.0.1 ERROR:  deadlock detected
+postgres-1  | 2026-12-08 21:38:56.507 UTC [430]  user=chat_app db=access_test app=symptoms-deadlock-b client=127.0.0.1 DETAIL:  Process 430 waits for ShareLock on transaction 785; blocked by process 431.
+postgres-1  | 	Process 431 waits for ShareLock on transaction 784; blocked by process 430.
+postgres-1  | 	Process 430: BEGIN;
+postgres-1  | 	  UPDATE public.chat_sequence SET last_seq = last_seq + 1 WHERE chat_id = 900000003;
+postgres-1  | 	  SELECT pg_sleep(1);
+postgres-1  | 	  UPDATE public.chat_sequence SET last_seq = last_seq + 1 WHERE chat_id = 900000002;
+postgres-1  | 	  COMMIT;
+postgres-1  | 	Process 431: BEGIN;
+postgres-1  | 	  UPDATE public.chat_sequence SET last_seq = last_seq + 1 WHERE chat_id = 900000002;
+postgres-1  | 	  SELECT pg_sleep(1);
+postgres-1  | 	  UPDATE public.chat_sequence SET last_seq = last_seq + 1 WHERE chat_id = 900000003;
+postgres-1  | 	  COMMIT;
+postgres-1  | 2026-12-08 21:38:56.507 UTC [430]  user=chat_app db=access_test app=symptoms-deadlock-b client=127.0.0.1 HINT:  See server log for query details.
+postgres-1  | 2026-12-08 21:38:56.507 UTC [430]  user=chat_app db=access_test app=symptoms-deadlock-b client=127.0.0.1 CONTEXT:  while updating tuple (0,2) in relation "chat_sequence"
+postgres-1  | 2026-12-08 21:38:56.507 UTC [430]  user=chat_app db=access_test app=symptoms-deadlock-b client=127.0.0.1 STATEMENT:  BEGIN;
+postgres-1  | 	  UPDATE public.chat_sequence SET last_seq = last_seq + 1 WHERE chat_id = 900000003;
+postgres-1  | 	  SELECT pg_sleep(1);
+postgres-1  | 	  UPDATE public.chat_sequence SET last_seq = last_seq + 1 WHERE chat_id = 900000002;
+postgres-1  | 	  COMMIT;
+postgres-1  | 2026-12-08 21:38:56.513 UTC [431]  user=chat_app db=access_test app=symptoms-deadlock-a client=127.0.0.1 LOG:  duration: 2034.993 ms  statement: BEGIN;
+postgres-1  | 	  UPDATE public.chat_sequence SET last_seq = last_seq + 1 WHERE chat_id = 900000002;
+postgres-1  | 	  SELECT pg_sleep(1);
+postgres-1  | 	  UPDATE public.chat_sequence SET last_seq = last_seq + 1 WHERE chat_id = 900000003;
+postgres-1  | 	  COMMIT;
+postgres-1  | 2026-12-08 21:38:56.516 UTC [430]  user=chat_app db=access_test app=symptoms-deadlock-b client=127.0.0.1 LOG:  disconnection: session time: 0:00:02.070 user=chat_app database=access_test host=127.0.0.1 port=39632
+postgres-1  | 2026-12-08 21:38:56.518 UTC [431]  user=chat_app db=access_test app=symptoms-deadlock-a client=127.0.0.1 LOG:  disconnection: session time: 0:00:02.072 user=chat_app database=access_test host=127.0.0.1 port=39640
+postgres-1  | 2026-12-08 21:38:56.709 UTC [454]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=39668
+postgres-1  | 2026-12-08 21:38:56.732 UTC [454]  user=monitor db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="monitor" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:56.732 UTC [454]  user=monitor db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=monitor database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:38:56.758 UTC [454]  user=monitor db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.049 user=monitor database=access_test host=127.0.0.1 port=39668
+postgres-1  | 2026-12-08 21:38:56.917 UTC [461]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=39682
+postgres-1  | 2026-12-08 21:38:56.940 UTC [461]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:38:56.940 UTC [461]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-slow
+postgres-1  | 2026-12-08 21:38:57.191 UTC [469]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=39688
+postgres-1  | 2026-12-08 21:38:57.263 UTC [470]  user=[unknown] db=[unknown] app=[unknown] client=172.21.0.3 LOG:  connection received: host=172.21.0.3 port=45402
+postgres-1  | 2026-12-08 21:38:57.273 UTC [470]  user=monitor db=access_test app=[unknown] client=172.21.0.3 LOG:  connection authenticated: identity="monitor" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:128)
+postgres-1  | 2026-12-08 21:38:57.273 UTC [470]  user=monitor db=access_test app=[unknown] client=172.21.0.3 LOG:  connection authorized: user=monitor database=access_test application_name=postgres_exporter
+postgres-1  | 2026-12-08 21:38:57.341 UTC [470]  user=monitor db=access_test app=postgres_exporter client=172.21.0.3 LOG:  disconnection: session time: 0:00:00.078 user=monitor database=access_test host=172.21.0.3 port=45402
+postgres-1  | 2026-12-08 21:38:58.323 UTC [478]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=39700
+postgres-1  | 2026-12-08 21:38:59.482 UTC [486]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=39702
+postgres-1  | 2026-12-08 21:39:00.637 UTC [494]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=39714
+postgres-1  | 2026-12-08 21:39:01.771 UTC [502]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=39722
+postgres-1  | 2026-12-08 21:39:01.949 UTC [461]  user=chat_app db=access_test app=symptoms-slow client=127.0.0.1 ERROR:  canceling statement due to statement timeout
+postgres-1  | 2026-12-08 21:39:01.949 UTC [461]  user=chat_app db=access_test app=symptoms-slow client=127.0.0.1 STATEMENT:  SELECT pg_sleep(30);
+postgres-1  | 2026-12-08 21:39:01.952 UTC [461]  user=chat_app db=access_test app=symptoms-slow client=127.0.0.1 LOG:  disconnection: session time: 0:00:05.035 user=chat_app database=access_test host=127.0.0.1 port=39682
+postgres-1  | 2026-12-08 21:39:02.136 UTC [509]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=39734
+postgres-1  | 2026-12-08 21:39:02.159 UTC [509]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:02.159 UTC [509]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-idle
+postgres-1  | 2026-12-08 21:39:02.267 UTC [512]  user=[unknown] db=[unknown] app=[unknown] client=172.21.0.3 LOG:  connection received: host=172.21.0.3 port=45418
+postgres-1  | 2026-12-08 21:39:02.278 UTC [512]  user=monitor db=access_test app=[unknown] client=172.21.0.3 LOG:  connection authenticated: identity="monitor" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:128)
+postgres-1  | 2026-12-08 21:39:02.278 UTC [512]  user=monitor db=access_test app=[unknown] client=172.21.0.3 LOG:  connection authorized: user=monitor database=access_test application_name=postgres_exporter
+postgres-1  | 2026-12-08 21:39:02.347 UTC [512]  user=monitor db=access_test app=postgres_exporter client=172.21.0.3 LOG:  disconnection: session time: 0:00:00.080 user=monitor database=access_test host=172.21.0.3 port=45418
+postgres-1  | 2026-12-08 21:39:02.922 UTC [520]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=39744
+postgres-1  | 2026-12-08 21:39:04.072 UTC [528]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=39748
+postgres-1  | 2026-12-08 21:39:05.174 UTC [542]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=35486
+postgres-1  | 2026-12-08 21:39:05.200 UTC [542]  user=monitor db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="monitor" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:05.200 UTC [542]  user=monitor db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=monitor database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:39:05.211 UTC [543]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=35500
+postgres-1  | 2026-12-08 21:39:05.238 UTC [542]  user=monitor db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.065 user=monitor database=access_test host=127.0.0.1 port=35486
+postgres-1  | 2026-12-08 21:39:06.362 UTC [551]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=35516
+postgres-1  | 2026-12-08 21:39:07.267 UTC [552]  user=[unknown] db=[unknown] app=[unknown] client=172.21.0.3 LOG:  connection received: host=172.21.0.3 port=52496
+postgres-1  | 2026-12-08 21:39:07.285 UTC [552]  user=monitor db=access_test app=[unknown] client=172.21.0.3 LOG:  connection authenticated: identity="monitor" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:128)
+postgres-1  | 2026-12-08 21:39:07.285 UTC [552]  user=monitor db=access_test app=[unknown] client=172.21.0.3 LOG:  connection authorized: user=monitor database=access_test application_name=postgres_exporter
+postgres-1  | 2026-12-08 21:39:07.364 UTC [552]  user=monitor db=access_test app=postgres_exporter client=172.21.0.3 LOG:  disconnection: session time: 0:00:00.097 user=monitor database=access_test host=172.21.0.3 port=52496
+postgres-1  | 2026-12-08 21:39:07.482 UTC [560]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=35522
+postgres-1  | 2026-12-08 21:39:08.617 UTC [569]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=35538
+postgres-1  | 2026-12-08 21:39:09.770 UTC [577]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=35542
+postgres-1  | 2026-12-08 21:39:10.919 UTC [585]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=35546
+postgres-1  | 2026-12-08 21:39:12.073 UTC [593]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=35552
+postgres-1  | 2026-12-08 21:39:12.265 UTC [594]  user=[unknown] db=[unknown] app=[unknown] client=172.21.0.3 LOG:  connection received: host=172.21.0.3 port=52504
+postgres-1  | 2026-12-08 21:39:12.281 UTC [594]  user=monitor db=access_test app=[unknown] client=172.21.0.3 LOG:  connection authenticated: identity="monitor" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:128)
+postgres-1  | 2026-12-08 21:39:12.281 UTC [594]  user=monitor db=access_test app=[unknown] client=172.21.0.3 LOG:  connection authorized: user=monitor database=access_test application_name=postgres_exporter
+postgres-1  | 2026-12-08 21:39:12.361 UTC [594]  user=monitor db=access_test app=postgres_exporter client=172.21.0.3 LOG:  disconnection: session time: 0:00:00.096 user=monitor database=access_test host=172.21.0.3 port=52504
+postgres-1  | 2026-12-08 21:39:13.226 UTC [602]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=35560
+postgres-1  | 2026-12-08 21:39:14.377 UTC [610]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=53798
+postgres-1  | 2026-12-08 21:39:15.528 UTC [618]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=53810
+postgres-1  | 2026-12-08 21:39:16.686 UTC [626]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=53822
+postgres-1  | 2026-12-08 21:39:17.188 UTC [509]  user=chat_app db=access_test app=symptoms-idle client=127.0.0.1 FATAL:  terminating connection due to idle-in-transaction timeout
+postgres-1  | 2026-12-08 21:39:17.192 UTC [509]  user=chat_app db=access_test app=symptoms-idle client=127.0.0.1 LOG:  disconnection: session time: 0:00:15.056 user=chat_app database=access_test host=127.0.0.1 port=39734
+postgres-1  | 2026-12-08 21:39:17.265 UTC [627]  user=[unknown] db=[unknown] app=[unknown] client=172.21.0.3 LOG:  connection received: host=172.21.0.3 port=47906
+postgres-1  | 2026-12-08 21:39:17.281 UTC [627]  user=monitor db=access_test app=[unknown] client=172.21.0.3 LOG:  connection authenticated: identity="monitor" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:128)
+postgres-1  | 2026-12-08 21:39:17.281 UTC [627]  user=monitor db=access_test app=[unknown] client=172.21.0.3 LOG:  connection authorized: user=monitor database=access_test application_name=postgres_exporter
+postgres-1  | 2026-12-08 21:39:17.362 UTC [627]  user=monitor db=access_test app=postgres_exporter client=172.21.0.3 LOG:  disconnection: session time: 0:00:00.097 user=monitor database=access_test host=172.21.0.3 port=47906
+postgres-1  | 2026-12-08 21:39:17.856 UTC [635]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=53824
+postgres-1  | 2026-12-08 21:39:19.015 UTC [643]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=53832
+postgres-1  | 2026-12-08 21:39:20.165 UTC [651]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=53836
+postgres-1  | 2026-12-08 21:39:20.384 UTC [658]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=53846
+postgres-1  | 2026-12-08 21:39:20.407 UTC [658]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:20.407 UTC [658]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-after-idle
+postgres-1  | 2026-12-08 21:39:20.432 UTC [658]  user=chat_app db=access_test app=symptoms-after-idle client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.048 user=chat_app database=access_test host=127.0.0.1 port=53846
+postgres-1  | 2026-12-08 21:39:20.597 UTC [665]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=53862
+postgres-1  | 2026-12-08 21:39:20.621 UTC [665]  user=monitor db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="monitor" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:20.621 UTC [665]  user=monitor db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=monitor database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:39:20.645 UTC [665]  user=monitor db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.047 user=monitor database=access_test host=127.0.0.1 port=53862
+postgres-1  | 2026-12-08 21:39:20.807 UTC [672]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=53876
+postgres-1  | 2026-12-08 21:39:20.829 UTC [672]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:20.829 UTC [672]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-25
+postgres-1  | 2026-12-08 21:39:20.835 UTC [672]  user=chat_app db=access_test app=symptoms-pool-25 client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.028 user=chat_app database=access_test host=127.0.0.1 port=53876
+postgres-1  | 2026-12-08 21:39:20.836 UTC [673]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=53882
+postgres-1  | 2026-12-08 21:39:20.847 UTC [673]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:20.847 UTC [673]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-25
+postgres-1  | 2026-12-08 21:39:20.853 UTC [674]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=53898
+postgres-1  | 2026-12-08 21:39:20.864 UTC [674]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:20.864 UTC [674]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-25
+postgres-1  | 2026-12-08 21:39:20.869 UTC [675]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=53910
+postgres-1  | 2026-12-08 21:39:20.880 UTC [675]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:20.880 UTC [675]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-25
+postgres-1  | 2026-12-08 21:39:20.886 UTC [676]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=53920
+postgres-1  | 2026-12-08 21:39:20.897 UTC [676]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:20.897 UTC [676]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-25
+postgres-1  | 2026-12-08 21:39:20.903 UTC [677]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=53922
+postgres-1  | 2026-12-08 21:39:20.915 UTC [677]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:20.915 UTC [677]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-25
+postgres-1  | 2026-12-08 21:39:20.921 UTC [678]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=53938
+postgres-1  | 2026-12-08 21:39:20.933 UTC [678]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:20.933 UTC [678]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-25
+postgres-1  | 2026-12-08 21:39:20.939 UTC [679]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=53954
+postgres-1  | 2026-12-08 21:39:20.950 UTC [679]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:20.950 UTC [679]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-25
+postgres-1  | 2026-12-08 21:39:20.956 UTC [680]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=53960
+postgres-1  | 2026-12-08 21:39:20.967 UTC [680]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:20.967 UTC [680]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-25
+postgres-1  | 2026-12-08 21:39:20.973 UTC [681]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=53964
+postgres-1  | 2026-12-08 21:39:20.984 UTC [681]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:20.984 UTC [681]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-25
+postgres-1  | 2026-12-08 21:39:20.989 UTC [682]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=53970
+postgres-1  | 2026-12-08 21:39:21.001 UTC [682]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:21.001 UTC [682]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-25
+postgres-1  | 2026-12-08 21:39:21.006 UTC [683]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=53974
+postgres-1  | 2026-12-08 21:39:21.018 UTC [683]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:21.018 UTC [683]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-25
+postgres-1  | 2026-12-08 21:39:21.024 UTC [684]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=53986
+postgres-1  | 2026-12-08 21:39:21.035 UTC [684]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:21.035 UTC [684]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-25
+postgres-1  | 2026-12-08 21:39:21.040 UTC [685]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=53990
+postgres-1  | 2026-12-08 21:39:21.051 UTC [685]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:21.051 UTC [685]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-25
+postgres-1  | 2026-12-08 21:39:21.057 UTC [686]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54004
+postgres-1  | 2026-12-08 21:39:21.068 UTC [686]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:21.068 UTC [686]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-25
+postgres-1  | 2026-12-08 21:39:21.073 UTC [687]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54010
+postgres-1  | 2026-12-08 21:39:21.084 UTC [687]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:21.084 UTC [687]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-25
+postgres-1  | 2026-12-08 21:39:21.090 UTC [688]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54026
+postgres-1  | 2026-12-08 21:39:21.101 UTC [688]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:21.101 UTC [688]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-25
+postgres-1  | 2026-12-08 21:39:21.106 UTC [689]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54030
+postgres-1  | 2026-12-08 21:39:21.118 UTC [689]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:21.118 UTC [689]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-25
+postgres-1  | 2026-12-08 21:39:21.124 UTC [690]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54042
+postgres-1  | 2026-12-08 21:39:21.135 UTC [690]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:21.135 UTC [690]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-25
+postgres-1  | 2026-12-08 21:39:21.141 UTC [691]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54046
+postgres-1  | 2026-12-08 21:39:21.152 UTC [691]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:21.153 UTC [691]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-25
+postgres-1  | 2026-12-08 21:39:21.158 UTC [692]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54058
+postgres-1  | 2026-12-08 21:39:21.169 UTC [692]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:21.169 UTC [692]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-25
+postgres-1  | 2026-12-08 21:39:21.175 UTC [693]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54072
+postgres-1  | 2026-12-08 21:39:21.188 UTC [693]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:21.188 UTC [693]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-25
+postgres-1  | 2026-12-08 21:39:21.195 UTC [700]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54074
+postgres-1  | 2026-12-08 21:39:21.207 UTC [700]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:21.207 UTC [700]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-25
+postgres-1  | 2026-12-08 21:39:21.213 UTC [702]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54088
+postgres-1  | 2026-12-08 21:39:21.226 UTC [702]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:21.226 UTC [702]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-25
+postgres-1  | 2026-12-08 21:39:21.232 UTC [703]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54094
+postgres-1  | 2026-12-08 21:39:21.245 UTC [703]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:21.245 UTC [703]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-25
+postgres-1  | 2026-12-08 21:39:21.251 UTC [704]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54098
+postgres-1  | 2026-12-08 21:39:21.263 UTC [704]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:21.263 UTC [704]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-25
+postgres-1  | 2026-12-08 21:39:21.304 UTC [705]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54108
+postgres-1  | 2026-12-08 21:39:22.270 UTC [706]  user=[unknown] db=[unknown] app=[unknown] client=172.21.0.3 LOG:  connection received: host=172.21.0.3 port=47922
+postgres-1  | 2026-12-08 21:39:22.289 UTC [706]  user=monitor db=access_test app=[unknown] client=172.21.0.3 LOG:  connection authenticated: identity="monitor" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:128)
+postgres-1  | 2026-12-08 21:39:22.289 UTC [706]  user=monitor db=access_test app=[unknown] client=172.21.0.3 LOG:  connection authorized: user=monitor database=access_test application_name=postgres_exporter
+postgres-1  | 2026-12-08 21:39:22.374 UTC [706]  user=monitor db=access_test app=postgres_exporter client=172.21.0.3 LOG:  disconnection: session time: 0:00:00.104 user=monitor database=access_test host=172.21.0.3 port=47922
+postgres-1  | 2026-12-08 21:39:22.435 UTC [714]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54116
+postgres-1  | 2026-12-08 21:39:22.934 UTC [679]  user=chat_app db=access_test app=symptoms-pool-25 client=127.0.0.1 LOG:  disconnection: session time: 0:00:01.995 user=chat_app database=access_test host=127.0.0.1 port=53954
+postgres-1  | 2026-12-08 21:39:22.934 UTC [684]  user=chat_app db=access_test app=symptoms-pool-25 client=127.0.0.1 LOG:  disconnection: session time: 0:00:01.911 user=chat_app database=access_test host=127.0.0.1 port=53986
+postgres-1  | 2026-12-08 21:39:22.934 UTC [702]  user=chat_app db=access_test app=symptoms-pool-25 client=127.0.0.1 LOG:  disconnection: session time: 0:00:01.721 user=chat_app database=access_test host=127.0.0.1 port=54088
+postgres-1  | 2026-12-08 21:39:22.934 UTC [703]  user=chat_app db=access_test app=symptoms-pool-25 client=127.0.0.1 LOG:  disconnection: session time: 0:00:01.702 user=chat_app database=access_test host=127.0.0.1 port=54094
+postgres-1  | 2026-12-08 21:39:22.939 UTC [676]  user=chat_app db=access_test app=symptoms-pool-25 client=127.0.0.1 LOG:  disconnection: session time: 0:00:02.053 user=chat_app database=access_test host=127.0.0.1 port=53920
+postgres-1  | 2026-12-08 21:39:22.939 UTC [673]  user=chat_app db=access_test app=symptoms-pool-25 client=127.0.0.1 LOG:  disconnection: session time: 0:00:02.103 user=chat_app database=access_test host=127.0.0.1 port=53882
+postgres-1  | 2026-12-08 21:39:22.940 UTC [687]  user=chat_app db=access_test app=symptoms-pool-25 client=127.0.0.1 LOG:  disconnection: session time: 0:00:01.866 user=chat_app database=access_test host=127.0.0.1 port=54010
+postgres-1  | 2026-12-08 21:39:22.940 UTC [691]  user=chat_app db=access_test app=symptoms-pool-25 client=127.0.0.1 LOG:  disconnection: session time: 0:00:01.799 user=chat_app database=access_test host=127.0.0.1 port=54046
+postgres-1  | 2026-12-08 21:39:22.940 UTC [693]  user=chat_app db=access_test app=symptoms-pool-25 client=127.0.0.1 LOG:  disconnection: session time: 0:00:01.765 user=chat_app database=access_test host=127.0.0.1 port=54072
+postgres-1  | 2026-12-08 21:39:22.940 UTC [674]  user=chat_app db=access_test app=symptoms-pool-25 client=127.0.0.1 LOG:  disconnection: session time: 0:00:02.087 user=chat_app database=access_test host=127.0.0.1 port=53898
+postgres-1  | 2026-12-08 21:39:22.942 UTC [682]  user=chat_app db=access_test app=symptoms-pool-25 client=127.0.0.1 LOG:  disconnection: session time: 0:00:01.952 user=chat_app database=access_test host=127.0.0.1 port=53970
+postgres-1  | 2026-12-08 21:39:22.943 UTC [690]  user=chat_app db=access_test app=symptoms-pool-25 client=127.0.0.1 LOG:  disconnection: session time: 0:00:01.819 user=chat_app database=access_test host=127.0.0.1 port=54042
+postgres-1  | 2026-12-08 21:39:22.943 UTC [678]  user=chat_app db=access_test app=symptoms-pool-25 client=127.0.0.1 LOG:  disconnection: session time: 0:00:02.022 user=chat_app database=access_test host=127.0.0.1 port=53938
+postgres-1  | 2026-12-08 21:39:22.943 UTC [700]  user=chat_app db=access_test app=symptoms-pool-25 client=127.0.0.1 LOG:  disconnection: session time: 0:00:01.748 user=chat_app database=access_test host=127.0.0.1 port=54074
+postgres-1  | 2026-12-08 21:39:22.943 UTC [675]  user=chat_app db=access_test app=symptoms-pool-25 client=127.0.0.1 LOG:  disconnection: session time: 0:00:02.074 user=chat_app database=access_test host=127.0.0.1 port=53910
+postgres-1  | 2026-12-08 21:39:22.944 UTC [680]  user=chat_app db=access_test app=symptoms-pool-25 client=127.0.0.1 LOG:  disconnection: session time: 0:00:01.987 user=chat_app database=access_test host=127.0.0.1 port=53960
+postgres-1  | 2026-12-08 21:39:22.944 UTC [677]  user=chat_app db=access_test app=symptoms-pool-25 client=127.0.0.1 LOG:  disconnection: session time: 0:00:02.040 user=chat_app database=access_test host=127.0.0.1 port=53922
+postgres-1  | 2026-12-08 21:39:22.945 UTC [685]  user=chat_app db=access_test app=symptoms-pool-25 client=127.0.0.1 LOG:  disconnection: session time: 0:00:01.905 user=chat_app database=access_test host=127.0.0.1 port=53990
+postgres-1  | 2026-12-08 21:39:22.945 UTC [692]  user=chat_app db=access_test app=symptoms-pool-25 client=127.0.0.1 LOG:  disconnection: session time: 0:00:01.787 user=chat_app database=access_test host=127.0.0.1 port=54058
+postgres-1  | 2026-12-08 21:39:22.945 UTC [681]  user=chat_app db=access_test app=symptoms-pool-25 client=127.0.0.1 LOG:  disconnection: session time: 0:00:01.973 user=chat_app database=access_test host=127.0.0.1 port=53964
+postgres-1  | 2026-12-08 21:39:22.946 UTC [686]  user=chat_app db=access_test app=symptoms-pool-25 client=127.0.0.1 LOG:  disconnection: session time: 0:00:01.890 user=chat_app database=access_test host=127.0.0.1 port=54004
+postgres-1  | 2026-12-08 21:39:22.946 UTC [704]  user=chat_app db=access_test app=symptoms-pool-25 client=127.0.0.1 LOG:  disconnection: session time: 0:00:01.695 user=chat_app database=access_test host=127.0.0.1 port=54098
+postgres-1  | 2026-12-08 21:39:22.947 UTC [689]  user=chat_app db=access_test app=symptoms-pool-25 client=127.0.0.1 LOG:  disconnection: session time: 0:00:01.840 user=chat_app database=access_test host=127.0.0.1 port=54030
+postgres-1  | 2026-12-08 21:39:22.947 UTC [683]  user=chat_app db=access_test app=symptoms-pool-25 client=127.0.0.1 LOG:  disconnection: session time: 0:00:01.941 user=chat_app database=access_test host=127.0.0.1 port=53974
+postgres-1  | 2026-12-08 21:39:22.947 UTC [688]  user=chat_app db=access_test app=symptoms-pool-25 client=127.0.0.1 LOG:  disconnection: session time: 0:00:01.857 user=chat_app database=access_test host=127.0.0.1 port=54026
+postgres-1  | 2026-12-08 21:39:23.137 UTC [721]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54126
+postgres-1  | 2026-12-08 21:39:23.160 UTC [721]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.160 UTC [721]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-26
+postgres-1  | 2026-12-08 21:39:23.166 UTC [721]  user=chat_app db=access_test app=symptoms-pool-26 client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.030 user=chat_app database=access_test host=127.0.0.1 port=54126
+postgres-1  | 2026-12-08 21:39:23.167 UTC [722]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54140
+postgres-1  | 2026-12-08 21:39:23.179 UTC [722]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.179 UTC [722]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-26
+postgres-1  | 2026-12-08 21:39:23.185 UTC [723]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54152
+postgres-1  | 2026-12-08 21:39:23.197 UTC [723]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.197 UTC [723]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-26
+postgres-1  | 2026-12-08 21:39:23.202 UTC [724]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54164
+postgres-1  | 2026-12-08 21:39:23.214 UTC [724]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.214 UTC [724]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-26
+postgres-1  | 2026-12-08 21:39:23.219 UTC [725]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54168
+postgres-1  | 2026-12-08 21:39:23.231 UTC [725]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.231 UTC [725]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-26
+postgres-1  | 2026-12-08 21:39:23.236 UTC [726]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54180
+postgres-1  | 2026-12-08 21:39:23.248 UTC [726]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.248 UTC [726]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-26
+postgres-1  | 2026-12-08 21:39:23.254 UTC [727]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54184
+postgres-1  | 2026-12-08 21:39:23.266 UTC [727]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.266 UTC [727]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-26
+postgres-1  | 2026-12-08 21:39:23.272 UTC [728]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54188
+postgres-1  | 2026-12-08 21:39:23.283 UTC [728]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.283 UTC [728]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-26
+postgres-1  | 2026-12-08 21:39:23.290 UTC [730]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54192
+postgres-1  | 2026-12-08 21:39:23.301 UTC [730]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.301 UTC [730]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-26
+postgres-1  | 2026-12-08 21:39:23.307 UTC [731]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54206
+postgres-1  | 2026-12-08 21:39:23.319 UTC [731]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.319 UTC [731]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-26
+postgres-1  | 2026-12-08 21:39:23.325 UTC [732]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54210
+postgres-1  | 2026-12-08 21:39:23.338 UTC [732]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.338 UTC [732]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-26
+postgres-1  | 2026-12-08 21:39:23.344 UTC [733]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54216
+postgres-1  | 2026-12-08 21:39:23.355 UTC [733]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.355 UTC [733]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-26
+postgres-1  | 2026-12-08 21:39:23.362 UTC [734]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54224
+postgres-1  | 2026-12-08 21:39:23.373 UTC [734]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.373 UTC [734]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-26
+postgres-1  | 2026-12-08 21:39:23.379 UTC [735]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54234
+postgres-1  | 2026-12-08 21:39:23.391 UTC [735]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.391 UTC [735]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-26
+postgres-1  | 2026-12-08 21:39:23.396 UTC [736]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54240
+postgres-1  | 2026-12-08 21:39:23.408 UTC [736]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.408 UTC [736]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-26
+postgres-1  | 2026-12-08 21:39:23.414 UTC [737]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54254
+postgres-1  | 2026-12-08 21:39:23.425 UTC [737]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.425 UTC [737]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-26
+postgres-1  | 2026-12-08 21:39:23.432 UTC [738]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54268
+postgres-1  | 2026-12-08 21:39:23.444 UTC [738]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.444 UTC [738]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-26
+postgres-1  | 2026-12-08 21:39:23.451 UTC [745]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54280
+postgres-1  | 2026-12-08 21:39:23.467 UTC [745]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.467 UTC [745]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-26
+postgres-1  | 2026-12-08 21:39:23.473 UTC [747]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54284
+postgres-1  | 2026-12-08 21:39:23.485 UTC [747]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.485 UTC [747]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-26
+postgres-1  | 2026-12-08 21:39:23.491 UTC [748]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54300
+postgres-1  | 2026-12-08 21:39:23.503 UTC [748]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.503 UTC [748]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-26
+postgres-1  | 2026-12-08 21:39:23.509 UTC [749]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54304
+postgres-1  | 2026-12-08 21:39:23.521 UTC [749]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.521 UTC [749]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-26
+postgres-1  | 2026-12-08 21:39:23.527 UTC [750]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54318
+postgres-1  | 2026-12-08 21:39:23.540 UTC [750]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.540 UTC [750]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-26
+postgres-1  | 2026-12-08 21:39:23.546 UTC [751]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54330
+postgres-1  | 2026-12-08 21:39:23.558 UTC [751]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.558 UTC [751]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-26
+postgres-1  | 2026-12-08 21:39:23.565 UTC [752]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54338
+postgres-1  | 2026-12-08 21:39:23.570 UTC [753]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54348
+postgres-1  | 2026-12-08 21:39:23.577 UTC [752]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.577 UTC [752]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-26
+postgres-1  | 2026-12-08 21:39:23.584 UTC [754]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54364
+postgres-1  | 2026-12-08 21:39:23.596 UTC [754]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.596 UTC [754]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-26
+postgres-1  | 2026-12-08 21:39:23.602 UTC [755]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54372
+postgres-1  | 2026-12-08 21:39:23.614 UTC [755]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.614 UTC [755]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-26
+postgres-1  | 2026-12-08 21:39:23.620 UTC [756]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54386
+postgres-1  | 2026-12-08 21:39:23.632 UTC [756]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="chat_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.632 UTC [756]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=chat_app database=access_test application_name=symptoms-pool-26
+postgres-1  | 2026-12-08 21:39:23.632 UTC [756]  user=chat_app db=access_test app=[unknown] client=127.0.0.1 FATAL:  too many connections for role "chat_app"
+postgres-1  | 2026-12-08 21:39:23.636 UTC [754]  user=chat_app db=access_test app=symptoms-pool-26 client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.052 user=chat_app database=access_test host=127.0.0.1 port=54364
+postgres-1  | 2026-12-08 21:39:23.636 UTC [755]  user=chat_app db=access_test app=symptoms-pool-26 client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.034 user=chat_app database=access_test host=127.0.0.1 port=54372
+postgres-1  | 2026-12-08 21:39:23.636 UTC [738]  user=chat_app db=access_test app=symptoms-pool-26 client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.205 user=chat_app database=access_test host=127.0.0.1 port=54268
+postgres-1  | 2026-12-08 21:39:23.636 UTC [752]  user=chat_app db=access_test app=symptoms-pool-26 client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.072 user=chat_app database=access_test host=127.0.0.1 port=54338
+postgres-1  | 2026-12-08 21:39:23.637 UTC [747]  user=chat_app db=access_test app=symptoms-pool-26 client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.163 user=chat_app database=access_test host=127.0.0.1 port=54284
+postgres-1  | 2026-12-08 21:39:23.637 UTC [745]  user=chat_app db=access_test app=symptoms-pool-26 client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.186 user=chat_app database=access_test host=127.0.0.1 port=54280
+postgres-1  | 2026-12-08 21:39:23.637 UTC [748]  user=chat_app db=access_test app=symptoms-pool-26 client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.145 user=chat_app database=access_test host=127.0.0.1 port=54300
+postgres-1  | 2026-12-08 21:39:23.637 UTC [750]  user=chat_app db=access_test app=symptoms-pool-26 client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.109 user=chat_app database=access_test host=127.0.0.1 port=54318
+postgres-1  | 2026-12-08 21:39:23.637 UTC [724]  user=chat_app db=access_test app=symptoms-pool-26 client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.435 user=chat_app database=access_test host=127.0.0.1 port=54164
+postgres-1  | 2026-12-08 21:39:23.637 UTC [734]  user=chat_app db=access_test app=symptoms-pool-26 client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.276 user=chat_app database=access_test host=127.0.0.1 port=54224
+postgres-1  | 2026-12-08 21:39:23.637 UTC [725]  user=chat_app db=access_test app=symptoms-pool-26 client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.418 user=chat_app database=access_test host=127.0.0.1 port=54168
+postgres-1  | 2026-12-08 21:39:23.638 UTC [723]  user=chat_app db=access_test app=symptoms-pool-26 client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.453 user=chat_app database=access_test host=127.0.0.1 port=54152
+postgres-1  | 2026-12-08 21:39:23.639 UTC [737]  user=chat_app db=access_test app=symptoms-pool-26 client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.225 user=chat_app database=access_test host=127.0.0.1 port=54254
+postgres-1  | 2026-12-08 21:39:23.639 UTC [751]  user=chat_app db=access_test app=symptoms-pool-26 client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.093 user=chat_app database=access_test host=127.0.0.1 port=54330
+postgres-1  | 2026-12-08 21:39:23.640 UTC [736]  user=chat_app db=access_test app=symptoms-pool-26 client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.243 user=chat_app database=access_test host=127.0.0.1 port=54240
+postgres-1  | 2026-12-08 21:39:23.640 UTC [730]  user=chat_app db=access_test app=symptoms-pool-26 client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.350 user=chat_app database=access_test host=127.0.0.1 port=54192
+postgres-1  | 2026-12-08 21:39:23.640 UTC [728]  user=chat_app db=access_test app=symptoms-pool-26 client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.368 user=chat_app database=access_test host=127.0.0.1 port=54188
+postgres-1  | 2026-12-08 21:39:23.640 UTC [731]  user=chat_app db=access_test app=symptoms-pool-26 client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.332 user=chat_app database=access_test host=127.0.0.1 port=54206
+postgres-1  | 2026-12-08 21:39:23.640 UTC [733]  user=chat_app db=access_test app=symptoms-pool-26 client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.296 user=chat_app database=access_test host=127.0.0.1 port=54216
+postgres-1  | 2026-12-08 21:39:23.640 UTC [732]  user=chat_app db=access_test app=symptoms-pool-26 client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.314 user=chat_app database=access_test host=127.0.0.1 port=54210
+postgres-1  | 2026-12-08 21:39:23.640 UTC [722]  user=chat_app db=access_test app=symptoms-pool-26 client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.472 user=chat_app database=access_test host=127.0.0.1 port=54140
+postgres-1  | 2026-12-08 21:39:23.641 UTC [749]  user=chat_app db=access_test app=symptoms-pool-26 client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.132 user=chat_app database=access_test host=127.0.0.1 port=54304
+postgres-1  | 2026-12-08 21:39:23.641 UTC [735]  user=chat_app db=access_test app=symptoms-pool-26 client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.262 user=chat_app database=access_test host=127.0.0.1 port=54234
+postgres-1  | 2026-12-08 21:39:23.641 UTC [727]  user=chat_app db=access_test app=symptoms-pool-26 client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.387 user=chat_app database=access_test host=127.0.0.1 port=54184
+postgres-1  | 2026-12-08 21:39:23.642 UTC [726]  user=chat_app db=access_test app=symptoms-pool-26 client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.406 user=chat_app database=access_test host=127.0.0.1 port=54180
+postgres-1  | 2026-12-08 21:39:23.803 UTC [763]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=54392
+postgres-1  | 2026-12-08 21:39:23.826 UTC [763]  user=profile_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authenticated: identity="profile_app" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:119)
+postgres-1  | 2026-12-08 21:39:23.826 UTC [763]  user=profile_app db=access_test app=[unknown] client=127.0.0.1 LOG:  connection authorized: user=profile_app database=access_test application_name=db-checks
+postgres-1  | 2026-12-08 21:39:23.841 UTC [763]  user=profile_app db=access_test app=db-checks client=127.0.0.1 LOG:  disconnection: session time: 0:00:00.038 user=profile_app database=access_test host=127.0.0.1 port=54392
+postgres-1  | 2026-12-08 21:39:24.720 UTC [771]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=44994
+postgres-1  | 2026-12-08 21:39:25.842 UTC [779]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=44998
+postgres-1  | 2026-12-08 21:39:26.996 UTC [787]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=45002
+postgres-1  | 2026-12-08 21:39:27.270 UTC [788]  user=[unknown] db=[unknown] app=[unknown] client=172.21.0.3 LOG:  connection received: host=172.21.0.3 port=43756
+postgres-1  | 2026-12-08 21:39:27.288 UTC [788]  user=monitor db=access_test app=[unknown] client=172.21.0.3 LOG:  connection authenticated: identity="monitor" method=scram-sha-256 (/var/lib/postgresql/data/pg_hba.conf:128)
+postgres-1  | 2026-12-08 21:39:27.288 UTC [788]  user=monitor db=access_test app=[unknown] client=172.21.0.3 LOG:  connection authorized: user=monitor database=access_test application_name=postgres_exporter
+postgres-1  | 2026-12-08 21:39:27.370 UTC [788]  user=monitor db=access_test app=postgres_exporter client=172.21.0.3 LOG:  disconnection: session time: 0:00:00.100 user=monitor database=access_test host=172.21.0.3 port=43756
+postgres-1  | 2026-12-08 21:39:28.139 UTC [796]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=45008
+postgres-1  | 2026-12-08 21:39:29.289 UTC [804]  user=[unknown] db=[unknown] app=[unknown] client=127.0.0.1 LOG:  connection received: host=127.0.0.1 port=45012

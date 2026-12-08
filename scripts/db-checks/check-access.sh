@@ -87,4 +87,56 @@ denied matching_app 'SELECT password_hash FROM public."user";'
 denied chat_app 'SELECT password_hash FROM public."user";'
 denied monitor 'UPDATE public."user" SET is_disabled = true WHERE false;'
 
-echo "PASS: все проверки подключения и доступа пройдены"
+# Статистика запросов доступна мониторингу и закрыта от сервисов.
+allowed monitor 'SELECT count(*) FROM pg_stat_statements;'
+for role in auth_app profile_app matching_app chat_app onlineconf_app; do
+  denied "$role" 'SELECT count(*) FROM monitoring.pg_stat_statements;'
+done
+
+expect() {
+  local description="$1"
+  local expected="$2"
+  local actual="$3"
+
+  if [[ "$actual" != "$expected" ]]; then
+    echo "FAIL: $description: ожидали «$expected», получили «$actual»"
+    return 1
+  fi
+
+  echo "PASS: $description = $actual"
+}
+
+echo "Проверка конфигурации сервера"
+expect "config_file" /etc/postgresql/postgresql.conf \
+  "$(sql monitor monitor_test_only -Atc 'SHOW config_file;')"
+expect "shared_preload_libraries" pg_stat_statements \
+  "$(sql monitor monitor_test_only -Atc 'SHOW shared_preload_libraries;')"
+expect "log_lock_waits" on "$(sql monitor monitor_test_only -Atc 'SHOW log_lock_waits;')"
+expect "log_min_duration_statement" 250ms \
+  "$(sql monitor monitor_test_only -Atc 'SHOW log_min_duration_statement;')"
+
+echo "Проверка настроек ролей сервисов"
+for role in auth_app profile_app matching_app chat_app onlineconf_app; do
+  expect "$role statement_timeout / lock_timeout / idle_in_transaction_session_timeout" "5s|2s|15s" \
+    "$(sql "$role" "${role}_test_only" -Atc \
+      "SELECT current_setting('statement_timeout') || '|' || current_setting('lock_timeout')
+              || '|' || current_setting('idle_in_transaction_session_timeout');")"
+done
+
+# Лимиты всех ролей сервисов вместе не должны занимать слоты, зарезервированные администратору.
+expect "сумма CONNECTION LIMIT ролей помещается в max_connections" t \
+  "$(sql access_admin admin_test_only -Atc "
+    SELECT sum(rolconnlimit) <= current_setting('max_connections')::int
+                                - current_setting('superuser_reserved_connections')::int
+    FROM pg_roles
+    WHERE rolname IN ('auth_app', 'profile_app', 'matching_app', 'chat_app', 'onlineconf_app', 'monitor')
+      AND rolconnlimit > 0;")"
+
+# Установка паролей не должна оставлять их в логе PostgreSQL (log_statement = 'ddl').
+if "${compose[@]}" logs --no-color postgres 2>&1 | grep -q '_test_only'; then
+  echo "FAIL: пароль роли попал в лог PostgreSQL"
+  exit 1
+fi
+echo "PASS: пароли ролей не попали в лог PostgreSQL"
+
+echo "PASS: все проверки подключения, доступа и конфигурации пройдены"

@@ -1,0 +1,13 @@
+pgbench (16.15 (Debian 16.15-1.pgdg13+2))
+transaction type: /dev/stdin
+scaling factor: 1
+query mode: simple
+number of clients: 25
+number of threads: 1
+maximum number of tries: 1
+duration: 2 s
+number of transactions actually processed: 400
+number of failed transactions: 0 (0.000%)
+latency average = 104.650 ms
+initial connection time = 433.699 ms
+tps = 238.892399 (without initial connection time)

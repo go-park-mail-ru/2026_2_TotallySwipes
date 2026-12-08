@@ -1,0 +1,32 @@
+pgbench: setting random seed to 42
+pgbench (16.15 (Debian 16.15-1.pgdg13+2))
+progress: 5.0 s, 5456.2 tps, lat 0.182 ms stddev 0.198, 0 failed
+progress: 10.0 s, 5574.6 tps, lat 0.179 ms stddev 0.032, 0 failed
+progress: 15.0 s, 5539.3 tps, lat 0.180 ms stddev 0.036, 0 failed
+progress: 20.0 s, 5522.5 tps, lat 0.181 ms stddev 0.026, 0 failed
+progress: 25.0 s, 5528.8 tps, lat 0.181 ms stddev 0.029, 0 failed
+progress: 30.0 s, 5590.0 tps, lat 0.179 ms stddev 0.030, 0 failed
+progress: 35.0 s, 5553.0 tps, lat 0.180 ms stddev 0.031, 0 failed
+progress: 40.0 s, 5625.3 tps, lat 0.178 ms stddev 0.026, 0 failed
+progress: 45.0 s, 5582.1 tps, lat 0.179 ms stddev 0.034, 0 failed
+progress: 50.0 s, 5592.5 tps, lat 0.179 ms stddev 0.025, 0 failed
+progress: 55.0 s, 5545.9 tps, lat 0.180 ms stddev 0.028, 0 failed
+progress: 60.0 s, 5618.0 tps, lat 0.178 ms stddev 0.032, 0 failed
+transaction type: /dev/stdin
+scaling factor: 1
+query mode: prepared
+number of clients: 1
+number of threads: 1
+maximum number of tries: 1
+duration: 60 s
+number of transactions actually processed: 333642
+number of failed transactions: 0 (0.000%)
+latency average = 0.180 ms
+latency stddev = 0.064 ms
+initial connection time = 17.780 ms
+tps = 5562.298048 (without initial connection time)
+statement latencies in milliseconds and failures:
+         0.000           0  \set chat_id random(900000001, 900000010)
+         0.031           0  BEGIN;
+         0.113           0  WITH next_position AS (
+         0.035           0  COMMIT;

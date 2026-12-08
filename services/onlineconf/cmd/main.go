@@ -13,6 +13,7 @@ import (
 	"syscall"
 	"time"
 
+	"dating-app/pkg/dbpool"
 	pb "dating-app/services/onlineconf/api/gen/go/onlineconf/v1"
 	"dating-app/services/onlineconf/internal/config"
 	delivery "dating-app/services/onlineconf/internal/delivery/grpc"
@@ -98,6 +99,14 @@ func run(ctx context.Context, cfg *config.Config) error {
 	}
 
 	defer db.Close()
+
+	// Лимиты пула согласованы с CONNECTION LIMIT роли onlineconf_app (db/security/roles.sql).
+	poolLimits, err := dbpool.Configure(db, 5)
+	if err != nil {
+		return fmt.Errorf("configure postgres pool: %w", err)
+	}
+	slog.Info("postgres pool configured", "max_open", poolLimits.MaxOpen, "max_idle", poolLimits.MaxIdle,
+		"max_lifetime", poolLimits.MaxLifetime, "max_idle_time", poolLimits.MaxIdleTime)
 
 	connectCtx, cancel := context.WithTimeout(ctx, cfg.ConnectTimeout)
 	err = db.PingContext(connectCtx)

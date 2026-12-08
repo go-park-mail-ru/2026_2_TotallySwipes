@@ -1,0 +1,3 @@
+ERROR:  55P03: canceling statement due to lock timeout
+CONTEXT:  while updating tuple (0,1) in relation "chat_sequence"
+LOCATION:  ProcessInterrupts, postgres.c:3387

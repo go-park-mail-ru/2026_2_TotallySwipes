@@ -20,8 +20,13 @@ services:
     env_file:
       - path: ./deploy/postgres/.env
         format: raw
+    # Настройки подключений, логов и pg_stat_statements: deploy/postgres/postgresql.conf.
+    # Изменения применяются только после пересоздания контейнера (deploy/README.md).
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
+    shm_size: 256mb
     volumes:
       - microservices_pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
     networks: [data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
@@ -238,6 +243,19 @@ services:
     volumes:
       - /:/host:ro,rslave
     networks: [monitoring]
+
+  postgres_exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.17.0
+    restart: unless-stopped
+    profiles: [monitoring]
+    # Подключается ролью monitor: pg_monitor и чтение monitoring.pg_stat_statements, без доступа к данным.
+    env_file:
+      - path: ./deploy/postgres-exporter/.env
+        format: raw
+    command:
+      - --collector.stat_statements
+      - --collector.long_running_transactions
+    networks: [data]
 
   prometheus:
     image: prom/prometheus:v3.16.0

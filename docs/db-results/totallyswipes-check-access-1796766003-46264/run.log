@@ -1,0 +1,464 @@
+Тестовый проект: totallyswipes-check-access-1796766003-46264
+ Network totallyswipes-check-access-1796766003-46264_default Creating 
+ Network totallyswipes-check-access-1796766003-46264_default Created 
+ Container totallyswipes-check-access-1796766003-46264-postgres-1 Creating 
+ Container totallyswipes-check-access-1796766003-46264-postgres-1 Created 
+ Container totallyswipes-check-access-1796766003-46264-postgres-1 Starting 
+ Container totallyswipes-check-access-1796766003-46264-postgres-1 Started 
+ Container totallyswipes-check-access-1796766003-46264-postgres-1 Waiting 
+ Container totallyswipes-check-access-1796766003-46264-postgres-1 Healthy 
+Миграция: db/migrations/000001_init.up.sql
+BEGIN
+CREATE EXTENSION
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+COMMIT
+Миграция: db/migrations/000002_tag_dictionary.up.sql
+INSERT 0 14
+Миграция: db/migrations/000003_search_filter.up.sql
+BEGIN
+CREATE TABLE
+INSERT 0 0
+ALTER TABLE
+COMMIT
+Миграция: db/migrations/000004_profile_details.up.sql
+BEGIN
+ALTER TABLE
+COMMIT
+Миграция: db/migrations/000005_swipe.up.sql
+BEGIN
+DROP TABLE
+CREATE TABLE
+COMMIT
+Миграция: db/migrations/000006_user_location.up.sql
+BEGIN
+NOTICE:  42710: extension "postgis" already exists, skipping
+LOCATION:  CreateExtension, extension.c:2017
+CREATE EXTENSION
+CREATE TABLE
+COMMIT
+Миграция: db/migrations/000007_match_seen.up.sql
+BEGIN
+ALTER TABLE
+COMMIT
+Миграция: db/migrations/000008_chat_reports.up.sql
+BEGIN
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+INSERT 0 0
+INSERT 0 0
+ALTER TABLE
+UPDATE 0
+INSERT 0 0
+ALTER TABLE
+CREATE INDEX
+CREATE TABLE
+CREATE INDEX
+ALTER TABLE
+ALTER TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE TABLE
+CREATE INDEX
+COMMIT
+Миграция: db/migrations/000009_media_sha256.up.sql
+BEGIN
+ALTER TABLE
+COMMIT
+Миграция: db/migrations/000010_chat_versions.up.sql
+BEGIN
+ALTER TABLE
+CREATE TABLE
+INSERT 0 0
+COMMIT
+Миграция: db/migrations/000011_onlineconf.up.sql
+BEGIN
+CREATE SCHEMA
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+CREATE TABLE
+INSERT 0 1
+INSERT 0 1
+INSERT 0 2
+COMMIT
+Миграция: db/migrations/000012_photo_position_limit.up.sql
+BEGIN
+ALTER TABLE
+COMMIT
+Миграция: db/migrations/000013_onlineconf_runtime.up.sql
+BEGIN
+ALTER SCHEMA
+CREATE SCHEMA
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+CREATE TABLE
+INSERT 0 1
+INSERT 0 2
+INSERT 0 0
+INSERT 0 0
+INSERT 0 2
+ setval 
+--------
+      2
+(1 row)
+
+ setval 
+--------
+      3
+(1 row)
+
+INSERT 0 3
+COMMIT
+Миграция: db/migrations/000014_simplify_report.up.sql
+BEGIN
+DROP INDEX
+ALTER TABLE
+DO
+COMMIT
+Миграция: db/migrations/000015_auth_account_status.up.sql
+BEGIN
+DO
+COMMIT
+Миграция: db/migrations/000016_report_review.up.sql
+BEGIN
+ALTER TABLE
+ALTER TABLE
+CREATE INDEX
+DO
+COMMIT
+Миграция: db/migrations/000017_report_id_cursor.up.sql
+BEGIN
+DROP INDEX
+CREATE INDEX
+COMMIT
+Миграция: db/migrations/000018_auth_account_block.up.sql
+BEGIN
+DO
+COMMIT
+Миграция: db/migrations/000019_matching_account_status.up.sql
+BEGIN
+DO
+COMMIT
+Миграция: db/migrations/000020_matching_admin_profile_access.up.sql
+BEGIN
+DO
+COMMIT
+Миграция: db/migrations/000021_profile_feed_account_status.up.sql
+BEGIN
+DO
+COMMIT
+BEGIN
+DO
+ALTER ROLE
+ALTER ROLE
+ALTER ROLE
+ALTER ROLE
+ALTER ROLE
+ALTER ROLE
+DO
+ALTER ROLE
+ALTER ROLE
+ALTER ROLE
+COMMIT
+BEGIN
+REVOKE
+REVOKE
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT ROLE
+COMMIT
+BEGIN
+CREATE SCHEMA
+REVOKE
+GRANT
+CREATE EXTENSION
+COMMIT
+BEGIN
+SET
+SET
+ALTER ROLE
+ALTER ROLE
+ALTER ROLE
+ALTER ROLE
+ALTER ROLE
+ALTER ROLE
+COMMIT
+Проверка подключения: auth_app
+PASS: подключение под auth_app
+psql: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "auth_app"
+PASS: неверный пароль отклонён
+Проверка запрещённого запроса: auth_app — CREATE TABLE public.forbidden_table (id bigint);
+ERROR:  42501: permission denied for schema public
+LINE 1: CREATE TABLE public.forbidden_table (id bigint);
+                     ^
+LOCATION:  aclcheck_error, aclchk.c:2812
+PASS: получен ожидаемый отказ в доступе
+Проверка подключения: profile_app
+PASS: подключение под profile_app
+psql: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "profile_app"
+PASS: неверный пароль отклонён
+Проверка запрещённого запроса: profile_app — CREATE TABLE public.forbidden_table (id bigint);
+ERROR:  42501: permission denied for schema public
+LINE 1: CREATE TABLE public.forbidden_table (id bigint);
+                     ^
+LOCATION:  aclcheck_error, aclchk.c:2812
+PASS: получен ожидаемый отказ в доступе
+Проверка подключения: matching_app
+PASS: подключение под matching_app
+psql: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "matching_app"
+PASS: неверный пароль отклонён
+Проверка запрещённого запроса: matching_app — CREATE TABLE public.forbidden_table (id bigint);
+ERROR:  42501: permission denied for schema public
+LINE 1: CREATE TABLE public.forbidden_table (id bigint);
+                     ^
+LOCATION:  aclcheck_error, aclchk.c:2812
+PASS: получен ожидаемый отказ в доступе
+Проверка подключения: chat_app
+PASS: подключение под chat_app
+psql: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "chat_app"
+PASS: неверный пароль отклонён
+Проверка запрещённого запроса: chat_app — CREATE TABLE public.forbidden_table (id bigint);
+ERROR:  42501: permission denied for schema public
+LINE 1: CREATE TABLE public.forbidden_table (id bigint);
+                     ^
+LOCATION:  aclcheck_error, aclchk.c:2812
+PASS: получен ожидаемый отказ в доступе
+Проверка подключения: onlineconf_app
+PASS: подключение под onlineconf_app
+psql: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "onlineconf_app"
+PASS: неверный пароль отклонён
+Проверка запрещённого запроса: onlineconf_app — CREATE TABLE public.forbidden_table (id bigint);
+ERROR:  42501: permission denied for schema public
+LINE 1: CREATE TABLE public.forbidden_table (id bigint);
+                     ^
+LOCATION:  aclcheck_error, aclchk.c:2812
+PASS: получен ожидаемый отказ в доступе
+Проверка подключения: monitor
+PASS: подключение под monitor
+psql: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "monitor"
+PASS: неверный пароль отклонён
+Проверка запрещённого запроса: monitor — CREATE TABLE public.forbidden_table (id bigint);
+ERROR:  42501: permission denied for schema public
+LINE 1: CREATE TABLE public.forbidden_table (id bigint);
+                     ^
+LOCATION:  aclcheck_error, aclchk.c:2812
+PASS: получен ожидаемый отказ в доступе
+Проверка разрешённого запроса: auth_app
+BEGIN
+INSERT 0 1
+ROLLBACK
+PASS: разрешённый запрос выполнен
+Проверка разрешённого запроса: profile_app
+ id 
+----
+(0 rows)
+
+PASS: разрешённый запрос выполнен
+Проверка разрешённого запроса: matching_app
+ id 
+----
+(0 rows)
+
+PASS: разрешённый запрос выполнен
+Проверка разрешённого запроса: onlineconf_app
+ id | email 
+----+-------
+(0 rows)
+
+PASS: разрешённый запрос выполнен
+Проверка разрешённого запроса: onlineconf_app
+BEGIN
+INSERT 0 1
+UPDATE 1
+ROLLBACK
+PASS: разрешённый запрос выполнен
+Проверка запрещённого запроса: onlineconf_app — SELECT password_hash FROM public."user";
+ERROR:  42501: permission denied for table user
+LOCATION:  aclcheck_error, aclchk.c:2812
+PASS: получен ожидаемый отказ в доступе
+Проверка запрещённого запроса: onlineconf_app — DELETE FROM onlineconf.history;
+ERROR:  42501: permission denied for table history
+LOCATION:  aclcheck_error, aclchk.c:2812
+PASS: получен ожидаемый отказ в доступе
+Проверка разрешённого запроса: matching_app
+ id | match_id 
+----+----------
+(0 rows)
+
+PASS: разрешённый запрос выполнен
+Проверка разрешённого запроса: chat_app
+ id | is_disabled 
+----+-------------
+(0 rows)
+
+PASS: разрешённый запрос выполнен
+Проверка разрешённого запроса: monitor
+     datname      | numbackends 
+------------------+-------------
+                  |           0
+ postgres         |           0
+ template1        |           0
+ template0        |           0
+ template_postgis |           0
+ access_test      |           1
+(6 rows)
+
+PASS: разрешённый запрос выполнен
+Проверка запрещённого запроса: auth_app — SELECT * FROM public.message;
+ERROR:  42501: permission denied for table message
+LOCATION:  aclcheck_error, aclchk.c:2812
+PASS: получен ожидаемый отказ в доступе
+Проверка запрещённого запроса: profile_app — SELECT password_hash FROM public."user";
+ERROR:  42501: permission denied for table user
+LOCATION:  aclcheck_error, aclchk.c:2812
+PASS: получен ожидаемый отказ в доступе
+Проверка запрещённого запроса: matching_app — SELECT password_hash FROM public."user";
+ERROR:  42501: permission denied for table user
+LOCATION:  aclcheck_error, aclchk.c:2812
+PASS: получен ожидаемый отказ в доступе
+Проверка запрещённого запроса: chat_app — SELECT password_hash FROM public."user";
+ERROR:  42501: permission denied for table user
+LOCATION:  aclcheck_error, aclchk.c:2812
+PASS: получен ожидаемый отказ в доступе
+Проверка запрещённого запроса: monitor — UPDATE public."user" SET is_disabled = true WHERE false;
+ERROR:  42501: permission denied for table user
+LOCATION:  aclcheck_error, aclchk.c:2812
+PASS: получен ожидаемый отказ в доступе
+Проверка разрешённого запроса: monitor
+ count 
+-------
+   205
+(1 row)
+
+PASS: разрешённый запрос выполнен
+Проверка запрещённого запроса: auth_app — SELECT count(*) FROM monitoring.pg_stat_statements;
+ERROR:  42501: permission denied for schema monitoring
+LINE 1: SELECT count(*) FROM monitoring.pg_stat_statements;
+                             ^
+LOCATION:  aclcheck_error, aclchk.c:2812
+PASS: получен ожидаемый отказ в доступе
+Проверка запрещённого запроса: profile_app — SELECT count(*) FROM monitoring.pg_stat_statements;
+ERROR:  42501: permission denied for schema monitoring
+LINE 1: SELECT count(*) FROM monitoring.pg_stat_statements;
+                             ^
+LOCATION:  aclcheck_error, aclchk.c:2812
+PASS: получен ожидаемый отказ в доступе
+Проверка запрещённого запроса: matching_app — SELECT count(*) FROM monitoring.pg_stat_statements;
+ERROR:  42501: permission denied for schema monitoring
+LINE 1: SELECT count(*) FROM monitoring.pg_stat_statements;
+                             ^
+LOCATION:  aclcheck_error, aclchk.c:2812
+PASS: получен ожидаемый отказ в доступе
+Проверка запрещённого запроса: chat_app — SELECT count(*) FROM monitoring.pg_stat_statements;
+ERROR:  42501: permission denied for schema monitoring
+LINE 1: SELECT count(*) FROM monitoring.pg_stat_statements;
+                             ^
+LOCATION:  aclcheck_error, aclchk.c:2812
+PASS: получен ожидаемый отказ в доступе
+Проверка запрещённого запроса: onlineconf_app — SELECT count(*) FROM monitoring.pg_stat_statements;
+ERROR:  42501: permission denied for schema monitoring
+LINE 1: SELECT count(*) FROM monitoring.pg_stat_statements;
+                             ^
+LOCATION:  aclcheck_error, aclchk.c:2812
+PASS: получен ожидаемый отказ в доступе
+Проверка конфигурации сервера
+PASS: config_file = /etc/postgresql/postgresql.conf
+PASS: shared_preload_libraries = pg_stat_statements
+PASS: log_lock_waits = on
+PASS: log_min_duration_statement = 250ms
+Проверка настроек ролей сервисов
+PASS: auth_app statement_timeout / lock_timeout / idle_in_transaction_session_timeout = 5s|2s|15s
+PASS: profile_app statement_timeout / lock_timeout / idle_in_transaction_session_timeout = 5s|2s|15s
+PASS: matching_app statement_timeout / lock_timeout / idle_in_transaction_session_timeout = 5s|2s|15s
+PASS: chat_app statement_timeout / lock_timeout / idle_in_transaction_session_timeout = 5s|2s|15s
+PASS: onlineconf_app statement_timeout / lock_timeout / idle_in_transaction_session_timeout = 5s|2s|15s
+PASS: сумма CONNECTION LIMIT ролей помещается в max_connections = t
+PASS: пароли ролей не попали в лог PostgreSQL
+PASS: все проверки подключения, доступа и конфигурации пройдены
+Логи PostgreSQL: arifacts/postgres/totallyswipes-check-access-1796766003-46264/postgres-20261209-004022-46571.log
+ Container totallyswipes-check-access-1796766003-46264-postgres-1 Stopping 
+ Container totallyswipes-check-access-1796766003-46264-postgres-1 Stopped 
+ Container totallyswipes-check-access-1796766003-46264-postgres-1 Removing 
+ Container totallyswipes-check-access-1796766003-46264-postgres-1 Removed 
+ Network totallyswipes-check-access-1796766003-46264_default Removing 
+ Network totallyswipes-check-access-1796766003-46264_default Removed 
+Лог запуска: arifacts/check-access/totallyswipes-check-access-1796766003-46264/run.log

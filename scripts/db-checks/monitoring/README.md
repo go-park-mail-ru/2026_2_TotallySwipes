@@ -10,7 +10,7 @@ bash scripts/db-checks/load.sh all STAY_ALIVE
 
 - `prometheus.yml` — опрос postgres_exporter каждые 5 секунд;
 - `grafana/provisioning` — автоматическая настройка Grafana;
-- `grafana/dashboards/postgres.json` — шесть панелей базового мониторинга.
+- `deploy/monitoring/grafana/dashboards/postgres.json` — дашборд, тот же, что в проде.
 
 Grafana: http://localhost:3000/d/postgres-basics, вход `admin` / `grafana_test_only`.
 Prometheus: http://localhost:9090. Exporter: http://localhost:9187/metrics.
@@ -18,12 +18,14 @@ Prometheus: http://localhost:9090. Exporter: http://localhost:9187/metrics.
 
 ## Панели
 
-1. Доступность PostgreSQL для exporter.
-2. Подключения к тестовой БД.
-3. INSERT, UPDATE и DELETE строк в секунду.
-4. COMMIT и ROLLBACK в секунду.
-5. Чтение блоков и попадания в кеш PostgreSQL в секунду.
-6. Обнаруженные deadlock за пять минут.
+Дашборд «PostgreSQL — администрирование»:
+
+1. Соединения: `pg_up`, сколько занято от `max_connections`, соединения каждой роли и её
+   `CONNECTION LIMIT`, сессии по состояниям, самая долгая транзакция, транзакции дольше 5 минут.
+2. Транзакции и блокировки: commit/rollback, блокировки по режимам, deadlock.
+3. Запросы: топ-10 из `pg_stat_statements` по времени, вызовам и среднему времени,
+   cache hit, временные файлы.
+4. Пулы сервисов: открытые и занятые соединения, ожидание свободного соединения.
 
 Изменение строк не равно физической записи на диск. Чтение вне shared_buffers может
 обслуживаться кешем ОС. Счётчики включают подготовку данных и запросы мониторинга.
@@ -31,8 +33,9 @@ Prometheus: http://localhost:9090. Exporter: http://localhost:9187/metrics.
 
 ## Логи
 
-PostgreSQL пишет в stderr подключения, отключения, ошибки, запросы дольше 500 мс
-и ожидания блокировок дольше секунды. Префикс содержит время, PID, пользователя,
+PostgreSQL пишет в stderr подключения, отключения, ошибки, DDL, запросы дольше 250 мс,
+ожидания блокировок дольше секунды, временные файлы, контрольные точки и долгий autovacuum
+(`deploy/postgres/postgresql.conf`). Префикс содержит время, PID, пользователя,
 БД, приложение и адрес клиента.
 
 Снимки логов сохраняются при завершении проверок и сценариев, до удаления контейнеров:

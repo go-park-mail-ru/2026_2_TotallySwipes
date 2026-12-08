@@ -142,6 +142,15 @@ done
 # Хранилища всегда принадлежат одному постоянному проекту.
 "${compose[@]}" -p "$core_project" up -d --no-recreate --wait postgres redis
 
+# --no-recreate сохраняет работающую БД, поэтому новый postgresql.conf применяется
+# только после ручного пересоздания контейнера (deploy/README.md). Предупреждаем об этом.
+loaded_config=$("${compose[@]}" -p "$core_project" exec -T postgres \
+  sh -ec 'exec psql -X -At -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SHOW config_file"' || true)
+if [[ "$loaded_config" != /etc/postgresql/postgresql.conf ]]; then
+  echo "ВНИМАНИЕ: PostgreSQL работает без deploy/postgres/postgresql.conf ($loaded_config)." >&2
+  echo "Пересоздайте контейнер: docker compose -p $core_project up -d --no-deps --force-recreate postgres" >&2
+fi
+
 # MinIO применяет новые учётные данные из env при пересоздании контейнера.
 "${compose[@]}" -p "$core_project" up -d --no-deps --wait minio
 
@@ -166,6 +175,13 @@ fi
 "${compose[@]}" -p "$core_project" exec -T postgres \
   sh -ec 'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' \
   < "$release_dir/db/security/grants.sql"
+
+"${compose[@]}" -p "$core_project" exec -T postgres \
+  sh -ec 'exec psql -X -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' \
+  < "$release_dir/db/security/monitoring.sql"
+
+# Exporter стартует после установки пароля monitor, иначе первые опросы получат отказ.
+"${compose[@]}" -p "$core_project" --profile monitoring up -d --no-build --no-deps postgres_exporter
 
 # Другой project позволяет проверить новую версию, пока предыдущая ещё работает.
 candidate_started=1

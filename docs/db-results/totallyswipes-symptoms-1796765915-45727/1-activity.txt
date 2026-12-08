@@ -1,0 +1,6 @@
+ pid |       app       | state  | wait_type |  wait_event   | blocked_by | xact_seconds |                                 query                                  
+-----+-----------------+--------+-----------+---------------+------------+--------------+------------------------------------------------------------------------
+ 360 | symptoms-holder | active | Timeout   | PgSleep       | {}         |          1.7 | BEGIN; UPDATE public.chat_sequence SET last_seq = last_seq WHERE chat_
+ 375 | symptoms-waiter | active | Lock      | transactionid | {360}      |          1.2 | UPDATE public.chat_sequence SET last_seq = last_seq + 1 WHERE chat_id 
+(2 rows)
+

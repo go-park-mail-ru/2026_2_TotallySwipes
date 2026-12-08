@@ -96,9 +96,10 @@ jobs:
           MINIO_ENV: ${{ secrets.MINIO_ENV }}
           ONLINECONF_ENV: ${{ secrets.ONLINECONF_ENV }}
           GRAFANA_ENV: ${{ secrets.GRAFANA_ENV }}
+          POSTGRES_EXPORTER_ENV: ${{ secrets.POSTGRES_EXPORTER_ENV }}
         run: |
           set -euo pipefail
-          for service in auth profile matching chat gateway onlineconf postgres minio grafana; do
+          for service in auth profile matching chat gateway onlineconf postgres minio grafana postgres_exporter; do
             secret_name="${service^^}_ENV"
             if [ -z "${!secret_name}" ]; then
               echo "Missing GitHub secret: $secret_name" >&2
@@ -107,6 +108,7 @@ jobs:
             case "$service" in
               postgres|minio) target="deploy/$service/.env" ;;
               grafana) target="deploy/monitoring/grafana/.env" ;;
+              postgres_exporter) target="deploy/postgres-exporter/.env" ;;
               *) target="services/$service/.env" ;;
             esac
             printf '%s\n' "${!secret_name}" | ssh server "umask 077; cat > ~/app/releases/$GITHUB_SHA/$target"

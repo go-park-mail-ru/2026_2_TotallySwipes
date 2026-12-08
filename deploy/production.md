@@ -78,9 +78,10 @@ SHA используется тот же Compose-проект.
 | `MINIO_ENV` | Содержимое `deploy/minio/.env` |
 | `ONLINECONF_ENV` | Содержимое `services/onlineconf/.env` (роль `onlineconf_app`) |
 | `GRAFANA_ENV` | Содержимое `deploy/monitoring/grafana/.env`, включая логин и пароль Grafana |
+| `POSTGRES_EXPORTER_ENV` | Содержимое `deploy/postgres-exporter/.env`: строка подключения роли `monitor` |
 
 Все секреты должны содержать заполненные значения, а не `replace-*`.
-Пароли пяти ролей PostgreSQL устанавливаются при каждом деплое из env сервисов.
+Пароли пяти ролей сервисов и роли `monitor` устанавливаются при каждом деплое из env.
 Пароль администратора уже существующей БД должен совпадать с `postgres.env`. Auth и Gateway
 используют один JWT_SECRET. Учётные данные MinIO должны совпадать с подготовленным хранилищем. Env передаётся как данные, без исполнения в shell.
 

@@ -1,0 +1,5 @@
+ pid |      app      |        state        | wait_type | wait_event | blocked_by | xact_seconds |                                 query                                  
+-----+---------------+---------------------+-----------+------------+------------+--------------+------------------------------------------------------------------------
+ 509 | symptoms-idle | idle in transaction | Client    | ClientRead | {}         |          3.0 | UPDATE public.chat_sequence SET last_seq = last_seq WHERE chat_id = 90
+(1 row)
+
