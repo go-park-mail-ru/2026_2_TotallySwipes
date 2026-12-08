@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os/exec"
 
+	"dating-app/pkg/dbpool"
 	"dating-app/pkg/telemetry"
 	authpb "dating-app/services/auth/api/gen/go/auth/v1"
 	profilepb "dating-app/services/profile/api/gen/go/profile/v1"
@@ -100,6 +101,18 @@ func run(ctx context.Context, cfg *config.Config) error {
 		return fmt.Errorf("open postgres: %w", err)
 	}
 	defer db.Close()
+
+	// Лимиты пула согласованы с CONNECTION LIMIT роли chat_app (db/security/roles.sql).
+	poolLimits, err := dbpool.Configure(db, 10)
+	if err != nil {
+		return fmt.Errorf("configure postgres pool: %w", err)
+	}
+	slog.Info("postgres pool configured", "max_open", poolLimits.MaxOpen, "max_idle", poolLimits.MaxIdle,
+		"max_lifetime", poolLimits.MaxLifetime, "max_idle_time", poolLimits.MaxIdleTime)
+
+	if err := metrics.RegisterDB(db, "postgres"); err != nil {
+		return err
+	}
 
 	connectCtx, cancel := context.WithTimeout(ctx, cfg.ConnectTimeout)
 	err = db.PingContext(connectCtx)

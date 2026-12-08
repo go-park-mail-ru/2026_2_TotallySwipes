@@ -5,12 +5,21 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 
-def password_statement(repo_dir: Path, service: str) -> str:
-    role = f"{service}_app"
-    prefix = "DATABASE_URL="
+# Роль, файл env и переменная со строкой подключения этой роли.
+ROLES = [
+    *(
+        (f"{service}_app", Path("services") / service / ".env", "DATABASE_URL")
+        for service in ("auth", "profile", "matching", "chat", "onlineconf")
+    ),
+    ("monitor", Path("deploy") / "postgres-exporter" / ".env", "DATA_SOURCE_NAME"),
+]
+
+
+def password_statement(repo_dir: Path, role: str, env_file: Path, variable: str) -> str:
+    prefix = f"{variable}="
     values = [
         line[len(prefix):]
-        for line in (repo_dir / "services" / service / ".env").read_text().splitlines()
+        for line in (repo_dir / env_file).read_text().splitlines()
         if line.startswith(prefix)
     ]
 
@@ -42,17 +51,20 @@ def main() -> int:
 
     statements = []
 
-    for service in ("auth", "profile", "matching", "chat", "onlineconf"):
+    for role, env_file, variable in ROLES:
         try:
-            statements.append(password_statement(Path(sys.argv[1]), service))
+            statements.append(password_statement(Path(sys.argv[1]), role, env_file, variable))
         except (OSError, ValueError, UnicodeError):
-            # Значение DATABASE_URL и исключение могут содержать пароль.
-            print(f"invalid DATABASE_URL in services/{service}/.env; expected {service}_app at postgres", file=sys.stderr)
+            # Строка подключения и исключение могут содержать пароль.
+            print(f"invalid {variable} in {env_file}; expected {role} at postgres", file=sys.stderr)
             return 1
 
     # Выводим SQL только после проверки всех файлов сервисов.
     print("BEGIN;")
     print("SET LOCAL standard_conforming_strings = on;")
+    # log_statement = 'ddl' записал бы ALTER ROLE ... PASSWORD в лог PostgreSQL открытым текстом.
+    print("SET LOCAL log_statement = 'none';")
+    print("SET LOCAL log_min_duration_statement = -1;")
     print("\n".join(statements))
     print("COMMIT;")
     return 0

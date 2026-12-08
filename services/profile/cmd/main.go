@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"dating-app/pkg/dbpool"
 	"dating-app/pkg/onlineconf"
 	"dating-app/pkg/telemetry"
 	onlineconfpb "dating-app/services/onlineconf/api/gen/go/onlineconf/v1"
@@ -107,6 +108,18 @@ func run(ctx context.Context, cfg *config.Config, logger *slog.Logger) error {
 		return err
 	}
 	defer db.Close()
+
+	// Лимиты пула согласованы с CONNECTION LIMIT роли profile_app (db/security/roles.sql).
+	poolLimits, err := dbpool.Configure(db, 10)
+	if err != nil {
+		return fmt.Errorf("configure postgres pool: %w", err)
+	}
+	slog.Info("postgres pool configured", "max_open", poolLimits.MaxOpen, "max_idle", poolLimits.MaxIdle,
+		"max_lifetime", poolLimits.MaxLifetime, "max_idle_time", poolLimits.MaxIdleTime)
+
+	if err := metrics.RegisterDB(db, "postgres"); err != nil {
+		return err
+	}
 
 	rdb, err := redisstorage.OpenRedis(connectCtx, cfg.RedisAddr)
 	if err != nil {

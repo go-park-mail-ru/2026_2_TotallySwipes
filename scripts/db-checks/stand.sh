@@ -46,7 +46,7 @@ sql() {
   local role="$1"
   local password="$2"
   shift 2
-  "${compose[@]}" exec -T -e "PGPASSWORD=$password" postgres \
+  "${compose[@]}" exec -T -e "PGPASSWORD=$password" -e "PGAPPNAME=${PGAPPNAME:-db-checks}" postgres \
     psql -X -h 127.0.0.1 -U "$role" -d access_test \
     -v ON_ERROR_STOP=1 -v VERBOSITY=verbose "$@"
 }
@@ -61,14 +61,20 @@ start_database() {
 
   sql access_admin admin_test_only < db/security/roles.sql
   sql access_admin admin_test_only < db/security/grants.sql
+  sql access_admin admin_test_only < db/security/monitoring.sql
 
+  # Как и в deploy: пароли не должны попасть в лог через log_statement = 'ddl'.
   sql access_admin admin_test_only <<'SQL'
+BEGIN;
+SET LOCAL log_statement = 'none';
+SET LOCAL log_min_duration_statement = -1;
 ALTER ROLE auth_app PASSWORD 'auth_app_test_only';
 ALTER ROLE profile_app PASSWORD 'profile_app_test_only';
 ALTER ROLE matching_app PASSWORD 'matching_app_test_only';
 ALTER ROLE chat_app PASSWORD 'chat_app_test_only';
 ALTER ROLE onlineconf_app PASSWORD 'onlineconf_app_test_only';
 ALTER ROLE monitor PASSWORD 'monitor_test_only';
+COMMIT;
 SQL
 
 }

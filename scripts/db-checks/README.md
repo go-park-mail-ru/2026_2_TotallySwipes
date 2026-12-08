@@ -2,7 +2,8 @@
 
 Запускать из корня репозитория. Нужны работающий Docker Desktop и Docker Compose.
 Все инструменты, включая psql и pgbench, выполняются внутри контейнера.
-Рабочая БД проекта не используется.
+Рабочая БД проекта не используется. Конфигурация и SQL те же, что в production:
+`deploy/postgres/postgresql.conf`, `db/security/*.sql`.
 
 ## Проверка доступов
 
@@ -12,7 +13,30 @@ bash scripts/db-checks/check-access.sh
 
 Поднимает отдельный PostgreSQL, применяет миграции и права, проверяет подключения
 каждой роли, неправильные пароли, разрешённые запросы и ожидаемые отказы с SQLSTATE
-42501 «недостаточно прав». Затем сохраняет логи и удаляет стенд. Мониторинг для этой проверки не запускается.
+42501 «недостаточно прав». Затем проверяет конфигурацию: загружены `postgresql.conf`
+и `pg_stat_statements`, у ролей сервисов действуют таймауты, статистика запросов закрыта
+от сервисов, сумма `CONNECTION LIMIT` помещается в `max_connections`, пароли не попали в лог.
+После этого сохраняет логи и удаляет стенд. Мониторинг для этой проверки не запускается.
+
+## Типовые симптомы
+
+```bash
+bash scripts/db-checks/symptoms.sh
+```
+
+Под ролью `chat_app` воспроизводит типовые проблемы и проверяет SQLSTATE, `pg_stat_activity`
+и записи в логе:
+
+- ожидание блокировки строки: отмена через 2 с, 55P03 (`lock_timeout`);
+- deadlock двух транзакций: одна прерывается с 40P01, `pg_stat_database.deadlocks` +1;
+- запрос дольше 5 с: 57014 (`statement_timeout`);
+- незавершённая транзакция: соединение закрывается через 15 с, 25P03;
+- 26 соединений при лимите роли 25: последнее отклоняется (`too many connections for role`).
+
+С `STAY_ALIVE` стенд остаётся запущенным для просмотра Grafana.
+
+Логи сессий, снимки `pg_stat_activity`, лог PostgreSQL и метрики из Prometheus сохраняются
+в `arifacts/symptoms/<проект>/`.
 
 ## Нагрузочное тестирование
 
@@ -55,7 +79,8 @@ PGBENCH_DURATION=5 PGBENCH_CLIENTS="1 2" bash scripts/db-checks/load.sh all STAY
 
 - Дашборд: http://localhost:3000/d/postgres-basics.
 - Вход: `admin` / `grafana_test_only`.
-- Папка PostgreSQL  «PostgreSQL — базовые метрики».
+- Папка PostgreSQL, «PostgreSQL — администрирование»; тот же дашборд, что в production.
+  База выбирается вверху. Панели пулов на стенде пустые: сервисы не запускаются.
 - Prometheus: http://localhost:9090; цель `postgres` должна быть UP.
 
 При чтении смотреть подключения, транзакции и чтение блоков. При отправке —
@@ -70,7 +95,9 @@ INSERT/UPDATE, транзакции и подключения. Выбрать и
 
 ```text
 arifacts/check-access/<проект>/run.log
+arifacts/symptoms/<проект>/
 arifacts/load/<проект>/run.log
+arifacts/load/<проект>/pg-stats.txt
 arifacts/pgbench/<проект>/<сценарий-дата>/clients-*.log
 arifacts/postgres/<проект>/postgres-*.log
 ```

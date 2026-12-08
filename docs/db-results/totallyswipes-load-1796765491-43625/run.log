@@ -1,0 +1,612 @@
+Тестовый проект: totallyswipes-load-1796765491-43625
+ Network totallyswipes-load-1796765491-43625_default Creating 
+ Network totallyswipes-load-1796765491-43625_default Created 
+ Container totallyswipes-load-1796765491-43625-postgres-1 Creating 
+ Container totallyswipes-load-1796765491-43625-postgres-1 Created 
+ Container totallyswipes-load-1796765491-43625-postgres-1 Starting 
+ Container totallyswipes-load-1796765491-43625-postgres-1 Started 
+ Container totallyswipes-load-1796765491-43625-postgres-1 Waiting 
+ Container totallyswipes-load-1796765491-43625-postgres-1 Healthy 
+Миграция: db/migrations/000001_init.up.sql
+BEGIN
+CREATE EXTENSION
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+COMMIT
+Миграция: db/migrations/000002_tag_dictionary.up.sql
+INSERT 0 14
+Миграция: db/migrations/000003_search_filter.up.sql
+BEGIN
+CREATE TABLE
+INSERT 0 0
+ALTER TABLE
+COMMIT
+Миграция: db/migrations/000004_profile_details.up.sql
+BEGIN
+ALTER TABLE
+COMMIT
+Миграция: db/migrations/000005_swipe.up.sql
+BEGIN
+DROP TABLE
+CREATE TABLE
+COMMIT
+Миграция: db/migrations/000006_user_location.up.sql
+BEGIN
+NOTICE:  42710: extension "postgis" already exists, skipping
+LOCATION:  CreateExtension, extension.c:2017
+CREATE EXTENSION
+CREATE TABLE
+COMMIT
+Миграция: db/migrations/000007_match_seen.up.sql
+BEGIN
+ALTER TABLE
+COMMIT
+Миграция: db/migrations/000008_chat_reports.up.sql
+BEGIN
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+INSERT 0 0
+INSERT 0 0
+ALTER TABLE
+UPDATE 0
+INSERT 0 0
+ALTER TABLE
+CREATE INDEX
+CREATE TABLE
+CREATE INDEX
+ALTER TABLE
+ALTER TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE TABLE
+CREATE INDEX
+COMMIT
+Миграция: db/migrations/000009_media_sha256.up.sql
+BEGIN
+ALTER TABLE
+COMMIT
+Миграция: db/migrations/000010_chat_versions.up.sql
+BEGIN
+ALTER TABLE
+CREATE TABLE
+INSERT 0 0
+COMMIT
+Миграция: db/migrations/000011_onlineconf.up.sql
+BEGIN
+CREATE SCHEMA
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+CREATE TABLE
+INSERT 0 1
+INSERT 0 1
+INSERT 0 2
+COMMIT
+Миграция: db/migrations/000012_photo_position_limit.up.sql
+BEGIN
+ALTER TABLE
+COMMIT
+Миграция: db/migrations/000013_onlineconf_runtime.up.sql
+BEGIN
+ALTER SCHEMA
+CREATE SCHEMA
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+CREATE TABLE
+INSERT 0 1
+INSERT 0 2
+INSERT 0 0
+INSERT 0 0
+INSERT 0 2
+ setval 
+--------
+      2
+(1 row)
+
+ setval 
+--------
+      3
+(1 row)
+
+INSERT 0 3
+COMMIT
+Миграция: db/migrations/000014_simplify_report.up.sql
+BEGIN
+DROP INDEX
+ALTER TABLE
+DO
+COMMIT
+Миграция: db/migrations/000015_auth_account_status.up.sql
+BEGIN
+DO
+COMMIT
+Миграция: db/migrations/000016_report_review.up.sql
+BEGIN
+ALTER TABLE
+ALTER TABLE
+CREATE INDEX
+DO
+COMMIT
+Миграция: db/migrations/000017_report_id_cursor.up.sql
+BEGIN
+DROP INDEX
+CREATE INDEX
+COMMIT
+Миграция: db/migrations/000018_auth_account_block.up.sql
+BEGIN
+DO
+COMMIT
+Миграция: db/migrations/000019_matching_account_status.up.sql
+BEGIN
+DO
+COMMIT
+Миграция: db/migrations/000020_matching_admin_profile_access.up.sql
+BEGIN
+DO
+COMMIT
+Миграция: db/migrations/000021_profile_feed_account_status.up.sql
+BEGIN
+DO
+COMMIT
+BEGIN
+DO
+ALTER ROLE
+ALTER ROLE
+ALTER ROLE
+ALTER ROLE
+ALTER ROLE
+ALTER ROLE
+DO
+ALTER ROLE
+ALTER ROLE
+ALTER ROLE
+COMMIT
+BEGIN
+REVOKE
+REVOKE
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT ROLE
+COMMIT
+BEGIN
+CREATE SCHEMA
+REVOKE
+GRANT
+CREATE EXTENSION
+COMMIT
+ALTER ROLE
+ALTER ROLE
+ALTER ROLE
+ALTER ROLE
+ALTER ROLE
+ALTER ROLE
+ Container totallyswipes-load-1796765491-43625-postgres-1 Running 
+ Container totallyswipes-load-1796765491-43625-postgres-exporter-1 Creating 
+ Container totallyswipes-load-1796765491-43625-postgres-exporter-1 Created 
+ Container totallyswipes-load-1796765491-43625-prometheus-1 Creating 
+ Container totallyswipes-load-1796765491-43625-prometheus-1 Created 
+ Container totallyswipes-load-1796765491-43625-grafana-1 Creating 
+ Container totallyswipes-load-1796765491-43625-grafana-1 Created 
+ Container totallyswipes-load-1796765491-43625-postgres-1 Waiting 
+ Container totallyswipes-load-1796765491-43625-postgres-1 Healthy 
+ Container totallyswipes-load-1796765491-43625-postgres-exporter-1 Starting 
+ Container totallyswipes-load-1796765491-43625-postgres-exporter-1 Started 
+ Container totallyswipes-load-1796765491-43625-prometheus-1 Starting 
+ Container totallyswipes-load-1796765491-43625-prometheus-1 Started 
+ Container totallyswipes-load-1796765491-43625-prometheus-1 Waiting 
+ Container totallyswipes-load-1796765491-43625-prometheus-1 Healthy 
+ Container totallyswipes-load-1796765491-43625-grafana-1 Starting 
+ Container totallyswipes-load-1796765491-43625-grafana-1 Started 
+ Container totallyswipes-load-1796765491-43625-postgres-1 Waiting 
+ Container totallyswipes-load-1796765491-43625-postgres-exporter-1 Waiting 
+ Container totallyswipes-load-1796765491-43625-prometheus-1 Waiting 
+ Container totallyswipes-load-1796765491-43625-grafana-1 Waiting 
+ Container totallyswipes-load-1796765491-43625-prometheus-1 Healthy 
+ Container totallyswipes-load-1796765491-43625-postgres-exporter-1 Healthy 
+ Container totallyswipes-load-1796765491-43625-postgres-1 Healthy 
+ Container totallyswipes-load-1796765491-43625-grafana-1 Healthy 
+Grafana: http://localhost:3000/d/postgres-basics (admin / grafana_test_only)
+Prometheus: http://localhost:9090
+Проект: totallyswipes-load-1796765491-43625; сценарий: read-history
+Клиенты: 1 5 10; длительность каждого запуска: 60s
+pgbench (PostgreSQL) 16.15 (Debian 16.15-1.pgdg13+2)
+BEGIN
+DELETE 0
+INSERT 0 10
+INSERT 0 20
+INSERT 0 10
+INSERT 0 10000
+COMMIT
+ANALYZE
+ANALYZE
+ANALYZE
+ANALYZE
+Старт: 2026-12-08T21:31:46Z; клиентов: 1
+pgbench: setting random seed to 42
+pgbench (16.15 (Debian 16.15-1.pgdg13+2))
+progress: 5.0 s, 7274.6 tps, lat 0.137 ms stddev 0.103, 0 failed
+progress: 10.0 s, 7313.2 tps, lat 0.137 ms stddev 0.031, 0 failed
+progress: 15.0 s, 7444.6 tps, lat 0.134 ms stddev 0.016, 0 failed
+progress: 20.0 s, 7433.6 tps, lat 0.134 ms stddev 0.022, 0 failed
+progress: 25.0 s, 7524.4 tps, lat 0.133 ms stddev 0.014, 0 failed
+progress: 30.0 s, 7486.0 tps, lat 0.133 ms stddev 0.023, 0 failed
+progress: 35.0 s, 7558.4 tps, lat 0.132 ms stddev 0.015, 0 failed
+progress: 40.0 s, 7278.2 tps, lat 0.137 ms stddev 0.050, 0 failed
+progress: 45.0 s, 5477.7 tps, lat 0.182 ms stddev 0.154, 0 failed
+progress: 50.0 s, 6182.1 tps, lat 0.161 ms stddev 0.126, 0 failed
+progress: 55.0 s, 7377.4 tps, lat 0.135 ms stddev 0.070, 0 failed
+progress: 60.0 s, 7217.3 tps, lat 0.138 ms stddev 0.034, 0 failed
+transaction type: /dev/stdin
+scaling factor: 1
+query mode: prepared
+number of clients: 1
+number of threads: 1
+maximum number of tries: 1
+duration: 60 s
+number of transactions actually processed: 427839
+number of failed transactions: 0 (0.000%)
+latency average = 0.140 ms
+latency stddev = 0.069 ms
+initial connection time = 16.649 ms
+tps = 7132.574250 (without initial connection time)
+statement latencies in milliseconds and failures:
+         0.000           0  \set chat_id random(900000001, 900000010)
+         0.032           0  BEGIN;
+         0.072           0  SELECT id, seq, sender_id, type, body, created_at, version
+         0.036           0  COMMIT;
+Завершение: 2026-12-08T21:32:47Z
+BEGIN
+DELETE 10000
+INSERT 0 0
+INSERT 0 20
+INSERT 0 10
+INSERT 0 10000
+COMMIT
+ANALYZE
+ANALYZE
+ANALYZE
+ANALYZE
+Старт: 2026-12-08T21:32:47Z; клиентов: 5
+pgbench: setting random seed to 42
+pgbench (16.15 (Debian 16.15-1.pgdg13+2))
+progress: 5.0 s, 26665.4 tps, lat 0.179 ms stddev 0.209, 0 failed
+progress: 10.0 s, 27878.0 tps, lat 0.175 ms stddev 0.035, 0 failed
+progress: 15.0 s, 28038.8 tps, lat 0.174 ms stddev 0.036, 0 failed
+progress: 20.0 s, 28103.9 tps, lat 0.173 ms stddev 0.032, 0 failed
+progress: 25.0 s, 28022.9 tps, lat 0.174 ms stddev 0.037, 0 failed
+progress: 30.0 s, 28255.3 tps, lat 0.172 ms stddev 0.033, 0 failed
+progress: 35.0 s, 28604.3 tps, lat 0.170 ms stddev 0.035, 0 failed
+progress: 40.0 s, 29376.5 tps, lat 0.166 ms stddev 0.029, 0 failed
+progress: 45.0 s, 29023.0 tps, lat 0.167 ms stddev 0.035, 0 failed
+progress: 50.0 s, 28956.9 tps, lat 0.168 ms stddev 0.038, 0 failed
+progress: 55.0 s, 28936.6 tps, lat 0.168 ms stddev 0.036, 0 failed
+progress: 60.0 s, 29351.4 tps, lat 0.166 ms stddev 0.028, 0 failed
+transaction type: /dev/stdin
+scaling factor: 1
+query mode: prepared
+number of clients: 5
+number of threads: 1
+maximum number of tries: 1
+duration: 60 s
+number of transactions actually processed: 1706075
+number of failed transactions: 0 (0.000%)
+latency average = 0.171 ms
+latency stddev = 0.067 ms
+initial connection time = 85.680 ms
+tps = 28474.904748 (without initial connection time)
+statement latencies in milliseconds and failures:
+         0.000           0  \set chat_id random(900000001, 900000010)
+         0.038           0  BEGIN;
+         0.091           0  SELECT id, seq, sender_id, type, body, created_at, version
+         0.042           0  COMMIT;
+Завершение: 2026-12-08T21:33:47Z
+BEGIN
+DELETE 10000
+INSERT 0 0
+INSERT 0 20
+INSERT 0 10
+INSERT 0 10000
+COMMIT
+ANALYZE
+ANALYZE
+ANALYZE
+ANALYZE
+Старт: 2026-12-08T21:33:48Z; клиентов: 10
+pgbench: setting random seed to 42
+pgbench (16.15 (Debian 16.15-1.pgdg13+2))
+progress: 5.0 s, 35346.8 tps, lat 0.258 ms stddev 0.446, 0 failed
+progress: 10.0 s, 37302.2 tps, lat 0.254 ms stddev 0.053, 0 failed
+progress: 15.0 s, 36791.6 tps, lat 0.257 ms stddev 0.058, 0 failed
+progress: 20.0 s, 36580.3 tps, lat 0.259 ms stddev 0.064, 0 failed
+progress: 25.0 s, 35949.3 tps, lat 0.263 ms stddev 0.066, 0 failed
+progress: 30.0 s, 36933.0 tps, lat 0.256 ms stddev 0.067, 0 failed
+progress: 35.0 s, 37808.3 tps, lat 0.249 ms stddev 0.054, 0 failed
+progress: 40.0 s, 38095.1 tps, lat 0.247 ms stddev 0.052, 0 failed
+progress: 45.0 s, 37985.6 tps, lat 0.248 ms stddev 0.054, 0 failed
+progress: 50.0 s, 37962.0 tps, lat 0.248 ms stddev 0.051, 0 failed
+progress: 55.0 s, 37719.6 tps, lat 0.250 ms stddev 0.055, 0 failed
+progress: 60.0 s, 38157.8 tps, lat 0.247 ms stddev 0.050, 0 failed
+transaction type: /dev/stdin
+scaling factor: 1
+query mode: prepared
+number of clients: 10
+number of threads: 1
+maximum number of tries: 1
+duration: 60 s
+number of transactions actually processed: 2233169
+number of failed transactions: 0 (0.000%)
+latency average = 0.253 ms
+latency stddev = 0.137 ms
+initial connection time = 170.341 ms
+tps = 37324.908159 (without initial connection time)
+statement latencies in milliseconds and failures:
+         0.000           0  \set chat_id random(900000001, 900000010)
+         0.067           0  BEGIN;
+         0.115           0  SELECT id, seq, sender_id, type, body, created_at, version
+         0.071           0  COMMIT;
+Завершение: 2026-12-08T21:34:48Z
+Логи PostgreSQL: arifacts/postgres/totallyswipes-load-1796765491-43625/postgres-20261209-003448-44771.log
+Результаты: arifacts/pgbench/totallyswipes-load-1796765491-43625/read-history-20261209-003146-43769
+Проект: totallyswipes-load-1796765491-43625; сценарий: send-message
+Клиенты: 1 5 10; длительность каждого запуска: 60s
+pgbench (PostgreSQL) 16.15 (Debian 16.15-1.pgdg13+2)
+BEGIN
+DELETE 10000
+INSERT 0 0
+INSERT 0 20
+INSERT 0 10
+INSERT 0 10000
+COMMIT
+ANALYZE
+ANALYZE
+ANALYZE
+ANALYZE
+Старт: 2026-12-08T21:34:48Z; клиентов: 1
+pgbench: setting random seed to 42
+pgbench (16.15 (Debian 16.15-1.pgdg13+2))
+progress: 5.0 s, 5456.2 tps, lat 0.182 ms stddev 0.198, 0 failed
+progress: 10.0 s, 5574.6 tps, lat 0.179 ms stddev 0.032, 0 failed
+progress: 15.0 s, 5539.3 tps, lat 0.180 ms stddev 0.036, 0 failed
+progress: 20.0 s, 5522.5 tps, lat 0.181 ms stddev 0.026, 0 failed
+progress: 25.0 s, 5528.8 tps, lat 0.181 ms stddev 0.029, 0 failed
+progress: 30.0 s, 5590.0 tps, lat 0.179 ms stddev 0.030, 0 failed
+progress: 35.0 s, 5553.0 tps, lat 0.180 ms stddev 0.031, 0 failed
+progress: 40.0 s, 5625.3 tps, lat 0.178 ms stddev 0.026, 0 failed
+progress: 45.0 s, 5582.1 tps, lat 0.179 ms stddev 0.034, 0 failed
+progress: 50.0 s, 5592.5 tps, lat 0.179 ms stddev 0.025, 0 failed
+progress: 55.0 s, 5545.9 tps, lat 0.180 ms stddev 0.028, 0 failed
+progress: 60.0 s, 5618.0 tps, lat 0.178 ms stddev 0.032, 0 failed
+transaction type: /dev/stdin
+scaling factor: 1
+query mode: prepared
+number of clients: 1
+number of threads: 1
+maximum number of tries: 1
+duration: 60 s
+number of transactions actually processed: 333642
+number of failed transactions: 0 (0.000%)
+latency average = 0.180 ms
+latency stddev = 0.064 ms
+initial connection time = 17.780 ms
+tps = 5562.298048 (without initial connection time)
+statement latencies in milliseconds and failures:
+         0.000           0  \set chat_id random(900000001, 900000010)
+         0.031           0  BEGIN;
+         0.113           0  WITH next_position AS (
+         0.035           0  COMMIT;
+Завершение: 2026-12-08T21:35:49Z
+PASS: seq уникальны, идут без пропусков и согласованы со счётчиками
+BEGIN
+DELETE 343642
+INSERT 0 0
+INSERT 0 20
+INSERT 0 10
+INSERT 0 10000
+COMMIT
+ANALYZE
+ANALYZE
+ANALYZE
+ANALYZE
+Старт: 2026-12-08T21:35:50Z; клиентов: 5
+pgbench: setting random seed to 42
+pgbench (16.15 (Debian 16.15-1.pgdg13+2))
+progress: 5.0 s, 17515.6 tps, lat 0.277 ms stddev 0.401, 0 failed
+progress: 10.0 s, 18020.9 tps, lat 0.273 ms stddev 0.091, 0 failed
+progress: 15.0 s, 17928.5 tps, lat 0.275 ms stddev 0.090, 0 failed
+progress: 20.0 s, 18126.1 tps, lat 0.272 ms stddev 0.088, 0 failed
+progress: 25.0 s, 17915.0 tps, lat 0.275 ms stddev 0.097, 0 failed
+progress: 30.0 s, 18152.0 tps, lat 0.271 ms stddev 0.098, 0 failed
+progress: 35.0 s, 18083.6 tps, lat 0.272 ms stddev 0.095, 0 failed
+progress: 40.0 s, 18525.4 tps, lat 0.266 ms stddev 0.089, 0 failed
+progress: 45.0 s, 18381.0 tps, lat 0.268 ms stddev 0.094, 0 failed
+progress: 50.0 s, 18440.5 tps, lat 0.267 ms stddev 0.086, 0 failed
+progress: 55.0 s, 18425.8 tps, lat 0.267 ms stddev 0.076, 0 failed
+progress: 60.0 s, 18400.4 tps, lat 0.268 ms stddev 0.074, 0 failed
+transaction type: /dev/stdin
+scaling factor: 1
+query mode: prepared
+number of clients: 5
+number of threads: 1
+maximum number of tries: 1
+duration: 60 s
+number of transactions actually processed: 1089580
+number of failed transactions: 0 (0.000%)
+latency average = 0.271 ms
+latency stddev = 0.142 ms
+initial connection time = 82.850 ms
+tps = 18184.552833 (without initial connection time)
+statement latencies in milliseconds and failures:
+         0.000           0  \set chat_id random(900000001, 900000010)
+         0.042           0  BEGIN;
+         0.179           0  WITH next_position AS (
+         0.050           0  COMMIT;
+Завершение: 2026-12-08T21:36:50Z
+PASS: seq уникальны, идут без пропусков и согласованы со счётчиками
+BEGIN
+DELETE 1099580
+INSERT 0 0
+INSERT 0 20
+INSERT 0 10
+INSERT 0 10000
+COMMIT
+ANALYZE
+ANALYZE
+ANALYZE
+ANALYZE
+Старт: 2026-12-08T21:36:54Z; клиентов: 10
+pgbench: setting random seed to 42
+pgbench (16.15 (Debian 16.15-1.pgdg13+2))
+progress: 5.0 s, 19555.7 tps, lat 0.485 ms stddev 0.898, 0 failed
+progress: 10.0 s, 20767.5 tps, lat 0.473 ms stddev 0.219, 0 failed
+progress: 15.0 s, 21011.3 tps, lat 0.468 ms stddev 0.208, 0 failed
+progress: 20.0 s, 20456.2 tps, lat 0.481 ms stddev 0.221, 0 failed
+progress: 25.0 s, 20841.7 tps, lat 0.472 ms stddev 0.209, 0 failed
+progress: 30.0 s, 20723.3 tps, lat 0.474 ms stddev 0.217, 0 failed
+progress: 35.0 s, 20954.0 tps, lat 0.469 ms stddev 0.213, 0 failed
+progress: 40.0 s, 20671.3 tps, lat 0.475 ms stddev 0.215, 0 failed
+progress: 45.0 s, 20846.2 tps, lat 0.472 ms stddev 0.208, 0 failed
+progress: 50.0 s, 20718.2 tps, lat 0.474 ms stddev 0.207, 0 failed
+progress: 55.0 s, 20847.9 tps, lat 0.471 ms stddev 0.203, 0 failed
+progress: 60.0 s, 20529.6 tps, lat 0.479 ms stddev 0.213, 0 failed
+transaction type: /dev/stdin
+scaling factor: 1
+query mode: prepared
+number of clients: 10
+number of threads: 1
+maximum number of tries: 1
+duration: 60 s
+number of transactions actually processed: 1239625
+number of failed transactions: 0 (0.000%)
+latency average = 0.474 ms
+latency stddev = 0.324 ms
+initial connection time = 169.412 ms
+tps = 20718.562276 (without initial connection time)
+statement latencies in milliseconds and failures:
+         0.000           0  \set chat_id random(900000001, 900000010)
+         0.070           0  BEGIN;
+         0.322           0  WITH next_position AS (
+         0.083           0  COMMIT;
+Завершение: 2026-12-08T21:37:54Z
+PASS: seq уникальны, идут без пропусков и согласованы со счётчиками
+Логи PostgreSQL: arifacts/postgres/totallyswipes-load-1796765491-43625/postgres-20261209-003755-45237.log
+Результаты: arifacts/pgbench/totallyswipes-load-1796765491-43625/send-message-20261209-003448-44779
+Топ-10 запросов по суммарному времени (pg_stat_statements)
+     role     |  calls  | total_ms | mean_ms | cache_hit_pct |                                           query                                            
+--------------+---------+----------+---------+---------------+--------------------------------------------------------------------------------------------
+ chat_app     | 2662847 | 445713.0 |   0.167 |         99.00 | WITH next_position AS ( UPDATE public.chat_sequence SET last_seq = last_seq + $2 WHERE cha
+ chat_app     | 4367083 | 164688.6 |   0.038 |        100.00 | SELECT id, seq, sender_id, type, body, created_at, version FROM ( SELECT id, seq, sender_i
+ access_admin |       6 |   4060.1 | 676.688 |         99.00 | DELETE FROM public.message WHERE chat_id BETWEEN $1 AND $2
+ access_admin |       6 |    608.9 | 101.489 |         99.00 | INSERT INTO public.message (chat_id, seq, sender_id, type, body) SELECT chat.id, position.
+ monitor      |      73 |    414.8 |   5.682 |         99.00 | SELECT current_database() datname, schemaname, relname, seq_scan, seq_tup_read, idx_scan, 
+ chat_app     |       3 |    278.8 |  92.934 |         53.00 | SELECT bool_and(last_seq = message_count AND last_seq = maximum_seq AND minimum_seq = $1) 
+ monitor      |      73 |    251.0 |   3.438 |        100.00 | SELECT pg_database.datname as datname, tmp.mode as mode, COALESCE(count, $1) as count FROM
+ access_admin |       2 |    233.1 | 116.557 |         99.00 | CREATE EXTENSION IF NOT EXISTS postgis
+ access_admin |       6 |    195.1 |  32.517 |         99.00 | ANALYZE public.message
+ access_admin |       1 |    188.9 | 188.917 |         99.00 | DO $$ DECLARE postgis_major integer; postgis_minor integer; BEGIN SELECT substring(postgis
+(10 rows)
+
+Статистика базы
+ xact_commit | xact_rollback | deadlocks | conflicts | temp_files | temp_bytes | cache_hit_pct 
+-------------+---------------+-----------+-----------+------------+------------+---------------
+     7032545 |             0 |         0 |         0 |          0 |          0 |         99.91
+(1 row)
+
+PASS: нагрузочное тестирование завершено
+Логи PostgreSQL: arifacts/postgres/totallyswipes-load-1796765491-43625/postgres-20261209-003755-45254.log
+ Container totallyswipes-load-1796765491-43625-grafana-1 Stopping 
+ Container totallyswipes-load-1796765491-43625-grafana-1 Stopped 
+ Container totallyswipes-load-1796765491-43625-grafana-1 Removing 
+ Container totallyswipes-load-1796765491-43625-grafana-1 Removed 
+ Container totallyswipes-load-1796765491-43625-prometheus-1 Stopping 
+ Container totallyswipes-load-1796765491-43625-prometheus-1 Stopped 
+ Container totallyswipes-load-1796765491-43625-prometheus-1 Removing 
+ Container totallyswipes-load-1796765491-43625-prometheus-1 Removed 
+ Container totallyswipes-load-1796765491-43625-postgres-exporter-1 Stopping 
+ Container totallyswipes-load-1796765491-43625-postgres-exporter-1 Stopped 
+ Container totallyswipes-load-1796765491-43625-postgres-exporter-1 Removing 
+ Container totallyswipes-load-1796765491-43625-postgres-exporter-1 Removed 
+ Container totallyswipes-load-1796765491-43625-postgres-1 Stopping 
+ Container totallyswipes-load-1796765491-43625-postgres-1 Stopped 
+ Container totallyswipes-load-1796765491-43625-postgres-1 Removing 
+ Container totallyswipes-load-1796765491-43625-postgres-1 Removed 
+ Network totallyswipes-load-1796765491-43625_default Removing 
+ Network totallyswipes-load-1796765491-43625_default Removed 
+Лог запуска: arifacts/load/totallyswipes-load-1796765491-43625/run.log

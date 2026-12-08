@@ -1,0 +1,3 @@
+pgbench (16.15 (Debian 16.15-1.pgdg13+2))
+pgbench: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  too many connections for role "chat_app"
+pgbench: error: could not create connection for client 25

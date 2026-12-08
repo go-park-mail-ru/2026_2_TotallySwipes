@@ -1,0 +1,21 @@
+Топ-10 запросов по суммарному времени (pg_stat_statements)
+     role     |  calls  | total_ms | mean_ms | cache_hit_pct |                                           query                                            
+--------------+---------+----------+---------+---------------+--------------------------------------------------------------------------------------------
+ chat_app     | 2662847 | 445713.0 |   0.167 |         99.00 | WITH next_position AS ( UPDATE public.chat_sequence SET last_seq = last_seq + $2 WHERE cha
+ chat_app     | 4367083 | 164688.6 |   0.038 |        100.00 | SELECT id, seq, sender_id, type, body, created_at, version FROM ( SELECT id, seq, sender_i
+ access_admin |       6 |   4060.1 | 676.688 |         99.00 | DELETE FROM public.message WHERE chat_id BETWEEN $1 AND $2
+ access_admin |       6 |    608.9 | 101.489 |         99.00 | INSERT INTO public.message (chat_id, seq, sender_id, type, body) SELECT chat.id, position.
+ monitor      |      73 |    414.8 |   5.682 |         99.00 | SELECT current_database() datname, schemaname, relname, seq_scan, seq_tup_read, idx_scan, 
+ chat_app     |       3 |    278.8 |  92.934 |         53.00 | SELECT bool_and(last_seq = message_count AND last_seq = maximum_seq AND minimum_seq = $1) 
+ monitor      |      73 |    251.0 |   3.438 |        100.00 | SELECT pg_database.datname as datname, tmp.mode as mode, COALESCE(count, $1) as count FROM
+ access_admin |       2 |    233.1 | 116.557 |         99.00 | CREATE EXTENSION IF NOT EXISTS postgis
+ access_admin |       6 |    195.1 |  32.517 |         99.00 | ANALYZE public.message
+ access_admin |       1 |    188.9 | 188.917 |         99.00 | DO $$ DECLARE postgis_major integer; postgis_minor integer; BEGIN SELECT substring(postgis
+(10 rows)
+
+Статистика базы
+ xact_commit | xact_rollback | deadlocks | conflicts | temp_files | temp_bytes | cache_hit_pct 
+-------------+---------------+-----------+-----------+------------+------------+---------------
+     7032545 |             0 |         0 |         0 |          0 |          0 |         99.91
+(1 row)
+

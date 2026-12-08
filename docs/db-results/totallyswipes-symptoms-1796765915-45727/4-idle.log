@@ -1,0 +1,8 @@
+BEGIN
+UPDATE 1
+FATAL:  25P03: terminating connection due to idle-in-transaction timeout
+LOCATION:  ProcessInterrupts, postgres.c:3438
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+connection to server was lost

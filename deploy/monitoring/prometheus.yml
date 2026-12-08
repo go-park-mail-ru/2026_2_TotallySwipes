@@ -28,6 +28,12 @@ scrape_configs:
         labels:
           service: chat
 
+  - job_name: postgres
+    static_configs:
+      - targets: ["postgres_exporter:9187"]
+        labels:
+          service: postgres
+
   - job_name: node_exporter
     static_configs:
       - targets: ["node_exporter:9100"]

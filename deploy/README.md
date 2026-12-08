@@ -194,6 +194,35 @@ node_exporter собирает CPU, память, размер и свободн
 Redis пока запускается с постоянными параметрами из Compose. Конфигурация nginx находится
 в `deploy/nginx/default.conf`; публичный домен — `totally-swipes.ru`.
 
+## PostgreSQL: конфигурация и мониторинг
+
+Настройки сервера находятся в `deploy/postgres/postgresql.conf`: лимит соединений,
+логирование, `pg_stat_statements`. Обоснование значений —
+[docs/db-administration.md](../docs/db-administration.md).
+
+Деплой запускает postgres с `--no-recreate`, чтобы не перезапускать работающую БД.
+Изменённый конфиг применяется после однократного пересоздания контейнера; данные
+остаются в volume:
+
+```bash
+docker compose -p totallyswipes-microservices -f docker-compose.yml up -d --no-deps --force-recreate postgres
+docker compose -p totallyswipes-microservices -f docker-compose.yml exec postgres \
+  sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SHOW config_file" -c "SHOW shared_preload_libraries"'
+```
+
+Пока конфигурация не применена, `deploy.sh` выводит предупреждение.
+
+При каждом деплое по порядку применяются `db/security/roles.sql` (роли, лимиты, таймауты),
+пароли из env, `db/security/grants.sql` и `db/security/monitoring.sql`.
+
+`postgres_exporter` входит в профиль `monitoring` и подключается под ролью `monitor`
+(строка подключения в `deploy/postgres-exporter/.env`). Prometheus собирает с него метрики
+в job `postgres`. Дашборд «PostgreSQL — администрирование» подгружается автоматически.
+
+Пул сервиса задаётся в его env: `DB_MAX_OPEN_CONNS`, `DB_MAX_IDLE_CONNS`,
+`DB_CONN_MAX_LIFETIME`, `DB_CONN_MAX_IDLE_TIME`. При увеличении пула нужно увеличить
+`CONNECTION LIMIT` роли в `roles.sql`: во время переключения релиза работают две версии сервиса.
+
 ## Подготовка инфраструктуры
 
 ```bash

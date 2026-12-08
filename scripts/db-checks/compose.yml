@@ -2,26 +2,11 @@ services:
   postgres:
     image: postgis/postgis:16-3.6
     platform: linux/amd64
-    command:
-      - postgres
-      - -c
-      - log_destination=stderr
-      - -c
-      - logging_collector=off
-      - -c
-      - log_line_prefix=%m [%p] user=%u db=%d app=%a client=%r
-      - -c
-      - log_min_duration_statement=500ms
-      - -c
-      - log_lock_waits=on
-      - -c
-      - deadlock_timeout=1s
-      - -c
-      - log_connections=on
-      - -c
-      - log_disconnections=on
-      - -c
-      - log_statement=none
+    # Тот же конфиг, что в бою: проверки идут на настройках production.
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
+    shm_size: 256mb
+    volumes:
+      - ../../deploy/postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
     environment:
       POSTGRES_USER: access_admin
       POSTGRES_PASSWORD: admin_test_only
@@ -40,7 +25,10 @@ services:
     image: quay.io/prometheuscommunity/postgres-exporter:v0.17.0
     profiles: [monitoring]
     environment:
-      DATA_SOURCE_NAME: postgresql://monitor:monitor_test_only@postgres:5432/access_test?sslmode=disable
+      DATA_SOURCE_NAME: postgresql://monitor:monitor_test_only@postgres:5432/access_test?sslmode=disable&application_name=postgres_exporter
+    command:
+      - --collector.stat_statements
+      - --collector.long_running_transactions
     depends_on:
       postgres:
         condition: service_healthy
@@ -74,7 +62,7 @@ services:
       GF_USERS_ALLOW_SIGN_UP: "false"
     volumes:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ../../deploy/monitoring/grafana/dashboards/postgres.json:/var/lib/grafana/dashboards/postgres.json:ro
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:

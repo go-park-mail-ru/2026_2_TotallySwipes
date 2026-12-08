@@ -1,0 +1,22 @@
+BEGIN
+UPDATE 1
+ pg_sleep 
+----------
+ 
+(1 row)
+
+UPDATE 1
+COMMIT
+BEGIN
+UPDATE 1
+ pg_sleep 
+----------
+ 
+(1 row)
+
+ERROR:  40P01: deadlock detected
+DETAIL:  Process 430 waits for ShareLock on transaction 785; blocked by process 431.
+Process 431 waits for ShareLock on transaction 784; blocked by process 430.
+HINT:  See server log for query details.
+CONTEXT:  while updating tuple (0,2) in relation "chat_sequence"
+LOCATION:  DeadLockReport, deadlock.c:1130
