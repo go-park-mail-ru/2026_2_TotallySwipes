@@ -111,6 +111,20 @@ GRANT USAGE ON SEQUENCE public.match_id_seq
 GRANT SELECT (id, match_id) ON TABLE public.chat
     TO matching_app;
 
+-- Matching создаёт счета, меняет баланс и сохраняет состояния покупок ЮKassa.
+GRANT SELECT, INSERT, UPDATE ON TABLE public.superlike_wallet, public.superlike_payment
+    TO matching_app;
+
+-- Matching читает и добавляет операции свайпов и историю начислений и списаний.
+GRANT SELECT, INSERT ON TABLE public.swipe_operation, public.superlike_operation
+    TO matching_app;
+
+-- Matching использует генераторы ID покупок, свайпов и операций суперлайков.
+GRANT USAGE ON SEQUENCE public.superlike_payment_id_seq,
+                        public.swipe_operation_id_seq,
+                        public.superlike_operation_id_seq
+    TO matching_app;
+
 -- Chat читает и создаёт чаты, хранит состояние участников и обновляет счётчики позиций сообщений.
 GRANT SELECT, INSERT, UPDATE
     ON TABLE public.chat, public.chat_member, public.chat_sequence, public.chat_user_state

@@ -3,6 +3,9 @@ openapi: 3.0.3
 info:
   title: Totally Swipes
   version: 1.0.0
+  description: >-
+    Ручки суперлайков и покупок описывают целевой контракт для реализации.
+    Сценарий и события: [суперлайки, оплата и события](../superlikes-payments-events.md).
 
 tags:
   - name: Reports Admin
@@ -11,6 +14,18 @@ tags:
     description: >-
       Управление настройками и флагами. Все операции требуют прав администратора.
       Продуктовые сервисы применяют сохранённые изменения в течение минуты.
+
+x-websocket:
+  path: /ws
+  description: >-
+    Персональные события доставляются по существующему WebSocket.
+    На первом этапе Chat получает новые события из Kafka и использует текущие
+    MemoryBroker и gRPC SubscribeEvents для доставки в Gateway.
+    Схемы ниже дополняют существующие события чата.
+  events:
+    - $ref: '#/components/schemas/SuperlikesBalanceUpdatedEvent'
+    - $ref: '#/components/schemas/SuperlikesPaymentUpdatedEvent'
+    - $ref: '#/components/schemas/MatchCreatedEvent'
 
 paths:
 
@@ -1078,7 +1093,7 @@ paths:
                           example: false
                         city:
                           type: string
-                          nullale: true
+                          nullable: true
                           example: Москва
                   next_cursor:
                     minimum: 1
@@ -1116,14 +1131,312 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+  /api/v1/superlikes/me:
+    get:
+      operationId: getSuperlikesBalance
+      tags: [Superlikes]
+      security:
+        - cookieAuth: []
+      summary: Получить свой баланс суперлайков
+      description: >-
+        Общая ручка для профиля и ленты. Пользователь определяется по авторизации.
+        Если счёт ещё не создан, возвращаются balance = 0 и version = 0.
+        Версия увеличивается при каждом начислении или списании. Клиент не
+        применяет снимок с версией ниже уже известной. Бизнес-логика — Matching.
+      responses:
+        '200':
+          description: Текущее количество доступных суперлайков.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuperlikesBalance'
+              example:
+                balance: 5
+                version: 12
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/SuperlikesForbidden'
+        '503':
+          $ref: '#/components/responses/SuperlikesUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/superlikes/price:
+    get:
+      operationId: calculateSuperlikesPrice
+      tags: [Superlikes]
+      security:
+        - cookieAuth: []
+      summary: Рассчитать стоимость суперлайков
+      description: >-
+        Количество — целое от 1 до 100. Повтор query-параметра запрещён.
+        Тариф и итоговую стоимость определяет Matching. Деньги возвращаются
+        десятичными строками в рублях, расчёт и хранение на сервере — в точном десятичном формате.
+        Запрос не создаёт покупку и не фиксирует цену для будущего платежа.
+      parameters:
+        - name: quantity
+          in: query
+          required: true
+          description: Количество покупаемых суперлайков.
+          schema:
+            $ref: '#/components/schemas/SuperlikesQuantity'
+      responses:
+        '200':
+          description: Стоимость указанного количества по текущему тарифу.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuperlikesPrice'
+              example:
+                quantity: 3
+                unit_price: '50.00'
+                amount:
+                  value: '150.00'
+                  currency: RUB
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/SuperlikesForbidden'
+        '503':
+          $ref: '#/components/responses/SuperlikesUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/superlikes/payments:
+    post:
+      operationId: createSuperlikesPayment
+      tags: [Superlikes]
+      security:
+        - cookieAuth: []
+      summary: Создать покупку суперлайков
+      description: >-
+        В теле передаётся только quantity. Matching определяет пользователя,
+        сумму, валюту и URL возврата; сохраняет покупку и создаёт платёж ЮKassa.
+        В браузер передаётся confirmation_url для перенаправления на оплату.
+        До перехода клиент сравнивает сумму с предварительным расчётом и при
+        изменении цены запрашивает подтверждение пользователя.
+        Повтор с тем же ключом и количеством возвращает ту же покупку,
+        с другим количеством — 409 IDEMPOTENCY_CONFLICT.
+        При неизвестном результате создания возвращается 202 с status = creating
+        и confirmation_url = null; клиент проверяет покупку через GET.
+        Возврат на сайт не подтверждает оплату: начисление выполняется сервером.
+      parameters:
+        - $ref: '#/components/parameters/SuperlikesIdempotencyKey'
+        - $ref: '#/components/parameters/SuperlikesCsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSuperlikesPaymentRequest'
+            example:
+              quantity: 3
+      responses:
+        '201':
+          description: Новая покупка создана, получена ссылка оплаты.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuperlikesPayment'
+              example:
+                payment_id: 501
+                status: pending
+                quantity: 3
+                amount:
+                  value: '150.00'
+                  currency: RUB
+                confirmation_url: https://yoomoney.ru/checkout/payments/v2/contract?orderId=example
+                credited: false
+                balance: 5
+                balance_version: 12
+        '200':
+          description: Покупка этой попытки уже существует; возвращено её текущее состояние.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuperlikesPayment'
+        '202':
+          description: >-
+            Покупка сохранена, результат создания платежа ещё уточняется.
+            Повторять новую покупку с другим ключом не нужно.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuperlikesPayment'
+              example:
+                payment_id: 501
+                status: creating
+                quantity: 3
+                amount:
+                  value: '150.00'
+                  currency: RUB
+                confirmation_url: null
+                credited: false
+                balance: 5
+                balance_version: 12
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/SuperlikesForbidden'
+        '409':
+          $ref: '#/components/responses/SuperlikesConflict'
+        '503':
+          $ref: '#/components/responses/SuperlikesUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/superlikes/payments/{payment_id}:
+    get:
+      operationId: getSuperlikesPayment
+      tags: [Superlikes]
+      security:
+        - cookieAuth: []
+      summary: Получить состояние своей покупки суперлайков
+      description: >-
+        payment_id — положительный bigint нашей покупки, не идентификатор ЮKassa. Доступна только
+        собственная покупка. Возвращается сохранённое состояние; фоновые уведомления
+        и сверка обновляют его независимо от возвращения пользователя на сайт.
+        При creating или pending клиент продолжает ожидание; succeeded и credited
+        = true означают подтверждённую оплату и сохранённое начисление.
+        balance и balance_version — текущий снимок счёта на момент чтения.
+      parameters:
+        - name: payment_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+          description: Идентификатор покупки, полученный при создании платежа.
+      responses:
+        '200':
+          description: Состояние покупки и текущий баланс.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuperlikesPayment'
+              example:
+                payment_id: 501
+                status: succeeded
+                quantity: 3
+                amount:
+                  value: '150.00'
+                  currency: RUB
+                confirmation_url: null
+                credited: true
+                balance: 8
+                balance_version: 13
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/SuperlikesForbidden'
+        '404':
+          description: Покупка не найдена или принадлежит другому пользователю.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuperlikesError'
+              example:
+                error:
+                  code: PAYMENT_NOT_FOUND
+                  message: Покупка не найдена
+        '503':
+          $ref: '#/components/responses/SuperlikesUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/payments/yookassa/webhook:
+    post:
+      operationId: handleYooKassaPaymentNotification
+      tags: [Payments]
+      security: []
+      summary: Принять уведомление ЮKassa о платеже
+      description: >-
+        Серверная ручка для ЮKassa; браузер её не вызывает. Пользовательская
+        авторизация и CSRF не применяются. Matching запрашивает актуальный платёж
+        в ЮKassa и сверяет его с локальной покупкой, включая сумму, валюту,
+        магазин и тестовый режим. Одного входящего JSON недостаточно для начисления.
+        payment.succeeded начисляет сохранённое количество ровно один раз;
+        payment.canceled не начисляет суперлайки. Статус покупки, начисление,
+        баланс и outbox фиксируются в одной транзакции. Повтор подтверждённого
+        уведомления возвращает 200 без повторного начисления.
+        URL уведомлений должен быть доступен ЮKassa по HTTPS.
+      externalDocs:
+        description: Входящие уведомления ЮKassa
+        url: https://yookassa.ru/developers/using-api/webhooks
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/YooKassaPaymentNotification'
+            example:
+              type: notification
+              event: payment.succeeded
+              object:
+                id: 2f000000-000f-5000-9000-000000000001
+                status: succeeded
+                paid: true
+                amount:
+                  value: '150.00'
+                  currency: RUB
+                recipient:
+                  account_id: '100500'
+                metadata:
+                  local_payment_id: '501'
+                test: true
+      responses:
+        '200':
+          description: Уведомление обработано или уже было обработано. Тело отсутствует.
+        '400':
+          description: Неверный формат уведомления или несоответствие проверенному платежу.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuperlikesError'
+              example:
+                error:
+                  code: INVALID_PAYMENT_NOTIFICATION
+                  message: Некорректное уведомление о платеже
+        '503':
+          description: >-
+            Результат не удалось проверить или сохранить. Успешное получение
+            не подтверждено; ЮKassa может повторить уведомление.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuperlikesError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
   /api/v1/feed/swipe:
     post:
+      operationId: swipe
+      tags: [Feed]
+      security:
+        - cookieAuth: []
       summary: Выполнить свайп пользователя
       description: >-
-        Свайп доступен только пользователю с заполненной анкетой.
-        Если в его анкете не заполнены обязательные поля, возвращается
-        403 PROFILE_REQUIRED. Отсутствие обязательных полей запроса
-        target_user_id или action возвращает 400 VALIDATION_ERROR.
+        like создаёт мэтч при встречной положительной реакции. super_like
+        расходует один суперлайк и создаёт мэтч без взаимности. Matching сохраняет
+        списание, свайп, новый мэтч и outbox в одной транзакции. При нулевом балансе
+        возвращается 409 INSUFFICIENT_SUPERLIKES, действие не сохраняется.
+        super_like в существующий мэтч возвращает 409 MATCH_ALREADY_EXISTS без списания.
+        Повтор операции с тем же ключом и телом возвращает сохранённый результат,
+        другое тело с тем же ключом — 409 IDEMPOTENCY_CONFLICT.
+        Успешный ответ содержит баланс и результат мэтча. Chat создаёт чат
+        асинхронно по match.created из Kafka; готовность чата подтверждает
+        WebSocket-событие chat.created. Клиент не ожидает chat_id в ответе свайпа.
+      parameters:
+        - $ref: '#/components/parameters/SuperlikesIdempotencyKey'
+        - $ref: '#/components/parameters/SuperlikesCsrfToken'
       requestBody:
         required: true
         content:
@@ -1147,26 +1460,42 @@ paths:
                     - dislike
                     - super_like
       responses:
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '204':
-          description: Свайп сохранён
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          description: Отсутствует или неверный CSRF-токен либо в анкете не заполнены обязательные поля.
+        '200':
+          description: Свайп сохранён; возвращены снимок баланса и результат мэтча.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TestError'
-              example:
-                error:
-                  code: PROFILE_REQUIRED
-                  message: Сначала необходимо заполнить анкету
-        '413':
-          description: Слишком большой запрос
-        '415':
-          $ref: '#/components/responses/UnsupportedMediaType'
+                $ref: '#/components/schemas/SwipeResult'
+              examples:
+                superLike:
+                  summary: Суперлайк создал мэтч без взаимности
+                  value:
+                    target_user_id: 42
+                    action: super_like
+                    superlikes:
+                      balance: 7
+                      version: 14
+                    match:
+                      match_id: 123
+                      created: true
+                      reason: super_like
+                likeWithoutMatch:
+                  summary: Лайк без встречной симпатии
+                  value:
+                    target_user_id: 42
+                    action: like
+                    superlikes:
+                      balance: 7
+                      version: 14
+                    match: null
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/SuperlikesForbidden'
+        '409':
+          $ref: '#/components/responses/SuperlikesConflict'
         '404':
           description: Целевая анкета не найдена или недоступна
           content:
@@ -1190,6 +1519,12 @@ paths:
                         example: Целевая анкета не найдена или недоступна
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/SuperlikesUnavailable'
+        '413':
+          description: Слишком большой запрос
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
 
   /api/v1/report:
     post:
@@ -2633,6 +2968,25 @@ paths:
 
 components:
   parameters:
+    SuperlikesIdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: >-
+        UUID операции. При сетевой ошибке повторяется с прежним телом и ключом.
+        Новая операция получает новый ключ. Уникальность — в пределах пользователя
+        и вида операции. Не является ключом аутентификации.
+      schema:
+        type: string
+        format: uuid
+    SuperlikesCsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      description: CSRF-токен из cookie csrf_token, совпадающий с ней.
+      schema:
+        type: string
+        minLength: 1
     ChatId:
       name: chat_id
       in: path
@@ -2698,6 +3052,275 @@ components:
         type: string
         example: access_token=eyJhbGciOi...; Path=/; HttpOnly; Secure; SameSite=Lax
   schemas:
+    SuperlikesQuantity:
+      type: integer
+      format: int32
+      minimum: 1
+      maximum: 100
+      example: 3
+    SuperlikesMoneyValue:
+      type: string
+      pattern: '^(0|[1-9][0-9]*)\.[0-9]{2}$'
+      description: Сумма в рублях с двумя десятичными знаками.
+      example: '150.00'
+    SuperlikesAmount:
+      type: object
+      required: [value, currency]
+      properties:
+        value:
+          $ref: '#/components/schemas/SuperlikesMoneyValue'
+        currency:
+          type: string
+          enum: [RUB]
+    SuperlikesBalance:
+      type: object
+      required: [balance, version]
+      properties:
+        balance:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Доступное количество суперлайков.
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          description: >-
+            Версия счёта. Увеличивается при начислении и списании.
+            HTTP-ответы и события с меньшей версией игнорируются клиентом.
+    SuperlikesPrice:
+      type: object
+      required: [quantity, unit_price, amount]
+      properties:
+        quantity:
+          $ref: '#/components/schemas/SuperlikesQuantity'
+        unit_price:
+          $ref: '#/components/schemas/SuperlikesMoneyValue'
+        amount:
+          $ref: '#/components/schemas/SuperlikesAmount'
+    CreateSuperlikesPaymentRequest:
+      type: object
+      additionalProperties: false
+      required: [quantity]
+      properties:
+        quantity:
+          $ref: '#/components/schemas/SuperlikesQuantity'
+    SuperlikesPaymentStatus:
+      type: string
+      enum: [creating, pending, succeeded, canceled]
+      description: >-
+        creating — результат создания платежа уточняется; pending — ожидается оплата;
+        succeeded — оплата подтверждена и начисление сохранено; canceled — отменён без начисления.
+    SuperlikesPayment:
+      type: object
+      required:
+        - payment_id
+        - status
+        - quantity
+        - amount
+        - confirmation_url
+        - credited
+        - balance
+        - balance_version
+      properties:
+        payment_id:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Внутренний ID покупки bigint, не ID платежа ЮKassa.
+        status:
+          $ref: '#/components/schemas/SuperlikesPaymentStatus'
+        quantity:
+          $ref: '#/components/schemas/SuperlikesQuantity'
+        amount:
+          $ref: '#/components/schemas/SuperlikesAmount'
+        confirmation_url:
+          type: string
+          format: uri
+          nullable: true
+          description: >-
+            Ссылка из ответа ЮKassa. Отсутствует как null, пока результат создания
+            не получен или покупка завершена. URL возврата задаёт бэкенд.
+        credited:
+          type: boolean
+          description: true только после зафиксированного начисления; соответствует status = succeeded.
+        balance:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Снимок текущего баланса, а не количество начисленных единиц.
+        balance_version:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Версия возвращённого баланса.
+    MatchCreationReason:
+      type: string
+      enum: [mutual_like, super_like]
+      description: Взаимная симпатия или создание пары суперлайком без взаимности.
+    SwipeMatch:
+      type: object
+      nullable: true
+      required: [match_id, created, reason]
+      properties:
+        match_id:
+          type: integer
+          format: int64
+          minimum: 1
+        created:
+          type: boolean
+          description: Создан ли мэтч этой операцией; при повторе возвращается исходный результат.
+        reason:
+          $ref: '#/components/schemas/MatchCreationReason'
+    SwipeResult:
+      type: object
+      required: [target_user_id, action, superlikes, match]
+      properties:
+        target_user_id:
+          type: integer
+          format: int64
+          minimum: 1
+        action:
+          type: string
+          enum: [like, dislike, super_like]
+        superlikes:
+          $ref: '#/components/schemas/SuperlikesBalance'
+        match:
+          $ref: '#/components/schemas/SwipeMatch'
+    SuperlikesError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              description: Машинный код ошибки; клиент обрабатывает его, а не message.
+            message:
+              type: string
+            fields:
+              type: object
+              additionalProperties:
+                type: string
+    SuperlikesConflictError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum: [INSUFFICIENT_SUPERLIKES, MATCH_ALREADY_EXISTS, IDEMPOTENCY_CONFLICT]
+            message:
+              type: string
+        superlikes:
+          $ref: '#/components/schemas/SuperlikesBalance'
+      description: При INSUFFICIENT_SUPERLIKES обязательно возвращается актуальный снимок superlikes.
+    YooKassaPaymentNotification:
+      type: object
+      required: [type, event, object]
+      properties:
+        type:
+          type: string
+          enum: [notification]
+        event:
+          type: string
+          enum: [payment.succeeded, payment.canceled]
+        object:
+          type: object
+          additionalProperties: true
+          required: [id, status]
+          description: >-
+            Объект ЮKassa с дополнительными полями её API. Начисление выполняется
+            только после серверной проверки актуального платежа, а не по metadata входящего JSON.
+          properties:
+            id:
+              type: string
+              description: Идентификатор платежа ЮKassa, сохранённый в нашей покупке.
+            status:
+              type: string
+              enum: [succeeded, canceled]
+            paid:
+              type: boolean
+            amount:
+              $ref: '#/components/schemas/SuperlikesAmount'
+            test:
+              type: boolean
+            metadata:
+              type: object
+              additionalProperties: true
+    SuperlikesBalanceUpdatedEvent:
+      type: object
+      required: [type, event_id, data]
+      properties:
+        type:
+          type: string
+          enum: [superlikes.balance.updated]
+        event_id:
+          type: string
+          format: uuid
+        data:
+          $ref: '#/components/schemas/SuperlikesBalance'
+    SuperlikesPaymentUpdatedEvent:
+      type: object
+      required: [type, event_id, data]
+      properties:
+        type:
+          type: string
+          enum: [payment.updated]
+        event_id:
+          type: string
+          format: uuid
+        data:
+          type: object
+          required: [payment_id, status, quantity, credited]
+          properties:
+            payment_id:
+              type: integer
+              format: int64
+              minimum: 1
+            status:
+              type: string
+              enum: [succeeded, canceled]
+            quantity:
+              $ref: '#/components/schemas/SuperlikesQuantity'
+            credited:
+              type: boolean
+    MatchCreatedEvent:
+      type: object
+      required: [type, event_id, data]
+      properties:
+        type:
+          type: string
+          enum: [match.created]
+        event_id:
+          type: string
+          format: uuid
+        data:
+          type: object
+          required: [match_id, peer_user_id, initiator_user_id, reason, created_at]
+          properties:
+            match_id:
+              type: integer
+              format: int64
+              minimum: 1
+            peer_user_id:
+              type: integer
+              format: int64
+              minimum: 1
+            initiator_user_id:
+              type: integer
+              format: int64
+              minimum: 1
+            reason:
+              $ref: '#/components/schemas/MatchCreationReason'
+            created_at:
+              type: string
+              format: date-time
     ReportReason:
       type: string
       enum: [spam, scam, fake_profile, harassment, threats, inappropriate_content, other]
@@ -3608,6 +4231,67 @@ components:
                     type: string
                     enum: [MISSING_ANSWER, DUPLICATE_QUESTION, QUESTION_NOT_IN_TEST, VALUE_OUT_OF_RANGE]
   responses:
+    SuperlikesForbidden:
+      description: >-
+        Аккаунт заблокирован. Для POST также возможен неверный CSRF-токен,
+        для свайпа — незаполненная анкета.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SuperlikesError'
+          examples:
+            blocked:
+              value:
+                error:
+                  code: ACCOUNT_BLOCKED
+                  message: Ваш аккаунт заблокирован
+            incompleteProfile:
+              value:
+                error:
+                  code: PROFILE_REQUIRED
+                  message: Сначала необходимо заполнить анкету
+            csrf:
+              value:
+                error:
+                  code: CSRF_INVALID
+                  message: Некорректный CSRF-токен
+    SuperlikesConflict:
+      description: Недостаточно суперлайков, мэтч уже существует или ключ использован с другим запросом.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SuperlikesConflictError'
+          examples:
+            insufficient:
+              value:
+                error:
+                  code: INSUFFICIENT_SUPERLIKES
+                  message: Недостаточно суперлайков
+                superlikes:
+                  balance: 0
+                  version: 14
+            existingMatch:
+              value:
+                error:
+                  code: MATCH_ALREADY_EXISTS
+                  message: Мэтч уже существует
+            idempotency:
+              value:
+                error:
+                  code: IDEMPOTENCY_CONFLICT
+                  message: Ключ операции уже использован с другим запросом
+    SuperlikesUnavailable:
+      description: >-
+        Не удалось обработать запрос из-за временной недоступности зависимости.
+        Для повторов POST сохраняются прежний ключ идемпотентности и тело.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SuperlikesError'
+          example:
+            error:
+              code: SUPERLIKES_UNAVAILABLE
+              message: Операция временно недоступна
     LoginForbidden:
       description: Аккаунт заблокирован либо проверка CSRF завершилась ошибкой. При блокировке сессия не создаётся и токены не выдаются.
       content:
