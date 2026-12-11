@@ -3156,7 +3156,7 @@ components:
           description: Версия возвращённого баланса.
     MatchCreationReason:
       type: string
-      enum: [mutual_like, super_like]
+      enum: [mutial_like, super_like]
       description: Взаимная симпатия или создание пары суперлайком без взаимности.
     SwipeMatch:
       type: object

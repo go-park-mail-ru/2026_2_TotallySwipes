@@ -45,6 +45,15 @@ func TestSwipeTransaction(t *testing.T) {
 				action = model.SwipeSuperLike
 			}
 
+			var creationReason model.MatchCreationReason
+
+			switch action {
+			case model.SwipeLike:
+				creationReason = model.MatchCreationReasonMutualLike
+			case model.SwipeSuperLike:
+				creationReason = model.MatchCreationReasonSuperLike
+			}
+
 			// Порядок ожиданий проверяет чтение ID до единственного Commit.
 			prepare := func() {
 
@@ -73,7 +82,7 @@ func TestSwipeTransaction(t *testing.T) {
 				}
 
 				swipe.WillReturnResult(sqlmock.NewResult(0, 1))
-				match := mock.ExpectExec(insertMutualMatchQuery).WithArgs(int64(1), int64(2), string(action), int64(101))
+				match := mock.ExpectExec(insertMutualMatchQuery).WithArgs(int64(1), int64(2), string(action), int64(101), string(creationReason))
 
 				if tt.failAt == "match" {
 					match.WillReturnError(failure)
@@ -117,6 +126,7 @@ func TestSwipeTransaction(t *testing.T) {
 				&model.Swipe{AuthorID: 1, TargetID: 2, Action: action},
 				101,
 				102,
+				creationReason,
 			)
 
 			if tt.failAt != "" {

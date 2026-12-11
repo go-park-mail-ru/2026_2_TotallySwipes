@@ -42,16 +42,16 @@ func (m *MockSwipeRepository) EXPECT() *MockSwipeRepositoryMockRecorder {
 }
 
 // SaveSwipeAndMatch mocks base method.
-func (m *MockSwipeRepository) SaveSwipeAndMatch(ctx context.Context, swipe *model.Swipe, authorProfileID, targetProfileID int64) (int64, error) {
+func (m *MockSwipeRepository) SaveSwipeAndMatch(ctx context.Context, swipe *model.Swipe, authorProfileID, targetProfileID int64, creationReason model.MatchCreationReason) (int64, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "SaveSwipeAndMatch", ctx, swipe, authorProfileID, targetProfileID)
+	ret := m.ctrl.Call(m, "SaveSwipeAndMatch", ctx, swipe, authorProfileID, targetProfileID, creationReason)
 	ret0, _ := ret[0].(int64)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // SaveSwipeAndMatch indicates an expected call of SaveSwipeAndMatch.
-func (mr *MockSwipeRepositoryMockRecorder) SaveSwipeAndMatch(ctx, swipe, authorProfileID, targetProfileID any) *gomock.Call {
+func (mr *MockSwipeRepositoryMockRecorder) SaveSwipeAndMatch(ctx, swipe, authorProfileID, targetProfileID, creationReason any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveSwipeAndMatch", reflect.TypeOf((*MockSwipeRepository)(nil).SaveSwipeAndMatch), ctx, swipe, authorProfileID, targetProfileID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveSwipeAndMatch", reflect.TypeOf((*MockSwipeRepository)(nil).SaveSwipeAndMatch), ctx, swipe, authorProfileID, targetProfileID, creationReason)
 }

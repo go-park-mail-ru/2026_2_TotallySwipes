@@ -8,7 +8,12 @@ import (
 )
 
 type SwipeRepository interface {
-	SaveSwipeAndMatch(ctx context.Context, swipe *model.Swipe, authorProfileID, targetProfileID int64) (int64, error)
+	SaveSwipeAndMatch(
+		ctx context.Context,
+		swipe *model.Swipe,
+		authorProfileID, targetProfileID int64,
+		creationReason model.MatchCreationReason,
+	) (int64, error)
 }
 
 type SwipeService struct {
@@ -28,7 +33,19 @@ func (s *SwipeService) Swipe(ctx context.Context, swipe *model.Swipe) error {
 		return model.ErrInvalidSwipe
 	}
 
-	if swipe.Action != model.SwipeLike && swipe.Action != model.SwipeDislike && swipe.Action != model.SwipeSuperLike {
+	var creationReason model.MatchCreationReason
+
+	switch swipe.Action {
+
+	case model.SwipeLike:
+		creationReason = model.MatchCreationReasonMutualLike
+
+	case model.SwipeSuperLike:
+		creationReason = model.MatchCreationReasonSuperLike
+
+	case model.SwipeDislike:
+
+	default:
 		return model.ErrInvalidSwipe
 	}
 
@@ -54,7 +71,7 @@ func (s *SwipeService) Swipe(ctx context.Context, swipe *model.Swipe) error {
 		return fmt.Errorf("proto: missing profile_id for swipe")
 	}
 
-	matchID, err := s.repo.SaveSwipeAndMatch(ctx, swipe, author.ID, target.ID)
+	matchID, err := s.repo.SaveSwipeAndMatch(ctx, swipe, author.ID, target.ID, creationReason)
 
 	if err != nil {
 		return err

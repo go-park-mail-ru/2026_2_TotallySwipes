@@ -13,7 +13,15 @@ import (
 
 func TestSwipePreservesActions(t *testing.T) {
 
-	for _, action := range []model.SwipeAction{model.SwipeLike, model.SwipeDislike, model.SwipeSuperLike} {
+	for _, tc := range []struct {
+		action model.SwipeAction
+		reason model.MatchCreationReason
+	}{
+		{action: model.SwipeLike, reason: model.MatchCreationReasonMutualLike},
+		{action: model.SwipeDislike},
+		{action: model.SwipeSuperLike, reason: model.MatchCreationReasonSuperLike},
+	} {
+		action := tc.action
 		t.Run(string(action), func(t *testing.T) {
 
 			ctrl := gomock.NewController(t)
@@ -23,7 +31,7 @@ func TestSwipePreservesActions(t *testing.T) {
 			gomock.InOrder(
 				profiles.EXPECT().GetProfilesBatch(gomock.Any(), []int64{1, 2}, model.MatchFilter{}).
 					Return(map[int64]model.Profile{1: profileFixture(1), 2: profileFixture(2)}, nil),
-				repo.EXPECT().SaveSwipeAndMatch(gomock.Any(), swipe, int64(101), int64(102)).Return(int64(0), nil),
+				repo.EXPECT().SaveSwipeAndMatch(gomock.Any(), swipe, int64(101), int64(102), tc.reason).Return(int64(0), nil),
 			)
 
 			if err := NewSwipeService(repo, profiles, chat).Swipe(context.Background(), swipe); err != nil {
@@ -35,7 +43,14 @@ func TestSwipePreservesActions(t *testing.T) {
 
 func TestSwipeEnsuresChat(t *testing.T) {
 
-	for _, action := range []model.SwipeAction{model.SwipeLike, model.SwipeSuperLike} {
+	for _, tc := range []struct {
+		action model.SwipeAction
+		reason model.MatchCreationReason
+	}{
+		{action: model.SwipeLike, reason: model.MatchCreationReasonMutualLike},
+		{action: model.SwipeSuperLike, reason: model.MatchCreationReasonSuperLike},
+	} {
+		action := tc.action
 		for _, created := range []bool{true, false} {
 			name := string(action) + "/существующий чат"
 
@@ -56,7 +71,7 @@ func TestSwipeEnsuresChat(t *testing.T) {
 				gomock.InOrder(
 					profiles.EXPECT().GetProfilesBatch(ctx, []int64{2, 1}, model.MatchFilter{}).
 						Return(map[int64]model.Profile{1: profileFixture(1), 2: profileFixture(2)}, nil),
-					repo.EXPECT().SaveSwipeAndMatch(ctx, swipe, int64(102), int64(101)).Return(int64(20), nil),
+					repo.EXPECT().SaveSwipeAndMatch(ctx, swipe, int64(102), int64(101), tc.reason).Return(int64(20), nil),
 					chat.EXPECT().EnsureChat(ctx, int64(20), int64(2), int64(1)).Return(int64(30), created, nil),
 				)
 
@@ -77,7 +92,7 @@ func TestSwipeRepositoryError(t *testing.T) {
 	gomock.InOrder(
 		profiles.EXPECT().GetProfilesBatch(gomock.Any(), []int64{1, 2}, model.MatchFilter{}).
 			Return(map[int64]model.Profile{1: profileFixture(1), 2: profileFixture(2)}, nil),
-		repo.EXPECT().SaveSwipeAndMatch(gomock.Any(), swipe, int64(101), int64(102)).Return(int64(20), failure),
+		repo.EXPECT().SaveSwipeAndMatch(gomock.Any(), swipe, int64(101), int64(102), model.MatchCreationReasonMutualLike).Return(int64(20), failure),
 	)
 
 	if err := NewSwipeService(repo, profiles, chat).Swipe(context.Background(), swipe); !errors.Is(err, failure) {
@@ -103,7 +118,7 @@ func TestSwipeRetriesChatAfterFailure(t *testing.T) {
 		calls = append(calls,
 			profiles.EXPECT().GetProfilesBatch(gomock.Any(), []int64{1, 2}, model.MatchFilter{}).
 				Return(map[int64]model.Profile{1: profileFixture(1), 2: profileFixture(2)}, nil),
-			repo.EXPECT().SaveSwipeAndMatch(gomock.Any(), swipe, int64(101), int64(102)).Return(int64(20), nil),
+			repo.EXPECT().SaveSwipeAndMatch(gomock.Any(), swipe, int64(101), int64(102), model.MatchCreationReasonMutualLike).Return(int64(20), nil),
 			chat.EXPECT().EnsureChat(gomock.Any(), int64(20), int64(1), int64(2)).Return(chatID, chatErr == nil, chatErr),
 		)
 	}

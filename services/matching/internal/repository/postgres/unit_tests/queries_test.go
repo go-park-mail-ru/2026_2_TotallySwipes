@@ -12,8 +12,8 @@ const upsertSwipeQuery = `
     DO UPDATE SET action = EXCLUDED.action, updated_at = CURRENT_TIMESTAMP`
 
 const insertMutualMatchQuery = `
-    INSERT INTO match (first_user_id, second_user_id, access_to_message)
-    SELECT LEAST($1::bigint, $2::bigint), GREATEST($1::bigint, $2::bigint), TRUE
+    INSERT INTO match (first_user_id, second_user_id, access_to_message, creation_reason, initiator_user_id)
+    SELECT LEAST($1::bigint, $2::bigint), GREATEST($1::bigint, $2::bigint), TRUE, $5::text, $1::bigint
     WHERE $3::text IN ('like', 'super_like')
       AND EXISTS (
           SELECT 1 FROM swipe

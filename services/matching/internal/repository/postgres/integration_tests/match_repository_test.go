@@ -50,12 +50,38 @@ func TestMatchRepository(t *testing.T) {
 	}
 	swipe := func(author, target user, action model.SwipeAction) int64 {
 		t.Helper()
-		id, err := swipes.SaveSwipeAndMatch(ctx, &model.Swipe{AuthorID: author.id, TargetID: target.id, Action: action}, author.profileID, target.profileID)
+		var creationReason model.MatchCreationReason
+
+		switch action {
+		case model.SwipeLike:
+			creationReason = model.MatchCreationReasonMutualLike
+		case model.SwipeSuperLike:
+			creationReason = model.MatchCreationReasonSuperLike
+		}
+
+		id, err := swipes.SaveSwipeAndMatch(ctx, &model.Swipe{AuthorID: author.id, TargetID: target.id, Action: action}, author.profileID, target.profileID, creationReason)
 		if err != nil {
 			t.Fatal(err)
 		}
 		return id
 	}
+	assertCreation := func(matchID int64, wantReason model.MatchCreationReason, wantInitiator int64) {
+		t.Helper()
+
+		var reason model.MatchCreationReason
+		var initiator int64
+
+		err := db.QueryRowContext(ctx, `SELECT creation_reason, initiator_user_id FROM match WHERE id = $1`, matchID).Scan(&reason, &initiator)
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if reason != wantReason || initiator != wantInitiator {
+			t.Fatalf("match %d creation = (%q, %d), want (%q, %d)", matchID, reason, initiator, wantReason, wantInitiator)
+		}
+	}
+
 	summary := func(u user, wantTotal, wantNew int) {
 		t.Helper()
 		s, err := matches.GetSummary(ctx, u.id)
@@ -78,11 +104,21 @@ func TestMatchRepository(t *testing.T) {
 	if firstMatch == 0 {
 		t.Fatal("mutual like did not create match")
 	}
+	assertCreation(firstMatch, model.MatchCreationReasonSuperLike, first.id)
+
+	if repeatedID := swipe(viewer, first, model.SwipeLike); repeatedID != firstMatch {
+		t.Fatalf("repeated swipe returned match %d, want %d", repeatedID, firstMatch)
+	}
+
+	assertCreation(firstMatch, model.MatchCreationReasonSuperLike, first.id)
+
 	swipe(second, viewer, model.SwipeLike)
 	secondMatch := swipe(viewer, second, model.SwipeLike)
 	if secondMatch == 0 || secondMatch <= firstMatch {
 		t.Fatalf("second match id = %d, first = %d", secondMatch, firstMatch)
 	}
+	assertCreation(secondMatch, model.MatchCreationReasonMutualLike, viewer.id)
+
 	if id := swipe(viewer, oneSided, model.SwipeLike); id != 0 {
 		t.Fatalf("one-sided like created match %d", id)
 	}
