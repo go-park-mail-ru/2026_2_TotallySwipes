@@ -205,6 +205,7 @@ services:
       TLS_KEY_FILE: ""
     networks:
       backend:
+      data:
       edge:
         aliases: ["gateway-${DEPLOYMENT_ID:-local}"]
     healthcheck:
