@@ -3292,6 +3292,10 @@ components:
               type: boolean
     MatchCreatedEvent:
       type: object
+      description: >-
+        Персональное уведомление о новом мэтче. Клиент обновляет счётчики через
+        GET /api/v1/matches/summary, не увеличивая их самостоятельно.
+        Причина и инициатор остаются во внутреннем событии Kafka и в БД.
       required: [type, event_id, data]
       properties:
         type:
@@ -3302,25 +3306,12 @@ components:
           format: uuid
         data:
           type: object
-          required: [match_id, peer_user_id, initiator_user_id, reason, created_at]
+          required: [match_id]
           properties:
             match_id:
               type: integer
               format: int64
               minimum: 1
-            peer_user_id:
-              type: integer
-              format: int64
-              minimum: 1
-            initiator_user_id:
-              type: integer
-              format: int64
-              minimum: 1
-            reason:
-              $ref: '#/components/schemas/MatchCreationReason'
-            created_at:
-              type: string
-              format: date-time
     ReportReason:
       type: string
       enum: [spam, scam, fake_profile, harassment, threats, inappropriate_content, other]
