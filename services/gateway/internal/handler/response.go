@@ -51,25 +51,17 @@ func writeChatMediaResponse(ctx context.Context, w http.ResponseWriter, response
 
 	switch response.StatusCode {
 
-	case http.StatusOK, http.StatusPartialContent:
-		for _, header := range []string{"Content-Type", "Content-Length", "Content-Range"} {
+	case http.StatusOK:
+		for _, header := range []string{"Content-Type", "Content-Length"} {
 			if value := response.Header.Get(header); value != "" {
 				w.Header().Set(header, value)
 			}
 		}
-		w.Header().Set("Accept-Ranges", "bytes")
-		w.WriteHeader(response.StatusCode)
+		w.WriteHeader(http.StatusOK)
 
 		if _, err := io.Copy(w, response.Body); err != nil {
 			slog.ErrorContext(ctx, "copy chat media response", "error", err)
 		}
-
-	case http.StatusRequestedRangeNotSatisfiable:
-		w.Header().Set("Accept-Ranges", "bytes")
-		if value := response.Header.Get("Content-Range"); value != "" {
-			w.Header().Set("Content-Range", value)
-		}
-		w.WriteHeader(http.StatusRequestedRangeNotSatisfiable)
 
 	case http.StatusNotFound:
 		writeError(ctx, w, http.StatusNotFound, "MEDIA_NOT_FOUND", "Медиафайл не найден", nil)

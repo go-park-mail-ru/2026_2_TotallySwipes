@@ -2702,7 +2702,8 @@ paths:
         Планируемый API. Проверяет авторизацию, участие в чате, принадлежность сообщения
         этому чату, наличие медиа и отсутствие deleted_at. По storage_key из SQL получает
         объект MinIO и возвращает байты с фактическим Content-Type. Ключ и адрес MinIO
-        клиенту не раскрываются. Поддерживает один диапазон Range для перемотки.
+        клиенту не раскрываются. Файл передаётся целиком с HTTP 200;
+        заголовок Range игнорируется.
       security:
         - cookieAuth: []
       parameters:
@@ -2714,11 +2715,6 @@ paths:
             type: string
             minLength: 1
           example: '781'
-        - name: Range
-          in: header
-          schema:
-            type: string
-          example: bytes=0-1023
       responses:
         '403':
           "$ref": "#/components/responses/AccountBlocked"
@@ -2729,23 +2725,6 @@ paths:
           headers:
             Cache-Control:
               schema: {type: string, enum: ['private, no-store']}
-            Accept-Ranges:
-              schema: {type: string, enum: [bytes]}
-          content:
-            'audio/*':
-              schema: {type: string, format: binary}
-            'video/*':
-              schema: {type: string, format: binary}
-        '206':
-          description: Запрошенный диапазон; Content-Type соответствует проверенному формату файла.
-          headers:
-            Cache-Control:
-              schema: {type: string, enum: ['private, no-store']}
-            Accept-Ranges:
-              schema: {type: string, enum: [bytes]}
-            Content-Range:
-              schema: {type: string}
-              example: bytes 0-1023/4096
           content:
             'audio/*':
               schema: {type: string, format: binary}
@@ -2763,12 +2742,6 @@ paths:
                 $ref: '#/components/schemas/TestError'
               example:
                 error: {code: MEDIA_NOT_FOUND, message: Медиафайл не найден}
-        '416':
-          description: Диапазон недопустим.
-          headers:
-            Content-Range:
-              schema: {type: string}
-              example: bytes */4096
         '500':
           $ref: '#/components/responses/InternalServerError'
 
