@@ -70,11 +70,12 @@ func TestSuperlikeTransaction(t *testing.T) {
 				}
 			}
 
-			if failAt == "" {
+			switch failAt {
+			case "":
 				mock.ExpectCommit()
-			} else if failAt == "commit" {
+			case "commit":
 				mock.ExpectCommit().WillReturnError(failure)
-			} else {
+			default:
 				mock.ExpectRollback()
 			}
 

@@ -33,7 +33,7 @@ func TestMe(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !(out.GetIsAdmin() && out.GetUser().GetUserId() == 5 && out.GetUser().GetEmail() == "admin@example.com") {
+		if !out.GetIsAdmin() || out.GetUser().GetUserId() != 5 || out.GetUser().GetEmail() != "admin@example.com" {
 			t.Fatalf("response = %v", out)
 		}
 	})
@@ -70,7 +70,7 @@ func TestListConfigs(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !(len(out.GetItems()) == 1 && out.GetItems()[0].GetId() == 12) {
+		if len(out.GetItems()) != 1 || out.GetItems()[0].GetId() != 12 {
 			t.Fatalf("response = %v", out)
 		}
 	})
@@ -107,7 +107,7 @@ func TestGetConfig(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !(out.GetConfig().GetId() == 12 && len(out.GetOverrides()) == 1 && out.GetOverrides()[0].GetUserId() == 7) {
+		if out.GetConfig().GetId() != 12 || len(out.GetOverrides()) != 1 || out.GetOverrides()[0].GetUserId() != 7 {
 			t.Fatalf("response = %v", out)
 		}
 	})
@@ -144,7 +144,7 @@ func TestCreateConfig(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !(out.GetId() == 12 && out.GetRolloutPercent() == 10 && out.GetConstraints().GetInteger()) {
+		if out.GetId() != 12 || out.GetRolloutPercent() != 10 || !out.GetConstraints().GetInteger() {
 			t.Fatalf("response = %v", out)
 		}
 	})
@@ -181,7 +181,7 @@ func TestUpdateConfig(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !(out.GetId() == 12 && out.GetVersion() == 3) {
+		if out.GetId() != 12 || out.GetVersion() != 3 {
 			t.Fatalf("response = %v", out)
 		}
 	})
@@ -218,7 +218,7 @@ func TestDeleteConfig(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !(out != nil) {
+		if out == nil {
 			t.Fatalf("response = %v", out)
 		}
 	})
@@ -255,7 +255,7 @@ func TestSetOverride(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !(out.GetUserId() == 7 && out.GetEnabled() && out.GetCreatedBy().GetUserId() == 5) {
+		if out.GetUserId() != 7 || !out.GetEnabled() || out.GetCreatedBy().GetUserId() != 5 {
 			t.Fatalf("response = %v", out)
 		}
 	})
@@ -292,7 +292,7 @@ func TestDeleteOverride(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !(out != nil) {
+		if out == nil {
 			t.Fatalf("response = %v", out)
 		}
 	})
@@ -329,7 +329,7 @@ func TestEvaluate(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !(out.GetUserId() == 7 && out.GetBucket() == 2 && out.GetThreshold() == 10 && out.GetConfigRevision() == 9 && out.GetSource() == model.SourceSavedConfiguration) {
+		if out.GetUserId() != 7 || out.GetBucket() != 2 || out.GetThreshold() != 10 || out.GetConfigRevision() != 9 || out.GetSource() != model.SourceSavedConfiguration {
 			t.Fatalf("response = %v", out)
 		}
 	})
@@ -366,7 +366,7 @@ func TestListHistory(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !(out.GetNextBeforeId() == 90 && len(out.GetItems()) == 1 && out.GetItems()[0].GetRevertedFrom() == 80) {
+		if out.GetNextBeforeId() != 90 || len(out.GetItems()) != 1 || out.GetItems()[0].GetRevertedFrom() != 80 {
 			t.Fatalf("response = %v", out)
 		}
 	})
@@ -403,7 +403,7 @@ func TestRevertHistory(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !(out.GetId() == 12) {
+		if out.GetId() != 12 {
 			t.Fatalf("response = %v", out)
 		}
 	})
@@ -440,7 +440,7 @@ func TestListAdmins(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !(len(out.GetItems()) == 2 && out.GetItems()[0].GetGrantedBy().GetUserId() == 5 && out.GetItems()[1].GrantedBy == nil) {
+		if len(out.GetItems()) != 2 || out.GetItems()[0].GetGrantedBy().GetUserId() != 5 || out.GetItems()[1].GrantedBy != nil {
 			t.Fatalf("response = %v", out)
 		}
 	})
@@ -477,7 +477,7 @@ func TestAddAdmin(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !(out.GetUserId() == 7 && out.GetEmail() == "user@example.com") {
+		if out.GetUserId() != 7 || out.GetEmail() != "user@example.com" {
 			t.Fatalf("response = %v", out)
 		}
 	})
@@ -514,7 +514,7 @@ func TestRemoveAdmin(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !(out != nil) {
+		if out == nil {
 			t.Fatalf("response = %v", out)
 		}
 	})

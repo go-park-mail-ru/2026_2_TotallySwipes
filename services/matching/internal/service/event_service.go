@@ -117,8 +117,8 @@ func (s *EventService) SearchEventsByCity(ctx context.Context, userID int64, mat
 		2335, // Интеллектуальные игры
 	}
 
-	var skip int = 0
-	var expiries time.Duration = 24 * time.Hour
+	var skip = 0
+	var expiries = 24 * time.Hour
 
 	eventQuery := model.EventQuery{
 		City:        &city,

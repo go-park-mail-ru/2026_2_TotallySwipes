@@ -251,13 +251,14 @@ func TestCreateMessage(t *testing.T) {
 				wantErr = failure
 			} else {
 				lock := mock.ExpectQuery(lockChatSequenceQuery).WithArgs(int64(1), int64(10))
-				if name == "чужой чат" {
+				switch name {
+				case "чужой чат":
 					lock.WillReturnError(sql.ErrNoRows)
 					wantErr = model.ErrChatNotFound
-				} else if name == "ошибка блокировки" {
+				case "ошибка блокировки":
 					lock.WillReturnError(failure)
 					wantErr = failure
-				} else {
+				default:
 					lock.WillReturnRows(sqlmock.NewRows([]string{"last_seq"}).AddRow(4))
 					find := mock.ExpectQuery(findClientMessageQuery).WithArgs(int64(10), int64(1), "key")
 					switch name {

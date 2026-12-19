@@ -14,10 +14,7 @@ type EventPublisher interface {
 }
 
 func publishSuperlikesUpdated(ctx context.Context, publisher EventPublisher, userID int64, balance model.SuperlikesBalance) {
-	publishEvent(ctx, publisher, userID, model.SuperlikesBalanceUpdated{
-		Balance: balance.Balance,
-		Version: balance.Version,
-	})
+	publishEvent(ctx, publisher, userID, model.SuperlikesBalanceUpdated(balance))
 }
 
 func publishMatchCreated(ctx context.Context, publisher EventPublisher, matchID, firstUserID, secondUserID int64) {

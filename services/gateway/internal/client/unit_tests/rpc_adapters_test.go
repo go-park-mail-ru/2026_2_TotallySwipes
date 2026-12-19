@@ -55,7 +55,7 @@ func TestRPCProfileGetShortProfile(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !(got.UserID == 7 && len(got.Missing) == 1) {
+			if got.UserID != 7 || len(got.Missing) != 1 {
 				t.Fatalf("result=%+v", got)
 			}
 		})
@@ -95,7 +95,7 @@ func TestRPCProfileGetMyProfile(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !(got.UserID == 7 && *got.CurrentVersion.Name == "Anna") {
+			if got.UserID != 7 || *got.CurrentVersion.Name != "Anna" {
 				t.Fatalf("result=%+v", got)
 			}
 		})
@@ -135,7 +135,7 @@ func TestRPCProfileUpdateProfile(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !(got.UserID == 7 && *got.CurrentVersion.Name == "Anna") {
+			if got.UserID != 7 || *got.CurrentVersion.Name != "Anna" {
 				t.Fatalf("result=%+v", got)
 			}
 		})
@@ -175,7 +175,7 @@ func TestRPCProfileAddPhoto(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !(len(got) == 1 && got[0].ID == 8 && got[0].Position == 1) {
+			if len(got) != 1 || got[0].ID != 8 || got[0].Position != 1 {
 				t.Fatalf("result=%+v", got)
 			}
 		})
@@ -215,7 +215,7 @@ func TestRPCProfileDeletePhoto(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !(len(got) == 1 && got[0].ID == 9) {
+			if len(got) != 1 || got[0].ID != 9 {
 				t.Fatalf("result=%+v", got)
 			}
 		})
@@ -255,7 +255,7 @@ func TestRPCProfileReorderPhotos(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !(len(got) == 2 && got[0].ID == 9 && got[1].Position == 2) {
+			if len(got) != 2 || got[0].ID != 9 || got[1].Position != 2 {
 				t.Fatalf("result=%+v", got)
 			}
 		})
@@ -375,7 +375,7 @@ func TestRPCLocationGetLocation(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !(got.UserID == 7 && got.City == "Moscow") {
+			if got.UserID != 7 || got.City != "Moscow" {
 				t.Fatalf("result=%+v", got)
 			}
 		})
@@ -415,7 +415,7 @@ func TestRPCFilterGetSearchFilter(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !(got.AgeFrom == 18 && got.AgeTo == 35) {
+			if got.AgeFrom != 18 || got.AgeTo != 35 {
 				t.Fatalf("result=%+v", got)
 			}
 		})
@@ -455,7 +455,7 @@ func TestRPCFilterSetSearchFilter(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !(got.AgeFrom == 18 && got.Sex == model.SearchSex("any")) {
+			if got.AgeFrom != 18 || got.Sex != model.SearchSex("any") {
 				t.Fatalf("result=%+v", got)
 			}
 		})
@@ -495,7 +495,7 @@ func TestRPCPsychoTestGetCurrentTest(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !(got.ID == 11 && got.Title == "test") {
+			if got.ID != 11 || got.Title != "test" {
 				t.Fatalf("result=%+v", got)
 			}
 		})
@@ -535,7 +535,7 @@ func TestRPCPsychoTestGetMyTestResult(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !(got.ID == 11 && got.CompletedA.Equal(now)) {
+			if got.ID != 11 || !got.CompletedA.Equal(now) {
 				t.Fatalf("result=%+v", got)
 			}
 		})
@@ -575,7 +575,7 @@ func TestRPCPsychoTestSubmitTestAnswers(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !(got.ID == 12) {
+			if got.ID != 12 {
 				t.Fatalf("result=%+v", got)
 			}
 		})
@@ -615,7 +615,7 @@ func TestRPCMatchGetMatches(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !(got.Total == 3 && *got.NextCursor == 20 && len(got.Items) == 1 && got.Items[0].UserID == 8) {
+			if got.Total != 3 || *got.NextCursor != 20 || len(got.Items) != 1 || got.Items[0].UserID != 8 {
 				t.Fatalf("result=%+v", got)
 			}
 		})
@@ -655,7 +655,7 @@ func TestRPCMatchGetSummary(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !(got.Total == 3 && got.New == 2) {
+			if got.Total != 3 || got.New != 2 {
 				t.Fatalf("result=%+v", got)
 			}
 		})
@@ -695,7 +695,7 @@ func TestRPCMatchGetMatchedProfile(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !(got.MatchID == 0 && got.Item.UserID == 8 && got.Item.Name == "Anna") {
+			if got.MatchID != 0 || got.Item.UserID != 8 || got.Item.Name != "Anna" {
 				t.Fatalf("result=%+v", got)
 			}
 		})
@@ -735,7 +735,7 @@ func TestRPCFeedGetNextFeed(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !(*got.NextCursor == 20 && len(got.Items) == 1 && got.Items[0].Name == "Anna") {
+			if *got.NextCursor != 20 || len(got.Items) != 1 || got.Items[0].Name != "Anna" {
 				t.Fatalf("result=%+v", got)
 			}
 		})
@@ -775,7 +775,7 @@ func TestRPCAuthLogin(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !(got.UserID == 7 && got.Tokens.Access == "access" && got.Tokens.Refresh == "refresh") {
+			if got.UserID != 7 || got.Tokens.Access != "access" || got.Tokens.Refresh != "refresh" {
 				t.Fatalf("result=%+v", got)
 			}
 		})
@@ -815,7 +815,7 @@ func TestRPCAuthRegister(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !(got.UserID == 7 && got.Tokens.AccessExpiresAt.Equal(now)) {
+			if got.UserID != 7 || !got.Tokens.AccessExpiresAt.Equal(now) {
 				t.Fatalf("result=%+v", got)
 			}
 		})
@@ -855,7 +855,7 @@ func TestRPCAuthRefresh(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !(got.Access == "access" && got.RefreshExpiresAt.Equal(now.Add(time.Hour))) {
+			if got.Access != "access" || !got.RefreshExpiresAt.Equal(now.Add(time.Hour)) {
 				t.Fatalf("result=%+v", got)
 			}
 		})

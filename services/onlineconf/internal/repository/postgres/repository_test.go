@@ -87,12 +87,13 @@ func TestAccountLookups(t *testing.T) {
 			r, m := newRepository(t)
 			q := m.ExpectQuery(getUserByEmailQuery).WithArgs("USER@example.com")
 			var want error
-			if name == "success" {
+			switch name {
+			case "success":
 				q.WillReturnRows(sqlmock.NewRows([]string{"id", "email"}).AddRow(7, "user@example.com"))
-			} else if name == "not found" {
+			case "not found":
 				q.WillReturnError(sql.ErrNoRows)
 				want = model.ErrUserNotFound
-			} else {
+			default:
 				q.WillReturnError(dbFailure)
 				want = dbFailure
 			}
@@ -301,22 +302,24 @@ func TestCreateConfigTransaction(t *testing.T) {
 			} else {
 				m.ExpectBegin()
 				q := m.ExpectQuery(lockAdminQuery).WithArgs(int64(5))
-				if name == "not admin" {
+				switch name {
+				case "not admin":
 					q.WillReturnError(sql.ErrNoRows)
 					want = model.ErrNotAdmin
-				} else if name == "admin query" {
+				case "admin query":
 					q.WillReturnError(dbFailure)
 					want = dbFailure
-				} else {
+				default:
 					q.WillReturnRows(sqlmock.NewRows([]string{"one"}).AddRow(1))
 					insert := m.ExpectQuery(insertConfigQuery).WithArgs("matching", "test", "flag", "bool", "true", 10, "abcdefgh", nil, false, "", int64(5))
-					if name == "insert" {
+					switch name {
+					case "insert":
 						insert.WillReturnError(dbFailure)
 						want = dbFailure
-					} else if name == "duplicate" {
+					case "duplicate":
 						insert.WillReturnError(&pgconn.PgError{Code: "23505"})
 						want = model.ErrAlreadyExists
-					} else {
+					default:
 						insert.WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(12))
 						h := m.ExpectExec(insertHistoryQuery).WithArgs(int64(12), "matching.test", model.ActionCreate, nil, sqlmock.AnyArg(), int64(5), nil)
 						if name == "history" {
@@ -451,17 +454,18 @@ func TestAdminMutations(t *testing.T) {
 							m.ExpectQuery(getUserByIDQuery).WithArgs(int64(7)).WillReturnRows(sqlmock.NewRows([]string{"email"}).AddRow("u@example.com"))
 							write = m.ExpectExec(deleteAdminQuery).WithArgs(int64(7))
 						}
-						if name == "write error" {
+						switch name {
+						case "write error":
 							write.WillReturnError(dbFailure)
 							want = dbFailure
-						} else if name == "zero rows" {
+						case "zero rows":
 							write.WillReturnResult(sqlmock.NewResult(0, 0))
 							if op == "add" {
 								want = model.ErrAlreadyExists
 							} else {
 								want = model.ErrNotFound
 							}
-						} else {
+						default:
 							write.WillReturnResult(sqlmock.NewResult(0, 1))
 							if name == "last admin" && op == "remove" {
 								want = model.ErrLastAdmin
