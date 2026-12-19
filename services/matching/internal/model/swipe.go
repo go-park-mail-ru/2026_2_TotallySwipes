@@ -29,6 +29,7 @@ type SwipeMatch struct {
 }
 
 type SwipeResult struct {
+	Replayed   bool
 	TargetID   int64
 	Action     SwipeAction
 	Superlikes SuperlikesBalance

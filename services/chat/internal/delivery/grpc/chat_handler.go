@@ -17,6 +17,7 @@ import (
 )
 
 type ChatService interface {
+	PublishUserEvent(ctx context.Context, userID int64, event model.ChatEvent) error
 	ReviewReport(ctx context.Context, userID, reportID int64, command model.ReportReviewInput) (*model.Report, error)
 	GetReports(ctx context.Context, userID int64, query model.ReportsQuery) (*model.ReportPage, error)
 	CreateReport(ctx context.Context, userID int64, in model.ReportInput) error
@@ -44,6 +45,25 @@ var _ chatpb.ChatServiceServer = (*ChatHandler)(nil)
 func NewChatHandler(chat ChatService) *ChatHandler {
 
 	return &ChatHandler{chat: chat}
+}
+
+func (h *ChatHandler) PublishUserEvent(ctx context.Context, request *chatpb.PublishUserEventRequest) (*chatpb.PublishUserEventResponse, error) {
+
+	if request == nil {
+		return nil, status.Error(codes.InvalidArgument, "missing request")
+	}
+
+	event, err := userEventFromProto(request)
+
+	if err != nil {
+		return nil, chatError(ctx, err)
+	}
+
+	if err := h.chat.PublishUserEvent(ctx, request.GetUserId(), event); err != nil {
+		return nil, chatError(ctx, err)
+	}
+
+	return &chatpb.PublishUserEventResponse{}, nil
 }
 
 func (h *ChatHandler) EnsureChat(ctx context.Context, request *chatpb.EnsureChatRequest) (*chatpb.EnsureChatResponse, error) {

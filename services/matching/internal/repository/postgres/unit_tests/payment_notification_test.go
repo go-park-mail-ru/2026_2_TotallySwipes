@@ -71,8 +71,20 @@ func TestApplyPaymentNotificationTransaction(t *testing.T) {
 			payment.Status = tc.remote
 			payment.Paid = tc.remote == model.PaymentStatusSucceeded
 
-			if err := postgres.NewSuperlikesRepository(db).ApplyPaymentNotification(context.Background(), payment); err != nil {
+			change, err := postgres.NewSuperlikesRepository(db).ApplyPaymentNotification(context.Background(), payment)
+
+			if err != nil {
 				t.Fatal(err)
+			}
+
+			if !repeated && tc.remote == model.PaymentStatusSucceeded {
+
+				if change == nil || change.UserID != 42 || change.Balance.Balance != 8 || change.Balance.Version != 13 {
+					t.Fatalf("missing committed balance change: %+v", change)
+				}
+
+			} else if change != nil {
+				t.Fatalf("unexpected balance change: %+v", change)
 			}
 
 			if err := mock.ExpectationsWereMet(); err != nil {
@@ -127,7 +139,7 @@ func TestNotificationRollsBackOnFailure(t *testing.T) {
 				mock.ExpectRollback()
 			}
 
-			err = postgres.NewSuperlikesRepository(db).ApplyPaymentNotification(context.Background(), successfulProviderPayment())
+			_, err = postgres.NewSuperlikesRepository(db).ApplyPaymentNotification(context.Background(), successfulProviderPayment())
 
 			if !errors.Is(err, want) {
 				t.Fatalf("expected database error, got %v", err)
@@ -168,7 +180,7 @@ func TestNotificationRejectsMismatch(t *testing.T) {
 			mock.ExpectQuery("SELECT user_id, status[\\s\\S]*FOR UPDATE").WithArgs(int64(501)).
 				WillReturnRows(notificationRows(tc.state, tc.amount, tc.currency, tc.providerID))
 			mock.ExpectRollback()
-			err = postgres.NewSuperlikesRepository(db).ApplyPaymentNotification(context.Background(), successfulProviderPayment())
+			_, err = postgres.NewSuperlikesRepository(db).ApplyPaymentNotification(context.Background(), successfulProviderPayment())
 
 			if !errors.Is(err, model.ErrInvalidPaymentNotification) {
 				t.Fatalf("expected invalid notification, got %v", err)

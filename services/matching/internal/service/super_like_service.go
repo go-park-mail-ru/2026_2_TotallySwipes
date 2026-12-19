@@ -31,6 +31,7 @@ type SuperlikesService struct {
 	payments  PaymentProvider
 	repo      SuperlikesRepository
 	returnURL string
+	publisher EventPublisher
 }
 
 type SuperlikesRepository interface {
@@ -38,12 +39,12 @@ type SuperlikesRepository interface {
 	CreatePayment(ctx context.Context, input model.NewSuperlikesPayment) (*model.StoredSuperlikesPayment, bool, error)
 	GetPayment(ctx context.Context, userID, paymentID int64) (*model.StoredSuperlikesPayment, error)
 	SaveProviderPayment(ctx context.Context, userID, paymentID int64, payment model.ProviderPayment) (*model.StoredSuperlikesPayment, error)
-	ApplyPaymentNotification(ctx context.Context, payment model.ProviderPayment) error
+	ApplyPaymentNotification(ctx context.Context, payment model.ProviderPayment) (*model.SuperlikesBalanceChange, error)
 }
 
-func NewSuperlikesService(repo SuperlikesRepository, payments PaymentProvider, returnURL string) *SuperlikesService {
+func NewSuperlikesService(repo SuperlikesRepository, payments PaymentProvider, returnURL string, publisher EventPublisher) *SuperlikesService {
 
-	return &SuperlikesService{repo: repo, payments: payments, returnURL: returnURL}
+	return &SuperlikesService{repo: repo, payments: payments, returnURL: returnURL, publisher: publisher}
 }
 
 func (s *SuperlikesService) GetBalance(ctx context.Context, userID int64) (*model.SuperlikesBalance, error) {
@@ -76,7 +77,17 @@ func (s *SuperlikesService) HandlePaymentNotification(ctx context.Context, notif
 		return model.ErrInvalidPaymentNotification
 	}
 
-	return s.repo.ApplyPaymentNotification(ctx, *payment)
+	change, err := s.repo.ApplyPaymentNotification(ctx, *payment)
+
+	if err != nil {
+		return err
+	}
+
+	if change != nil {
+		publishSuperlikesUpdated(ctx, s.publisher, change.UserID, change.Balance)
+	}
+
+	return nil
 }
 
 func (s *SuperlikesService) CreatePayment(ctx context.Context, userID int64, input model.CreateSuperlikesPaymentInput) (*model.SuperlikesPaymentResult, bool, error) {

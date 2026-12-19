@@ -192,9 +192,9 @@ func run(ctx context.Context, cfg *config.Config) error {
 	compatibility := service.NewCompatibilityService()
 	matches := service.NewMatchService(matchRepo, profiles, compatibility, eventRepo)
 	feed := service.NewFeedService(profiles, feedRepo, compatibility)
-	swipes := service.NewSwipeService(swipeRepo, profiles, chat)
+	swipes := service.NewSwipeService(swipeRepo, profiles, chat, chat)
 	events := service.NewEventService(timepadProvider, matchRepo, eventRepo, client.NewOnlineConfAdapter(runtimeConfig))
-	superlikes := service.NewSuperlikesService(superlikesRepo, paymentProvider, cfg.YooKassaReturnURL)
+	superlikes := service.NewSuperlikesService(superlikesRepo, paymentProvider, cfg.YooKassaReturnURL, chat)
 	matchHandler := delivery.NewMatchHandler(matches, feed, swipes, events, superlikes)
 
 	server := grpc.NewServer(

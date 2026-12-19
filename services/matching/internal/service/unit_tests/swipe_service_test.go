@@ -35,7 +35,7 @@ func TestSwipeActionsAndChat(t *testing.T) {
 				chat.EXPECT().EnsureChat(gomock.Any(), int64(20), int64(1), int64(2)).Return(int64(30), true, nil).After(save)
 			}
 
-			got, err := NewSwipeService(repo, profiles, chat).Swipe(context.Background(), swipe)
+			got, err := NewSwipeService(repo, profiles, chat, nil).Swipe(context.Background(), swipe)
 
 			if err != nil || got != result {
 				t.Fatalf("unexpected result: %+v, %v", got, err)
@@ -59,7 +59,7 @@ func TestSwipeRetriesChatWithoutSpendingAgain(t *testing.T) {
 		repo.EXPECT().GetSwipeOperation(gomock.Any(), int64(1), swipe.IdempotencyKey).Return(result, nil),
 		chat.EXPECT().EnsureChat(gomock.Any(), int64(20), int64(1), int64(2)).Return(int64(30), true, nil),
 	)
-	svc := NewSwipeService(repo, profiles, chat)
+	svc := NewSwipeService(repo, profiles, chat, nil)
 
 	if _, err := svc.Swipe(context.Background(), swipe); !errors.Is(err, model.ErrChatUnavailable) || !errors.Is(err, failure) {
 		t.Fatalf("chat error lost: %v", err)
@@ -77,7 +77,7 @@ func TestSwipeCachedConflict(t *testing.T) {
 	swipe := &model.Swipe{AuthorID: 1, TargetID: 2, Action: model.SwipeSuperLike, IdempotencyKey: uuid.NewString()}
 	repo.EXPECT().GetSwipeOperation(gomock.Any(), int64(1), swipe.IdempotencyKey).
 		Return(&model.SwipeResult{TargetID: 3, Action: model.SwipeSuperLike}, nil)
-	_, err := NewSwipeService(repo, NewMockProfileProvider(ctrl), NewMockChatProvider(ctrl)).Swipe(context.Background(), swipe)
+	_, err := NewSwipeService(repo, NewMockProfileProvider(ctrl), NewMockChatProvider(ctrl), nil).Swipe(context.Background(), swipe)
 
 	if !errors.Is(err, model.ErrIdempotencyConflict) {
 		t.Fatalf("expected conflict: %v", err)
@@ -94,7 +94,7 @@ func TestSwipeRepositoryError(t *testing.T) {
 		Return(map[int64]model.Profile{1: profileFixture(1), 2: profileFixture(2)}, nil)
 	repo.EXPECT().SaveSwipeAndMatch(gomock.Any(), swipe, int64(101), int64(102)).Return(nil, failure)
 
-	if _, err := NewSwipeService(repo, profiles, chat).Swipe(context.Background(), swipe); !errors.Is(err, failure) {
+	if _, err := NewSwipeService(repo, profiles, chat, nil).Swipe(context.Background(), swipe); !errors.Is(err, failure) {
 		t.Fatalf("repository error lost: %v", err)
 	}
 }
@@ -113,7 +113,7 @@ func TestSwipeValidation(t *testing.T) {
 	} {
 
 		ctrl := gomock.NewController(t)
-		svc := NewSwipeService(NewMockSwipeRepository(ctrl), NewMockProfileProvider(ctrl), NewMockChatProvider(ctrl))
+		svc := NewSwipeService(NewMockSwipeRepository(ctrl), NewMockProfileProvider(ctrl), NewMockChatProvider(ctrl), nil)
 
 		if _, err := svc.Swipe(context.Background(), swipe); !errors.Is(err, model.ErrInvalidSwipe) {
 			t.Fatalf("invalid swipe accepted: %v", err)

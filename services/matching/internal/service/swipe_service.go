@@ -16,14 +16,15 @@ type SwipeRepository interface {
 }
 
 type SwipeService struct {
-	repo     SwipeRepository
-	profiles ProfileProvider
-	chat     ChatProvider
+	repo      SwipeRepository
+	profiles  ProfileProvider
+	chat      ChatProvider
+	publisher EventPublisher
 }
 
-func NewSwipeService(repo SwipeRepository, profiles ProfileProvider, chat ChatProvider) *SwipeService {
+func NewSwipeService(repo SwipeRepository, profiles ProfileProvider, chat ChatProvider, publisher EventPublisher) *SwipeService {
 
-	return &SwipeService{repo: repo, profiles: profiles, chat: chat}
+	return &SwipeService{repo: repo, profiles: profiles, chat: chat, publisher: publisher}
 }
 
 func (s *SwipeService) Swipe(ctx context.Context, swipe *model.Swipe) (*model.SwipeResult, error) {
@@ -68,7 +69,6 @@ func (s *SwipeService) Swipe(ctx context.Context, swipe *model.Swipe) (*model.Sw
 	}
 
 	author, exists := profiles[command.AuthorID]
-
 	if !exists || len(author.Missing) > 0 {
 		return nil, model.ErrProfileIncomplete
 	}
@@ -91,6 +91,16 @@ func (s *SwipeService) Swipe(ctx context.Context, swipe *model.Swipe) (*model.Sw
 
 	if result == nil {
 		return nil, fmt.Errorf("missing swipe result")
+	}
+
+	if !result.Replayed {
+		if result.Action == model.SwipeSuperLike {
+			publishSuperlikesUpdated(ctx, s.publisher, command.AuthorID, result.Superlikes)
+		}
+
+		if result.Match != nil && result.Match.Created {
+			publishMatchCreated(ctx, s.publisher, result.Match.MatchID, command.AuthorID, command.TargetID)
+		}
 	}
 
 	return s.ensureSwipeChat(ctx, &command, result)

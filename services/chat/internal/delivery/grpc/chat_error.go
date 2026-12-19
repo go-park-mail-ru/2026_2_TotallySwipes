@@ -48,6 +48,7 @@ func chatError(ctx context.Context, err error) error {
 		{model.ErrMediaTooLong, codes.InvalidArgument},
 		{model.ErrMediaTooLarge, codes.ResourceExhausted},
 		{model.ErrInvalidUserID, codes.InvalidArgument},
+		{model.ErrInvalidUserEvent, codes.InvalidArgument},
 		{model.ErrInvalidMatchID, codes.InvalidArgument},
 		{model.ErrInvalidChatID, codes.InvalidArgument},
 		{model.ErrInvalidMessageID, codes.InvalidArgument},

@@ -87,7 +87,7 @@ func TestSuperlikeTransaction(t *testing.T) {
 					t.Fatalf("expected rollback: %+v, %v", result, err)
 				}
 
-			} else if err != nil || result.Match == nil || result.Match.MatchID != 20 || !result.Match.Created || result.Superlikes.Balance != 4 {
+			} else if err != nil || result.Match == nil || result.Match.MatchID != 20 || !result.Match.Created || result.Superlikes.Balance != 4 || result.Replayed {
 				t.Fatalf("unexpected result: %+v, %v", result, err)
 			}
 
@@ -124,7 +124,7 @@ func TestSwipeOperationReplay(t *testing.T) {
 
 		if target == 2 {
 
-			if err != nil || !result.Match.Created || result.Superlikes.Version != 13 {
+			if err != nil || !result.Match.Created || result.Superlikes.Version != 13 || !result.Replayed {
 				t.Fatalf("stored result lost: %+v, %v", result, err)
 			}
 

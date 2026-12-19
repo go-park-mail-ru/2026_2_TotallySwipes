@@ -77,7 +77,7 @@ func TestEventServiceEventsLimitFromSettings(t *testing.T) {
 			t.Fatalf("limit = %d, want 3", *q.Limit)
 		}
 
-		return &model.EventPage{Total: 1, Events: []model.Event{{ID: 1, Name: "a"}}}, nil
+		return &model.EventPage{Total: 1, Events: []model.TimepadEvent{{ID: 1, Name: "a"}}}, nil
 	})
 	repo.EXPECT().CreateSearch(ctx, gomock.Any()).DoAndReturn(func(_ context.Context, s *model.PlaceSearch) (*model.PlaceSearch, bool, error) {
 

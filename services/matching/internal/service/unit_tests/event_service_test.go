@@ -16,7 +16,7 @@ import (
 func eventSearchFixture() *model.PlaceSearch {
 
 	return &model.PlaceSearch{SearchID: uuid.New(), MatchID: 42, City: "Москва", Status: model.SearchStatusVoting,
-		ExpiresAt: time.Now().Add(time.Hour), Events: []model.Event{{ID: 2, Name: "second"}, {ID: 1, Name: "first"}},
+		ExpiresAt: time.Now().Add(time.Hour), Events: []model.TimepadEvent{{ID: 2, Name: "second"}, {ID: 1, Name: "first"}},
 		Participants: [2]model.ParticipantResult{{UserID: 10}, {UserID: 20}}}
 }
 
@@ -26,7 +26,7 @@ func TestEventServiceCreateFallsBackToNow(t *testing.T) {
 	provider, matches, repo := NewMockEventProvider(ctrl), NewMockEventMatchRepository(ctrl), NewMockEventRepository(ctrl)
 	svc := NewEventService(provider, matches, repo, nil)
 	ctx := context.Background()
-	events := []model.Event{{ID: 1, Name: "a"}}
+	events := []model.TimepadEvent{{ID: 1, Name: "a"}}
 
 	matches.EXPECT().GetParticipants(ctx, int64(10), int64(42)).Return([2]int64{10, 20}, nil)
 	repo.EXPECT().GetActive(ctx, int64(42)).Return(nil, nil)
@@ -37,7 +37,7 @@ func TestEventServiceCreateFallsBackToNow(t *testing.T) {
 		// на будущие даты событий нет, с текущего момента — есть
 
 		if q.StartsAtMin.After(time.Now()) {
-			return &model.EventPage{Total: 0, Events: []model.Event{}}, nil
+			return &model.EventPage{Total: 0, Events: []model.TimepadEvent{}}, nil
 		}
 
 		return &model.EventPage{Total: 1, Events: events}, nil
@@ -127,7 +127,7 @@ func TestEventServiceCreate(t *testing.T) {
 						}
 
 						if name == "empty" {
-							page.Events = []model.Event{}
+							page.Events = []model.TimepadEvent{}
 							wantErr = model.ErrNoEvents
 						}
 

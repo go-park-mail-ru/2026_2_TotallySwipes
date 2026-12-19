@@ -80,7 +80,7 @@ func TestRPCMappings(t *testing.T) {
 	}
 
 	id := uuid.New()
-	state := &model.SearchEventsState{SearchID: id, City: "Москва", ExpiresAt: now.Add(time.Hour), Status: model.SearchStatusVoting, Events: []model.Event{{ID: 8, Name: "Событие", StartsAt: now, Location: model.EventLocation{City: "Москва"}, Categories: []model.EventCategory{{ID: 9, Name: "Кино"}}}}}
+	state := &model.SearchEventsState{SearchID: id, City: "Москва", ExpiresAt: now.Add(time.Hour), Status: model.SearchStatusVoting, Events: []model.TimepadEvent{{ID: 8, Name: "Событие", StartsAt: now, Location: model.EventLocation{City: "Москва"}, Categories: []model.EventCategory{{ID: 9, Name: "Кино"}}}}}
 	events.EXPECT().SearchEventsByCity(ctx, int64(1), int64(20), "Москва").Return(state, true, nil)
 	search, err := h.SearchEventsByCity(ctx, &matchpb.SearchEventsByCityRequest{UserId: 1, MatchId: 20, City: "Москва"})
 

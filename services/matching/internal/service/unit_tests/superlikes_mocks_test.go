@@ -96,11 +96,12 @@ func (m *MockSuperlikesRepository) EXPECT() *MockSuperlikesRepositoryMockRecorde
 }
 
 // ApplyPaymentNotification mocks base method.
-func (m *MockSuperlikesRepository) ApplyPaymentNotification(ctx context.Context, payment model.ProviderPayment) error {
+func (m *MockSuperlikesRepository) ApplyPaymentNotification(ctx context.Context, payment model.ProviderPayment) (*model.SuperlikesBalanceChange, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "ApplyPaymentNotification", ctx, payment)
-	ret0, _ := ret[0].(error)
-	return ret0
+	ret0, _ := ret[0].(*model.SuperlikesBalanceChange)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
 }
 
 // ApplyPaymentNotification indicates an expected call of ApplyPaymentNotification.

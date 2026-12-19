@@ -105,17 +105,17 @@ const completeSuperlikesPaymentQuery = `
         updated_at = statement_timestamp()
     WHERE id = $1`
 
-func (r *SuperlikesRepository) ApplyPaymentNotification(ctx context.Context, provider model.ProviderPayment) error {
+func (r *SuperlikesRepository) ApplyPaymentNotification(ctx context.Context, provider model.ProviderPayment) (*model.SuperlikesBalanceChange, error) {
 
 	if provider.LocalPaymentID <= 0 || provider.ID == "" ||
 		(provider.Status != model.PaymentStatusSucceeded && provider.Status != model.PaymentStatusCanceled) ||
 		(provider.Status == model.PaymentStatusSucceeded && !provider.Paid) {
-		return model.ErrInvalidPaymentNotification
+		return nil, model.ErrInvalidPaymentNotification
 	}
 
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
-		return fmt.Errorf("apply payment notification: begin: %w", err)
+		return nil, fmt.Errorf("apply payment notification: begin: %w", err)
 	}
 	defer tx.Rollback()
 
@@ -128,33 +128,35 @@ func (r *SuperlikesRepository) ApplyPaymentNotification(ctx context.Context, pro
 	)
 
 	if errors.Is(err, sql.ErrNoRows) {
-		return model.ErrInvalidPaymentNotification
+		return nil, model.ErrInvalidPaymentNotification
 	}
 
 	if err != nil {
-		return fmt.Errorf("apply payment notification: lock purchase: %w", err)
+		return nil, fmt.Errorf("apply payment notification: lock purchase: %w", err)
 	}
 
 	if stored.Amount != provider.Amount || (providerID != nil && *providerID != provider.ID) {
-		return model.ErrInvalidPaymentNotification
+		return nil, model.ErrInvalidPaymentNotification
 	}
 
 	switch stored.Status {
 	case model.PaymentStatusSucceeded, model.PaymentStatusCanceled:
 
 		if stored.Status != provider.Status || stored.Credited != (stored.Status == model.PaymentStatusSucceeded) {
-			return model.ErrInvalidPaymentNotification
+			return nil, model.ErrInvalidPaymentNotification
 		}
 
 		if err := tx.Commit(); err != nil {
-			return fmt.Errorf("apply payment notification: commit repeat: %w", err)
+			return nil, fmt.Errorf("apply payment notification: commit repeat: %w", err)
 		}
 
-		return nil
+		return nil, nil
 	case model.PaymentStatusCreating, model.PaymentStatusPending:
 	default:
-		return model.ErrInvalidPaymentNotification
+		return nil, model.ErrInvalidPaymentNotification
 	}
+
+	var change *model.SuperlikesBalanceChange
 
 	if provider.Status == model.PaymentStatusSucceeded {
 
@@ -162,24 +164,26 @@ func (r *SuperlikesRepository) ApplyPaymentNotification(ctx context.Context, pro
 		err := tx.QueryRowContext(ctx, creditSuperlikesWalletQuery, userID, stored.Quantity).Scan(&balance.Balance, &balance.Version)
 
 		if err != nil {
-			return fmt.Errorf("apply payment notification: credit wallet: %w", err)
+			return nil, fmt.Errorf("apply payment notification: credit wallet: %w", err)
 		}
 
 		if _, err := tx.ExecContext(ctx, insertSuperlikesPurchaseOperationQuery,
 			userID, stored.Quantity, balance.Balance, balance.Version, provider.LocalPaymentID); err != nil {
-			return fmt.Errorf("apply payment notification: insert operation: %w", err)
+			return nil, fmt.Errorf("apply payment notification: insert operation: %w", err)
 		}
+
+		change = &model.SuperlikesBalanceChange{UserID: userID, Balance: balance}
 	}
 
 	if _, err := tx.ExecContext(ctx, completeSuperlikesPaymentQuery, provider.LocalPaymentID, provider.ID, string(provider.Status)); err != nil {
-		return fmt.Errorf("apply payment notification: complete purchase: %w", err)
+		return nil, fmt.Errorf("apply payment notification: complete purchase: %w", err)
 	}
 
 	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("apply payment notification: commit: %w", err)
+		return nil, fmt.Errorf("apply payment notification: commit: %w", err)
 	}
 
-	return nil
+	return change, nil
 }
 
 func (r *SuperlikesRepository) CreatePayment(ctx context.Context, input model.NewSuperlikesPayment) (*model.StoredSuperlikesPayment, bool, error) {

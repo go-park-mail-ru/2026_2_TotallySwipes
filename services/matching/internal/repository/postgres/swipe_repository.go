@@ -289,7 +289,7 @@ func getSwipeBalance(ctx context.Context, tx *sql.Tx, userID int64) (model.Super
 
 func getSwipeOperation(ctx context.Context, tx *sql.Tx, userID int64, key string) (*model.SwipeResult, error) {
 
-	var result model.SwipeResult
+	result := model.SwipeResult{Replayed: true}
 	var matchID sql.NullInt64
 	var reason sql.NullString
 	var created bool

@@ -18,6 +18,43 @@ type ChatEventBroker interface {
 	Publish(ctx context.Context, userID int64, event model.ChatEvent) error
 }
 
+func (s *ChatService) PublishUserEvent(ctx context.Context, userID int64, event model.ChatEvent) error {
+
+	if userID <= 0 {
+		return model.ErrInvalidUserID
+	}
+
+	id, err := uuid.Parse(event.EventID)
+
+	if err != nil || id == uuid.Nil {
+		return model.ErrInvalidUserEvent
+	}
+
+	switch payload := event.Payload.(type) {
+
+	case model.SuperlikesBalanceUpdated:
+
+		if payload.Balance < 0 || payload.Version <= 0 {
+			return model.ErrInvalidUserEvent
+		}
+
+	case model.MatchCreated:
+
+		if payload.MatchID <= 0 {
+			return model.ErrInvalidMatchID
+		}
+
+	default:
+		return model.ErrInvalidUserEvent
+	}
+
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+
+	return s.broker.Publish(ctx, userID, event)
+}
+
 func (s *ChatService) SubscribeEvents(ctx context.Context, userID int64) (ChatEventsStream, error) {
 
 	if userID <= 0 {

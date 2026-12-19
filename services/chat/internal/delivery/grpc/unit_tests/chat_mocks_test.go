@@ -176,6 +176,20 @@ func (mr *MockChatServiceMockRecorder) MarkSeen(ctx, userID, chatID any) *gomock
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "MarkSeen", reflect.TypeOf((*MockChatService)(nil).MarkSeen), ctx, userID, chatID)
 }
 
+// PublishUserEvent mocks base method.
+func (m *MockChatService) PublishUserEvent(ctx context.Context, userID int64, event model.ChatEvent) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PublishUserEvent", ctx, userID, event)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// PublishUserEvent indicates an expected call of PublishUserEvent.
+func (mr *MockChatServiceMockRecorder) PublishUserEvent(ctx, userID, event any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PublishUserEvent", reflect.TypeOf((*MockChatService)(nil).PublishUserEvent), ctx, userID, event)
+}
+
 // ReadChat mocks base method.
 func (m *MockChatService) ReadChat(ctx context.Context, userID int64, command model.ChatRead) (*model.ChatReadUpdated, error) {
 	m.ctrl.T.Helper()

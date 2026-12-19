@@ -22,7 +22,7 @@ func TestEventSearchConcurrentLifecycle(t *testing.T) {
 	ctx := context.Background()
 	candidate := func() *model.PlaceSearch {
 		return &model.PlaceSearch{SearchID: uuid.New(), MatchID: 42, City: "Москва", Status: model.SearchStatusVoting,
-			Events: []model.Event{{ID: 1}, {ID: 2}}, Participants: [2]model.ParticipantResult{{UserID: 10}, {UserID: 20}}}
+			Events: []model.TimepadEvent{{ID: 1}, {ID: 2}}, Participants: [2]model.ParticipantResult{{UserID: 10}, {UserID: 20}}}
 	}
 	active, err := repo.GetActive(ctx, 42)
 	if err != nil || active != nil {
@@ -140,7 +140,7 @@ func TestEventRepositoryRejectsInvalidResults(t *testing.T) {
 			repo := redisrepo.NewEventRepository(client, time.Hour)
 			ctx := context.Background()
 			search := &model.PlaceSearch{SearchID: uuid.New(), MatchID: 42, City: "Москва", Status: model.SearchStatusVoting,
-				Events: []model.Event{{ID: 1}, {ID: 2}}, Participants: [2]model.ParticipantResult{{UserID: 10}, {UserID: 20}}}
+				Events: []model.TimepadEvent{{ID: 1}, {ID: 2}}, Participants: [2]model.ParticipantResult{{UserID: 10}, {UserID: 20}}}
 			search, _, err := repo.CreateSearch(ctx, search)
 			if err != nil {
 				t.Fatal(err)
@@ -205,7 +205,7 @@ func TestEventRepositoryCreationAndPointerSafety(t *testing.T) {
 	repo := redisrepo.NewEventRepository(client, time.Hour)
 	ctx := context.Background()
 	candidate := func() *model.PlaceSearch {
-		return &model.PlaceSearch{SearchID: uuid.New(), MatchID: 42, City: "Москва", Status: model.SearchStatusVoting, Events: []model.Event{{ID: 1}}, Participants: [2]model.ParticipantResult{{UserID: 10}, {UserID: 20}}}
+		return &model.PlaceSearch{SearchID: uuid.New(), MatchID: 42, City: "Москва", Status: model.SearchStatusVoting, Events: []model.TimepadEvent{{ID: 1}}, Participants: [2]model.ParticipantResult{{UserID: 10}, {UserID: 20}}}
 	}
 	if _, _, err := repo.CreateSearch(ctx, nil); err == nil {
 		t.Fatal("nil search accepted")

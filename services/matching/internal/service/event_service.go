@@ -228,7 +228,7 @@ func (s *EventService) SubmitResults(ctx context.Context, userID, matchID int64,
 	return toSearchEventsState(placeSearch, userID)
 }
 
-func validateEvents(events []model.Event, likedEventsIDs []int64) error {
+func validateEvents(events []model.TimepadEvent, likedEventsIDs []int64) error {
 
 	if len(likedEventsIDs) == 0 {
 		return nil
@@ -290,7 +290,7 @@ func toSearchEventsState(search *model.PlaceSearch, userID int64) (*model.Search
 		ExpiresAt:           search.ExpiresAt,
 		CurrentUserFinished: current.Submitted,
 		PartnerFinished:     partner.Submitted,
-		Matches:             make([]model.Event, 0),
+		Matches:             make([]model.TimepadEvent, 0),
 	}
 
 	if current.Submitted {
@@ -309,7 +309,7 @@ func toSearchEventsState(search *model.PlaceSearch, userID int64) (*model.Search
 	return state, nil
 }
 
-func intersectEvents(events []model.Event, firstIDs, secondIDs []int64) []model.Event {
+func intersectEvents(events []model.TimepadEvent, firstIDs, secondIDs []int64) []model.TimepadEvent {
 
 	first := make(map[int64]bool, len(firstIDs))
 	second := make(map[int64]bool, len(secondIDs))
@@ -322,7 +322,7 @@ func intersectEvents(events []model.Event, firstIDs, secondIDs []int64) []model.
 		second[id] = true
 	}
 
-	matches := make([]model.Event, 0)
+	matches := make([]model.TimepadEvent, 0)
 
 	for _, event := range events {
 		if first[event.ID] && second[event.ID] {

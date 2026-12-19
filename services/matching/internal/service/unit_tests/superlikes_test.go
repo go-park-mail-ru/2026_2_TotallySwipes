@@ -29,7 +29,7 @@ func TestSuperlikesGetBalance(t *testing.T) {
 
 	ctrl := gomock.NewController(t)
 	repo := NewMockSuperlikesRepository(ctrl)
-	svc := service.NewSuperlikesService(repo, nil, "")
+	svc := service.NewSuperlikesService(repo, nil, "", nil)
 	want := &model.SuperlikesBalance{Balance: 5, Version: 12}
 	repo.EXPECT().GetBalance(gomock.Any(), int64(42)).Return(want, nil)
 	balance, err := svc.GetBalance(context.Background(), 42)
@@ -70,7 +70,7 @@ func TestSuperlikesCreatePayment(t *testing.T) {
 			ctrl := gomock.NewController(t)
 			repo := NewMockSuperlikesRepository(ctrl)
 			provider := NewMockPaymentProvider(ctrl)
-			svc := service.NewSuperlikesService(repo, provider, "https://totally-swipes.ru/payments/return")
+			svc := service.NewSuperlikesService(repo, provider, "https://totally-swipes.ru/payments/return", nil)
 			key := uuid.NewString()
 			stored := storedPayment()
 			input := model.CreateSuperlikesPaymentInput{Quantity: 3, IdempotencyKey: key}
@@ -122,7 +122,7 @@ func TestSuperlikesCreatePaymentExisting(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	repo := NewMockSuperlikesRepository(ctrl)
 	provider := NewMockPaymentProvider(ctrl)
-	svc := service.NewSuperlikesService(repo, provider, "https://totally-swipes.ru/payments/return")
+	svc := service.NewSuperlikesService(repo, provider, "https://totally-swipes.ru/payments/return", nil)
 	stored := storedPayment()
 	stored.Payment.Status = model.PaymentStatusPending
 	repo.EXPECT().CreatePayment(gomock.Any(), gomock.Any()).Return(stored, false, nil)
@@ -138,7 +138,7 @@ func TestSuperlikesPaymentConflictAndValidation(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	repo := NewMockSuperlikesRepository(ctrl)
 	provider := NewMockPaymentProvider(ctrl)
-	svc := service.NewSuperlikesService(repo, provider, "https://totally-swipes.ru/payments/return")
+	svc := service.NewSuperlikesService(repo, provider, "https://totally-swipes.ru/payments/return", nil)
 	repo.EXPECT().CreatePayment(gomock.Any(), gomock.Any()).Return(nil, false, model.ErrIdempotencyConflict)
 	_, _, err := svc.CreatePayment(context.Background(), 42, model.CreateSuperlikesPaymentInput{Quantity: 3, IdempotencyKey: uuid.NewString()})
 
@@ -164,7 +164,7 @@ func TestSuperlikesDoesNotRetryExpiredProviderKey(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	repo := NewMockSuperlikesRepository(ctrl)
 	provider := NewMockPaymentProvider(ctrl)
-	svc := service.NewSuperlikesService(repo, provider, "https://totally-swipes.ru/payments/return")
+	svc := service.NewSuperlikesService(repo, provider, "https://totally-swipes.ru/payments/return", nil)
 	stored := storedPayment()
 	stored.CreatedAt = time.Now().Add(-25 * time.Hour)
 	repo.EXPECT().CreatePayment(gomock.Any(), gomock.Any()).Return(stored, false, nil)
@@ -184,7 +184,7 @@ func TestSuperlikesCreateDoesNotCreditBalance(t *testing.T) {
 			ctrl := gomock.NewController(t)
 			repo := NewMockSuperlikesRepository(ctrl)
 			provider := NewMockPaymentProvider(ctrl)
-			svc := service.NewSuperlikesService(repo, provider, "https://totally-swipes.ru/payments/return")
+			svc := service.NewSuperlikesService(repo, provider, "https://totally-swipes.ru/payments/return", nil)
 			stored := storedPayment()
 			repo.EXPECT().CreatePayment(gomock.Any(), gomock.Any()).Return(stored, true, nil)
 			provider.EXPECT().CreatePayment(gomock.Any(), gomock.Any()).Return(&model.ProviderPayment{

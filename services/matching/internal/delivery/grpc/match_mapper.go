@@ -167,7 +167,7 @@ func searchStateToProto(state *model.SearchEventsState) *matchpb.SearchEventsSta
 	return result
 }
 
-func eventsToProto(events []model.Event) []*matchpb.Event {
+func eventsToProto(events []model.TimepadEvent) []*matchpb.Event {
 
 	result := make([]*matchpb.Event, 0, len(events))
 
