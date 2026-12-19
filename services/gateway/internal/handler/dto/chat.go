@@ -17,6 +17,10 @@ type ChatEvent struct {
 	Data    any    `json:"data"`
 }
 
+type MatchCreatedData struct {
+	MatchID int64 `json:"match_id"`
+}
+
 type ChatReadUpdated struct {
 	ChatID      string `json:"chat_id"`
 	UserID      int64  `json:"user_id"`
@@ -98,6 +102,14 @@ func NewChatEvent(event *model.ChatEvent) (ChatEvent, error) {
 	result := ChatEvent{EventID: event.EventID}
 
 	switch payload := event.Payload.(type) {
+
+	case model.SuperlikesBalanceUpdated:
+		result.Type = "superlikes.balance.updated"
+		result.Data = SuperlikesBalanceResponse{Balance: payload.Balance, Version: payload.Version}
+
+	case model.MatchCreated:
+		result.Type = "match.created"
+		result.Data = MatchCreatedData{MatchID: payload.MatchID}
 
 	case model.ChatReadUpdated:
 		result.Type = "chat.read.updated"

@@ -11,6 +11,19 @@ type ChatEventPayload interface {
 	isChatEventPayload()
 }
 
+type SuperlikesBalanceUpdated struct {
+	Balance int64
+	Version int64
+}
+
+func (SuperlikesBalanceUpdated) isChatEventPayload() {}
+
+type MatchCreated struct {
+	MatchID int64
+}
+
+func (MatchCreated) isChatEventPayload() {}
+
 type MessageCreated struct {
 	ChatID          int64
 	ClientMessageID *string
