@@ -3,6 +3,7 @@ package model
 import "errors"
 
 var (
+	ErrSuperlikesUnavailable  = errors.New("superlikes unavailable")
 	ErrTimepadTimeout         = errors.New("timepad timeout")
 	ErrResultAlreadySubmitted = errors.New("result already submitted")
 	ErrSearchStateConflict    = errors.New("search state conflict")

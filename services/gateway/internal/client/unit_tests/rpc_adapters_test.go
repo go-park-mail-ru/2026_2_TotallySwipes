@@ -1058,8 +1058,8 @@ func TestRPCSwipe(t *testing.T) {
 	} {
 		for _, remote := range []error{nil, rpcFailure} {
 			rpc := NewMockMatchServiceClient(gomock.NewController(t))
-			rpc.EXPECT().Swipe(ctx, &matchpb.SwipeRequest{UserId: 7, TargetUserId: 8, Action: tc.wire}).Return(&matchpb.SwipeResponse{}, remote)
-			if err := client.NewSwipeAdapter(rpc).Swipe(ctx, &model.Swipe{AuthorID: 7, TargetID: 8, Action: tc.action}); !errors.Is(err, remote) {
+			rpc.EXPECT().Swipe(ctx, &matchpb.SwipeRequest{UserId: 7, TargetUserId: 8, Action: tc.wire}).Return(&matchpb.SwipeResponse{TargetUserId: 8, Action: tc.wire, Superlikes: &matchpb.SuperlikesBalance{}}, remote)
+			if _, err := client.NewSwipeAdapter(rpc).Swipe(ctx, &model.Swipe{AuthorID: 7, TargetID: 8, Action: tc.action}); !errors.Is(err, remote) {
 				t.Fatal(err)
 			}
 		}
@@ -1067,7 +1067,7 @@ func TestRPCSwipe(t *testing.T) {
 	rpc := NewMockMatchServiceClient(gomock.NewController(t))
 	a := client.NewSwipeAdapter(rpc)
 	for _, swipe := range []*model.Swipe{nil, {Action: model.SwipeAction("unknown")}} {
-		if err := a.Swipe(ctx, swipe); err == nil {
+		if _, err := a.Swipe(ctx, swipe); err == nil {
 			t.Fatal("invalid swipe accepted")
 		}
 	}

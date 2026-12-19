@@ -64,7 +64,8 @@ func CORS(allowOrigins []string) func(http.Handler) http.Handler {
 					header = strings.TrimSpace(header)
 
 					if !strings.EqualFold(header, "Content-Type") &&
-						!strings.EqualFold(header, "X-CSRF-Token") {
+						!strings.EqualFold(header, "X-CSRF-Token") &&
+						!strings.EqualFold(header, idempotencyHeader) {
 						http.Error(w, "Header not allowed", http.StatusForbidden)
 						return
 					}
@@ -72,7 +73,7 @@ func CORS(allowOrigins []string) func(http.Handler) http.Handler {
 			}
 
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE")
-			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, X-CSRF-Token")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, X-CSRF-Token, Idempotency-Key")
 			w.Header().Set("Access-Control-Max-Age", "600")
 			w.WriteHeader(http.StatusNoContent)
 

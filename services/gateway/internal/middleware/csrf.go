@@ -14,6 +14,11 @@ func CSRF(next http.Handler) http.Handler {
 			return
 		}
 
+		if r.Method == http.MethodPost && r.URL.Path == "/api/v1/payments/webhook" {
+			next.ServeHTTP(w, r)
+			return
+		}
+
 		cookie, err := r.Cookie("csrf_token")
 		token := r.Header.Get("X-CSRF-Token")
 

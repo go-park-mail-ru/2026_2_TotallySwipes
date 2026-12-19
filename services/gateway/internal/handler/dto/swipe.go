@@ -1,5 +1,7 @@
 package dto
 
+import "dating-app/services/gateway/internal/model"
+
 type SwipeActionRequest struct {
 	TargetID int64  `json:"target_user_id"`
 	Action   string `json:"action"`
@@ -20,4 +22,33 @@ func (r SwipeActionRequest) Validate() map[string]string {
 	}
 
 	return errs
+}
+
+type SwipeMatchResponse struct {
+	MatchID int64  `json:"match_id"`
+	Created bool   `json:"created"`
+	Reason  string `json:"reason"`
+}
+
+type SwipeResultResponse struct {
+	TargetID   int64                     `json:"target_user_id"`
+	Action     string                    `json:"action"`
+	Superlikes SuperlikesBalanceResponse `json:"superlikes"`
+	Match      *SwipeMatchResponse       `json:"match"`
+}
+
+func NewSwipeResult(result *model.SwipeResult) SwipeResultResponse {
+
+	response := SwipeResultResponse{TargetID: result.TargetID, Action: string(result.Action), Superlikes: NewSuperlikesBalance(&result.Superlikes)}
+
+	if result.Match != nil {
+		response.Match = &SwipeMatchResponse{MatchID: result.Match.MatchID, Created: result.Match.Created, Reason: result.Match.Reason}
+	}
+
+	return response
+}
+
+type SwipeConflictResponse struct {
+	Error      ErrorBody                 `json:"error"`
+	Superlikes SuperlikesBalanceResponse `json:"superlikes"`
 }

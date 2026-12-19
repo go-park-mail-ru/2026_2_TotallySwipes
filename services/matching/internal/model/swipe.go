@@ -16,7 +16,33 @@ const (
 )
 
 type Swipe struct {
-	TargetID int64
-	AuthorID int64
-	Action   SwipeAction
+	TargetID       int64
+	AuthorID       int64
+	Action         SwipeAction
+	IdempotencyKey string
+}
+
+type SwipeMatch struct {
+	MatchID int64
+	Created bool
+	Reason  MatchCreationReason
+}
+
+type SwipeResult struct {
+	TargetID   int64
+	Action     SwipeAction
+	Superlikes SuperlikesBalance
+	Match      *SwipeMatch
+}
+
+type InsufficientSuperlikesError struct {
+	Balance SuperlikesBalance
+}
+
+func (e *InsufficientSuperlikesError) Error() string {
+	return ErrInsufficientSuperlikes.Error()
+}
+
+func (e *InsufficientSuperlikesError) Unwrap() error {
+	return ErrInsufficientSuperlikes
 }

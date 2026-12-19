@@ -23,7 +23,7 @@ type FeedService interface {
 	GetNextFeed(ctx context.Context, userID int64, limit int, cursor *int64) (*model.FeedPage, error)
 }
 type SwipeService interface {
-	Swipe(ctx context.Context, swipe *model.Swipe) error
+	Swipe(ctx context.Context, swipe *model.Swipe) (*model.SwipeResult, error)
 }
 type EventService interface {
 	SearchEventsByCity(ctx context.Context, userID, matchID int64, city string) (*model.SearchEventsState, bool, error)
@@ -31,21 +31,148 @@ type EventService interface {
 	SubmitResults(ctx context.Context, userID, matchID int64, searchID uuid.UUID, likedEventIDs []int64) (*model.SearchEventsState, error)
 }
 
-type MatchHandler struct {
-	matchpb.UnimplementedMatchServiceServer
-	matches MatchService
-	feed    FeedService
-	swipes  SwipeService
-	events  EventService
+type SuperlikesService interface {
+	GetBalance(ctx context.Context, userID int64) (*model.SuperlikesBalance, error)
+	CalculatePrice(ctx context.Context, quantity int) (*model.SuperlikesPrice, error)
+	CreatePayment(ctx context.Context, userID int64, input model.CreateSuperlikesPaymentInput) (*model.SuperlikesPaymentResult, bool, error)
+	GetPayment(ctx context.Context, userID, paymentID int64) (*model.SuperlikesPaymentResult, error)
+	HandlePaymentNotification(ctx context.Context, notification model.PaymentNotification) error
 }
 
-func NewMatchHandler(matches MatchService, feed FeedService, swipes SwipeService, events EventService) *MatchHandler {
+type MatchHandler struct {
+	matchpb.UnimplementedMatchServiceServer
+	matches    MatchService
+	feed       FeedService
+	swipes     SwipeService
+	events     EventService
+	superlikes SuperlikesService
+}
 
-	return &MatchHandler{matches: matches, feed: feed, swipes: swipes, events: events}
+func NewMatchHandler(matches MatchService, feed FeedService, swipes SwipeService, events EventService, superlikes SuperlikesService) *MatchHandler {
+	return &MatchHandler{
+		matches:    matches,
+		feed:       feed,
+		swipes:     swipes,
+		events:     events,
+		superlikes: superlikes,
+	}
+}
+
+func (h *MatchHandler) HandlePaymentNotification(ctx context.Context, request *matchpb.HandlePaymentNotificationRequest) (*matchpb.HandlePaymentNotificationResponse, error) {
+
+	if request == nil {
+		return nil, missingRequest()
+	}
+
+	notification, err := paymentNotificationFromProto(request)
+
+	if err != nil {
+		return nil, matchError(ctx, err)
+	}
+
+	if h.superlikes == nil {
+		return nil, status.Error(codes.Unimplemented, "superlikes service is not configured")
+	}
+
+	if err := h.superlikes.HandlePaymentNotification(ctx, notification); err != nil {
+		return nil, matchError(ctx, err)
+	}
+
+	return &matchpb.HandlePaymentNotificationResponse{}, nil
+}
+
+func (h *MatchHandler) GetSuperlikesBalance(ctx context.Context, request *matchpb.GetSuperlikesBalanceRequest) (*matchpb.GetSuperlikesBalanceResponse, error) {
+
+	if request == nil {
+		return nil, missingRequest()
+	}
+
+	if h.superlikes == nil {
+		return nil, status.Error(codes.Unimplemented, "superlikes service is not configured")
+	}
+
+	balance, err := h.superlikes.GetBalance(ctx, request.GetUserId())
+
+	if err != nil {
+		return nil, matchError(ctx, err)
+	}
+
+	if balance == nil {
+		return nil, matchError(ctx, fmt.Errorf("missing superlikes balance"))
+	}
+
+	return superlikesBalanceToProto(balance), nil
+}
+
+func (h *MatchHandler) GetSuperlikesPrice(ctx context.Context, request *matchpb.GetSuperlikesPriceRequest) (*matchpb.GetSuperlikesPriceResponse, error) {
+
+	if request == nil {
+		return nil, missingRequest()
+	}
+
+	if h.superlikes == nil {
+		return nil, status.Error(codes.Unimplemented, "superlikes service is not configured")
+	}
+
+	price, err := h.superlikes.CalculatePrice(ctx, int(request.GetQuantity()))
+
+	if err != nil {
+		return nil, matchError(ctx, err)
+	}
+
+	if price == nil {
+		return nil, matchError(ctx, fmt.Errorf("missing superlikes price"))
+	}
+
+	return superlikesPriceToProto(price), nil
+}
+
+func (h *MatchHandler) CreateSuperlikesPayment(ctx context.Context, request *matchpb.CreateSuperlikesPaymentRequest) (*matchpb.CreateSuperlikesPaymentResponse, error) {
+	if request == nil {
+		return nil, missingRequest()
+	}
+
+	if h.superlikes == nil {
+		return nil, status.Error(codes.Unimplemented, "superlikes service is not configured")
+	}
+
+	payment, created, err := h.superlikes.CreatePayment(ctx, request.GetUserId(), createSuperlikesPaymentFromProto(request))
+
+	if err != nil {
+		return nil, matchError(ctx, err)
+	}
+
+	if payment == nil {
+		return nil, matchError(ctx, fmt.Errorf("missing superlikes payment"))
+	}
+
+	return &matchpb.CreateSuperlikesPaymentResponse{Payment: superlikesPaymentToProto(payment), Created: created}, nil
+}
+
+func (h *MatchHandler) GetSuperlikesPayment(ctx context.Context, request *matchpb.GetSuperlikesPaymentRequest) (*matchpb.GetSuperlikesPaymentResponse, error) {
+
+	if request == nil {
+		return nil, missingRequest()
+	}
+
+	if h.superlikes == nil {
+		return nil, status.Error(codes.Unimplemented, "superlikes service is not configured")
+	}
+
+	payment, err := h.superlikes.GetPayment(ctx, request.GetUserId(), request.GetPaymentId())
+
+	if err != nil {
+		return nil, matchError(ctx, err)
+	}
+
+	if payment == nil {
+		return nil, matchError(ctx, fmt.Errorf("missing superlikes payment"))
+	}
+
+	return &matchpb.GetSuperlikesPaymentResponse{Payment: superlikesPaymentToProto(payment)}, nil
 }
 
 func missingRequest() error {
-
 	return status.Error(codes.InvalidArgument, "missing request")
 }
 
@@ -181,13 +308,17 @@ func (h *MatchHandler) Swipe(ctx context.Context, request *matchpb.SwipeRequest)
 		return nil, matchError(ctx, model.ErrInvalidSwipe)
 	}
 
-	err := h.swipes.Swipe(ctx, &model.Swipe{AuthorID: request.GetUserId(), TargetID: request.GetTargetUserId(), Action: action})
+	result, err := h.swipes.Swipe(ctx, &model.Swipe{AuthorID: request.GetUserId(), TargetID: request.GetTargetUserId(), Action: action, IdempotencyKey: request.GetIdempotencyKey()})
 
 	if err != nil {
 		return nil, matchError(ctx, err)
 	}
 
-	return &matchpb.SwipeResponse{}, nil
+	if result == nil {
+		return nil, matchError(ctx, fmt.Errorf("missing swipe result"))
+	}
+
+	return swipeResultToProto(result), nil
 }
 
 func (h *MatchHandler) SearchEventsByCity(ctx context.Context, request *matchpb.SearchEventsByCityRequest) (*matchpb.SearchEventsByCityResponse, error) {

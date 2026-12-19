@@ -2,8 +2,8 @@ package postgres_test
 
 import (
 	"context"
+	"database/sql"
 	"errors"
-	"strings"
 	"testing"
 
 	"dating-app/services/matching/internal/model"
@@ -11,145 +11,233 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 )
 
-func TestSwipeTransaction(t *testing.T) {
+const swipeKey = "10a981cb-b280-421c-b582-fb9fc67f5171"
 
-	tests := []struct {
-		name         string
-		action       model.SwipeAction
-		insertedRows int64
-		matchID      int64
-		failAt       string
-	}{
-		{name: "новый мэтч", action: model.SwipeLike, insertedRows: 1, matchID: 20},
-		{name: "существующий мэтч", action: model.SwipeLike, matchID: 20},
-		{name: "суперлайк с взаимностью", action: model.SwipeSuperLike, insertedRows: 1, matchID: 20},
-		{name: "нет встречного лайка", action: model.SwipeLike},
-		{name: "суперлайк без взаимности", action: model.SwipeSuperLike},
-		{name: "дизлайк", action: model.SwipeDislike},
-		{name: "ошибка begin", failAt: "begin"},
-		{name: "ошибка lock", failAt: "lock"},
-		{name: "ошибка записи свайпа", failAt: "swipe"},
-		{name: "ошибка создания мэтча", failAt: "match"},
-		{name: "ошибка чтения мэтча", failAt: "select"},
-		{name: "ошибка scan", failAt: "scan"},
-		{name: "ошибка commit", matchID: 20, failAt: "commit"},
+func operationRows() *sqlmock.Rows {
+
+	return sqlmock.NewRows([]string{"target_user_id", "action", "match_id", "match_created", "match_reason", "balance_after", "balance_version"})
+}
+
+func expectFreshSwipe(mock sqlmock.Sqlmock, action model.SwipeAction) {
+
+	mock.ExpectBegin()
+	mock.ExpectExec("matching-operation:").WithArgs(int64(1), swipeKey).WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectQuery("FROM public.swipe_operation").WithArgs(int64(1), swipeKey).WillReturnRows(operationRows())
+	mock.ExpectExec("matching-pair:").WithArgs(int64(1), int64(2)).WillReturnResult(sqlmock.NewResult(0, 1))
+
+	if action != model.SwipeDislike {
+		mock.ExpectQuery("SELECT id, creation_reason").WithArgs(int64(1), int64(2)).WillReturnRows(sqlmock.NewRows([]string{"id", "creation_reason"}))
+	}
+}
+
+func TestSuperlikeTransaction(t *testing.T) {
+
+	failure := errors.New("database failure")
+
+	for _, failAt := range []string{"", "match", "operation", "ledger", "commit"} {
+
+		t.Run("fail_"+failAt, func(t *testing.T) {
+
+			db, mock, err := sqlmock.New()
+
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			defer db.Close()
+			expectFreshSwipe(mock, model.SwipeSuperLike)
+			mock.ExpectQuery("UPDATE public.superlike_wallet").WithArgs(int64(1)).WillReturnRows(sqlmock.NewRows([]string{"balance", "version"}).AddRow(4, 13))
+			mock.ExpectExec("INSERT INTO swipe").WithArgs(int64(102), int64(1), "super_like").WillReturnResult(sqlmock.NewResult(0, 1))
+			match := mock.ExpectQuery("INSERT INTO match").WithArgs(int64(1), int64(2), "super_like")
+
+			if failAt == "match" {
+				match.WillReturnError(failure)
+			} else {
+				match.WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(20))
+				operation := mock.ExpectQuery("INSERT INTO public.swipe_operation").WithArgs(int64(1), swipeKey, int64(2), "super_like", int64(20), true, "super_like", int64(4), int64(13))
+
+				if failAt == "operation" {
+					operation.WillReturnError(failure)
+				} else {
+					operation.WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(30))
+					ledger := mock.ExpectExec("INSERT INTO public.superlike_operation").WithArgs(int64(1), int64(4), int64(13), int64(30))
+
+					if failAt == "ledger" {
+						ledger.WillReturnError(failure)
+					} else {
+						ledger.WillReturnResult(sqlmock.NewResult(0, 1))
+					}
+				}
+			}
+
+			if failAt == "" {
+				mock.ExpectCommit()
+			} else if failAt == "commit" {
+				mock.ExpectCommit().WillReturnError(failure)
+			} else {
+				mock.ExpectRollback()
+			}
+
+			result, err := postgres.NewSwipeRepository(db).SaveSwipeAndMatch(context.Background(),
+				&model.Swipe{AuthorID: 1, TargetID: 2, Action: model.SwipeSuperLike, IdempotencyKey: swipeKey}, 101, 102)
+
+			if failAt != "" {
+
+				if !errors.Is(err, failure) || result != nil {
+					t.Fatalf("expected rollback: %+v, %v", result, err)
+				}
+
+			} else if err != nil || result.Match == nil || result.Match.MatchID != 20 || !result.Match.Created || result.Superlikes.Balance != 4 {
+				t.Fatalf("unexpected result: %+v, %v", result, err)
+			}
+
+			if err := mock.ExpectationsWereMet(); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestSwipeOperationReplay(t *testing.T) {
+
+	for _, target := range []int64{2, 3} {
+
+		db, mock, err := sqlmock.New()
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		mock.ExpectBegin()
+		mock.ExpectExec("matching-operation:").WithArgs(int64(1), swipeKey).WillReturnResult(sqlmock.NewResult(0, 1))
+		mock.ExpectQuery("FROM public.swipe_operation").WithArgs(int64(1), swipeKey).
+			WillReturnRows(operationRows().AddRow(target, "super_like", 20, true, "super_like", 4, 13))
+
+		if target == 2 {
+			mock.ExpectCommit()
+		} else {
+			mock.ExpectRollback()
+		}
+
+		result, err := postgres.NewSwipeRepository(db).SaveSwipeAndMatch(context.Background(),
+			&model.Swipe{AuthorID: 1, TargetID: 2, Action: model.SwipeSuperLike, IdempotencyKey: swipeKey}, 101, 102)
+
+		if target == 2 {
+
+			if err != nil || !result.Match.Created || result.Superlikes.Version != 13 {
+				t.Fatalf("stored result lost: %+v, %v", result, err)
+			}
+
+		} else if !errors.Is(err, model.ErrIdempotencyConflict) {
+			t.Fatalf("expected conflict: %v", err)
+		}
+
+		if err := mock.ExpectationsWereMet(); err != nil {
+			t.Fatal(err)
+		}
+
+		db.Close()
+	}
+}
+
+func TestSuperlikeInsufficientBalance(t *testing.T) {
+
+	for _, missing := range []bool{false, true} {
+
+		db, mock, err := sqlmock.New()
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		expectFreshSwipe(mock, model.SwipeSuperLike)
+		mock.ExpectQuery("UPDATE public.superlike_wallet").WithArgs(int64(1)).WillReturnError(sql.ErrNoRows)
+		balance := mock.ExpectQuery("SELECT balance, version").WithArgs(int64(1))
+		version := int64(12)
+
+		if missing {
+			balance.WillReturnError(sql.ErrNoRows)
+			version = 0
+		} else {
+			balance.WillReturnRows(sqlmock.NewRows([]string{"balance", "version"}).AddRow(0, version))
+		}
+
+		mock.ExpectRollback()
+		_, err = postgres.NewSwipeRepository(db).SaveSwipeAndMatch(context.Background(),
+			&model.Swipe{AuthorID: 1, TargetID: 2, Action: model.SwipeSuperLike, IdempotencyKey: swipeKey}, 101, 102)
+		var insufficient *model.InsufficientSuperlikesError
+
+		if !errors.As(err, &insufficient) || insufficient.Balance.Version != version {
+			t.Fatalf("missing balance in error: %v", err)
+		}
+
+		if err := mock.ExpectationsWereMet(); err != nil {
+			t.Fatal(err)
+		}
+
+		db.Close()
+	}
+}
+
+func TestSuperlikeExistingMatchDoesNotSpend(t *testing.T) {
+
+	db, mock, err := sqlmock.New()
+
+	if err != nil {
+		t.Fatal(err)
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
+	defer db.Close()
+	mock.ExpectBegin()
+	mock.ExpectExec("matching-operation:").WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectQuery("FROM public.swipe_operation").WillReturnRows(operationRows())
+	mock.ExpectExec("matching-pair:").WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectQuery("SELECT id, creation_reason").WillReturnRows(sqlmock.NewRows([]string{"id", "creation_reason"}).AddRow(20, "mutial_like"))
+	mock.ExpectRollback()
+	_, err = postgres.NewSwipeRepository(db).SaveSwipeAndMatch(context.Background(),
+		&model.Swipe{AuthorID: 1, TargetID: 2, Action: model.SwipeSuperLike, IdempotencyKey: swipeKey}, 101, 102)
 
-			db, mock := newSQLMock(t)
-			action := tt.action
+	if !errors.Is(err, model.ErrMatchAlreadyExists) {
+		t.Fatalf("expected existing match: %v", err)
+	}
 
-			if action == "" {
-				action = model.SwipeSuperLike
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestOrdinarySwipeDoesNotSpend(t *testing.T) {
+
+	for _, action := range []model.SwipeAction{model.SwipeLike, model.SwipeDislike} {
+
+		t.Run(string(action), func(t *testing.T) {
+
+			db, mock, err := sqlmock.New()
+
+			if err != nil {
+				t.Fatal(err)
 			}
 
-			var creationReason model.MatchCreationReason
+			defer db.Close()
+			expectFreshSwipe(mock, action)
+			mock.ExpectQuery("SELECT balance, version").WithArgs(int64(1)).WillReturnError(sql.ErrNoRows)
+			mock.ExpectExec("INSERT INTO swipe").WithArgs(int64(102), int64(1), string(action)).WillReturnResult(sqlmock.NewResult(0, 1))
 
-			switch action {
-			case model.SwipeLike:
-				creationReason = model.MatchCreationReasonMutualLike
-			case model.SwipeSuperLike:
-				creationReason = model.MatchCreationReasonSuperLike
+			if action == model.SwipeLike {
+				mock.ExpectQuery("INSERT INTO match").WithArgs(int64(1), int64(2), int64(101), "mutial_like").WillReturnError(sql.ErrNoRows)
+				mock.ExpectQuery("SELECT id, creation_reason").WithArgs(int64(1), int64(2)).WillReturnRows(sqlmock.NewRows([]string{"id", "creation_reason"}))
 			}
 
-			// Порядок ожиданий проверяет чтение ID до единственного Commit.
-			prepare := func() {
+			mock.ExpectQuery("INSERT INTO public.swipe_operation").WithArgs(int64(1), swipeKey, int64(2), string(action), nil, false, nil, int64(0), int64(0)).WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(30))
+			mock.ExpectCommit()
+			result, err := postgres.NewSwipeRepository(db).SaveSwipeAndMatch(context.Background(), &model.Swipe{AuthorID: 1, TargetID: 2, Action: action, IdempotencyKey: swipeKey}, 101, 102)
 
-				begin := mock.ExpectBegin()
-
-				if tt.failAt == "begin" {
-					begin.WillReturnError(failure)
-					return
-				}
-
-				lock := mock.ExpectExec(lockSwipeQuery).WithArgs(int64(1), int64(2))
-
-				if tt.failAt == "lock" {
-					lock.WillReturnError(failure)
-					mock.ExpectRollback()
-					return
-				}
-
-				lock.WillReturnResult(sqlmock.NewResult(0, 1))
-				swipe := mock.ExpectExec(upsertSwipeQuery).WithArgs(int64(102), int64(1), string(action))
-
-				if tt.failAt == "swipe" {
-					swipe.WillReturnError(failure)
-					mock.ExpectRollback()
-					return
-				}
-
-				swipe.WillReturnResult(sqlmock.NewResult(0, 1))
-				match := mock.ExpectExec(insertMutualMatchQuery).WithArgs(int64(1), int64(2), string(action), int64(101), string(creationReason))
-
-				if tt.failAt == "match" {
-					match.WillReturnError(failure)
-					mock.ExpectRollback()
-					return
-				}
-
-				match.WillReturnResult(sqlmock.NewResult(0, tt.insertedRows))
-				query := mock.ExpectQuery(selectMatchIDQuery).WithArgs(int64(1), int64(2), string(action))
-
-				if tt.failAt == "select" {
-					query.WillReturnError(failure)
-					mock.ExpectRollback()
-					return
-				}
-
-				rows := sqlmock.NewRows([]string{"id"})
-
-				if tt.failAt == "scan" {
-					query.WillReturnRows(rows.AddRow("invalid ID")).RowsWillBeClosed()
-					mock.ExpectRollback()
-					return
-				}
-
-				if tt.matchID != 0 {
-					rows.AddRow(tt.matchID)
-				}
-
-				query.WillReturnRows(rows).RowsWillBeClosed()
-				commit := mock.ExpectCommit()
-
-				if tt.failAt == "commit" {
-					commit.WillReturnError(failure)
-				}
+			if err != nil || result.Match != nil || result.Superlikes.Balance != 0 {
+				t.Fatalf("unexpected result: %+v, %v", result, err)
 			}
 
-			prepare()
-
-			matchID, err := postgres.NewSwipeRepository(db).SaveSwipeAndMatch(
-				context.Background(),
-				&model.Swipe{AuthorID: 1, TargetID: 2, Action: action},
-				101,
-				102,
-				creationReason,
-			)
-
-			if tt.failAt != "" {
-
-				if matchID != 0 || err == nil {
-					t.Fatalf("match ID = %d, error = %v; want zero ID and error", matchID, err)
-				}
-
-				if tt.failAt == "scan" {
-
-					if !strings.Contains(err.Error(), "select match") {
-						t.Fatalf("error = %v; want match lookup error", err)
-					}
-
-				} else if !errors.Is(err, failure) {
-					t.Fatalf("error = %v, want %v", err, failure)
-				}
-
-				return
-			}
-
-			if err != nil || matchID != tt.matchID {
-				t.Fatalf("match ID = %d, error = %v; want %d, nil", matchID, err, tt.matchID)
+			if err := mock.ExpectationsWereMet(); err != nil {
+				t.Fatal(err)
 			}
 		})
 	}

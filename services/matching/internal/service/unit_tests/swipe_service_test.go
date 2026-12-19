@@ -3,83 +3,84 @@ package service
 import (
 	"context"
 	"errors"
-	"strings"
 	"testing"
 
 	"dating-app/services/matching/internal/model"
 	. "dating-app/services/matching/internal/service"
+	"github.com/google/uuid"
 	"go.uber.org/mock/gomock"
 )
 
-func TestSwipePreservesActions(t *testing.T) {
+func TestSwipeActionsAndChat(t *testing.T) {
 
-	for _, tc := range []struct {
-		action model.SwipeAction
-		reason model.MatchCreationReason
-	}{
-		{action: model.SwipeLike, reason: model.MatchCreationReasonMutualLike},
-		{action: model.SwipeDislike},
-		{action: model.SwipeSuperLike, reason: model.MatchCreationReasonSuperLike},
-	} {
-		action := tc.action
+	for _, action := range []model.SwipeAction{model.SwipeLike, model.SwipeDislike, model.SwipeSuperLike} {
+
 		t.Run(string(action), func(t *testing.T) {
 
 			ctrl := gomock.NewController(t)
 			profiles, repo, chat := NewMockProfileProvider(ctrl), NewMockSwipeRepository(ctrl), NewMockChatProvider(ctrl)
-			swipe := &model.Swipe{AuthorID: 1, TargetID: 2, Action: action}
+			swipe := &model.Swipe{AuthorID: 1, TargetID: 2, Action: action, IdempotencyKey: uuid.NewString()}
+			result := &model.SwipeResult{TargetID: 2, Action: action, Superlikes: model.SuperlikesBalance{Balance: 4, Version: 2}}
 
-			gomock.InOrder(
-				profiles.EXPECT().GetProfilesBatch(gomock.Any(), []int64{1, 2}, model.MatchFilter{}).
-					Return(map[int64]model.Profile{1: profileFixture(1), 2: profileFixture(2)}, nil),
-				repo.EXPECT().SaveSwipeAndMatch(gomock.Any(), swipe, int64(101), int64(102), tc.reason).Return(int64(0), nil),
-			)
+			if action == model.SwipeSuperLike {
+				result.Match = &model.SwipeMatch{MatchID: 20, Created: true, Reason: model.MatchCreationReasonSuperLike}
+			}
 
-			if err := NewSwipeService(repo, profiles, chat).Swipe(context.Background(), swipe); err != nil {
-				t.Fatal(err)
+			get := repo.EXPECT().GetSwipeOperation(gomock.Any(), int64(1), swipe.IdempotencyKey).Return(nil, nil)
+			profileCall := profiles.EXPECT().GetProfilesBatch(gomock.Any(), []int64{1, 2}, model.MatchFilter{}).
+				Return(map[int64]model.Profile{1: profileFixture(1), 2: profileFixture(2)}, nil).After(get)
+			save := repo.EXPECT().SaveSwipeAndMatch(gomock.Any(), swipe, int64(101), int64(102)).Return(result, nil).After(profileCall)
+
+			if result.Match != nil {
+				chat.EXPECT().EnsureChat(gomock.Any(), int64(20), int64(1), int64(2)).Return(int64(30), true, nil).After(save)
+			}
+
+			got, err := NewSwipeService(repo, profiles, chat).Swipe(context.Background(), swipe)
+
+			if err != nil || got != result {
+				t.Fatalf("unexpected result: %+v, %v", got, err)
 			}
 		})
 	}
 }
 
-func TestSwipeEnsuresChat(t *testing.T) {
+func TestSwipeRetriesChatWithoutSpendingAgain(t *testing.T) {
 
-	for _, tc := range []struct {
-		action model.SwipeAction
-		reason model.MatchCreationReason
-	}{
-		{action: model.SwipeLike, reason: model.MatchCreationReasonMutualLike},
-		{action: model.SwipeSuperLike, reason: model.MatchCreationReasonSuperLike},
-	} {
-		action := tc.action
-		for _, created := range []bool{true, false} {
-			name := string(action) + "/существующий чат"
+	ctrl := gomock.NewController(t)
+	profiles, repo, chat := NewMockProfileProvider(ctrl), NewMockSwipeRepository(ctrl), NewMockChatProvider(ctrl)
+	swipe := &model.Swipe{AuthorID: 1, TargetID: 2, Action: model.SwipeSuperLike, IdempotencyKey: uuid.NewString()}
+	result := &model.SwipeResult{TargetID: 2, Action: model.SwipeSuperLike, Match: &model.SwipeMatch{MatchID: 20, Created: true, Reason: model.MatchCreationReasonSuperLike}}
+	gomock.InOrder(
+		repo.EXPECT().GetSwipeOperation(gomock.Any(), int64(1), swipe.IdempotencyKey).Return(nil, nil),
+		profiles.EXPECT().GetProfilesBatch(gomock.Any(), []int64{1, 2}, model.MatchFilter{}).
+			Return(map[int64]model.Profile{1: profileFixture(1), 2: profileFixture(2)}, nil),
+		repo.EXPECT().SaveSwipeAndMatch(gomock.Any(), swipe, int64(101), int64(102)).Return(result, nil),
+		chat.EXPECT().EnsureChat(gomock.Any(), int64(20), int64(1), int64(2)).Return(int64(0), false, failure),
+		repo.EXPECT().GetSwipeOperation(gomock.Any(), int64(1), swipe.IdempotencyKey).Return(result, nil),
+		chat.EXPECT().EnsureChat(gomock.Any(), int64(20), int64(1), int64(2)).Return(int64(30), true, nil),
+	)
+	svc := NewSwipeService(repo, profiles, chat)
 
-			if created {
-				name = string(action) + "/новый чат"
-			}
+	if _, err := svc.Swipe(context.Background(), swipe); !errors.Is(err, model.ErrChatUnavailable) || !errors.Is(err, failure) {
+		t.Fatalf("chat error lost: %v", err)
+	}
 
-			t.Run(name, func(t *testing.T) {
+	if got, err := svc.Swipe(context.Background(), swipe); err != nil || !got.Match.Created {
+		t.Fatalf("retry lost stored result: %v, %v", got, err)
+	}
+}
 
-				ctrl := gomock.NewController(t)
-				profiles, repo, chat := NewMockProfileProvider(ctrl), NewMockSwipeRepository(ctrl), NewMockChatProvider(ctrl)
-				ctx, cancel := context.WithCancel(context.Background())
-				defer cancel()
+func TestSwipeCachedConflict(t *testing.T) {
 
-				swipe := &model.Swipe{AuthorID: 2, TargetID: 1, Action: action}
+	ctrl := gomock.NewController(t)
+	repo := NewMockSwipeRepository(ctrl)
+	swipe := &model.Swipe{AuthorID: 1, TargetID: 2, Action: model.SwipeSuperLike, IdempotencyKey: uuid.NewString()}
+	repo.EXPECT().GetSwipeOperation(gomock.Any(), int64(1), swipe.IdempotencyKey).
+		Return(&model.SwipeResult{TargetID: 3, Action: model.SwipeSuperLike}, nil)
+	_, err := NewSwipeService(repo, NewMockProfileProvider(ctrl), NewMockChatProvider(ctrl)).Swipe(context.Background(), swipe)
 
-				// В репозиторий идут ID анкет, а в Chat — ID пользователей.
-				gomock.InOrder(
-					profiles.EXPECT().GetProfilesBatch(ctx, []int64{2, 1}, model.MatchFilter{}).
-						Return(map[int64]model.Profile{1: profileFixture(1), 2: profileFixture(2)}, nil),
-					repo.EXPECT().SaveSwipeAndMatch(ctx, swipe, int64(102), int64(101), tc.reason).Return(int64(20), nil),
-					chat.EXPECT().EnsureChat(ctx, int64(20), int64(2), int64(1)).Return(int64(30), created, nil),
-				)
-
-				if err := NewSwipeService(repo, profiles, chat).Swipe(ctx, swipe); err != nil {
-					t.Fatal(err)
-				}
-			})
-		}
+	if !errors.Is(err, model.ErrIdempotencyConflict) {
+		t.Fatalf("expected conflict: %v", err)
 	}
 }
 
@@ -87,77 +88,35 @@ func TestSwipeRepositoryError(t *testing.T) {
 
 	ctrl := gomock.NewController(t)
 	profiles, repo, chat := NewMockProfileProvider(ctrl), NewMockSwipeRepository(ctrl), NewMockChatProvider(ctrl)
-	swipe := &model.Swipe{AuthorID: 1, TargetID: 2, Action: model.SwipeLike}
+	swipe := &model.Swipe{AuthorID: 1, TargetID: 2, Action: model.SwipeLike, IdempotencyKey: uuid.NewString()}
+	repo.EXPECT().GetSwipeOperation(gomock.Any(), int64(1), swipe.IdempotencyKey).Return(nil, nil)
+	profiles.EXPECT().GetProfilesBatch(gomock.Any(), []int64{1, 2}, model.MatchFilter{}).
+		Return(map[int64]model.Profile{1: profileFixture(1), 2: profileFixture(2)}, nil)
+	repo.EXPECT().SaveSwipeAndMatch(gomock.Any(), swipe, int64(101), int64(102)).Return(nil, failure)
 
-	gomock.InOrder(
-		profiles.EXPECT().GetProfilesBatch(gomock.Any(), []int64{1, 2}, model.MatchFilter{}).
-			Return(map[int64]model.Profile{1: profileFixture(1), 2: profileFixture(2)}, nil),
-		repo.EXPECT().SaveSwipeAndMatch(gomock.Any(), swipe, int64(101), int64(102), model.MatchCreationReasonMutualLike).Return(int64(20), failure),
-	)
-
-	if err := NewSwipeService(repo, profiles, chat).Swipe(context.Background(), swipe); !errors.Is(err, failure) {
-		t.Fatalf("error = %v, want %v", err, failure)
-	}
-}
-
-func TestSwipeRetriesChatAfterFailure(t *testing.T) {
-
-	ctrl := gomock.NewController(t)
-	profiles, repo, chat := NewMockProfileProvider(ctrl), NewMockSwipeRepository(ctrl), NewMockChatProvider(ctrl)
-	swipe := &model.Swipe{AuthorID: 1, TargetID: 2, Action: model.SwipeLike}
-	var calls []any
-
-	for _, chatErr := range []error{failure, nil} {
-
-		chatID := int64(30)
-
-		if chatErr != nil {
-			chatID = 0
-		}
-
-		calls = append(calls,
-			profiles.EXPECT().GetProfilesBatch(gomock.Any(), []int64{1, 2}, model.MatchFilter{}).
-				Return(map[int64]model.Profile{1: profileFixture(1), 2: profileFixture(2)}, nil),
-			repo.EXPECT().SaveSwipeAndMatch(gomock.Any(), swipe, int64(101), int64(102), model.MatchCreationReasonMutualLike).Return(int64(20), nil),
-			chat.EXPECT().EnsureChat(gomock.Any(), int64(20), int64(1), int64(2)).Return(chatID, chatErr == nil, chatErr),
-		)
-	}
-
-	gomock.InOrder(calls...)
-	svc := NewSwipeService(repo, profiles, chat)
-	err := svc.Swipe(context.Background(), swipe)
-
-	if !errors.Is(err, failure) || !strings.Contains(err.Error(), "ensure chat for match 20") {
-		t.Fatalf("error = %v; want wrapped Chat error with match ID", err)
-	}
-
-	if err := svc.Swipe(context.Background(), swipe); err != nil {
-		t.Fatalf("retry error = %v", err)
+	if _, err := NewSwipeService(repo, profiles, chat).Swipe(context.Background(), swipe); !errors.Is(err, failure) {
+		t.Fatalf("repository error lost: %v", err)
 	}
 }
 
 func TestSwipeValidation(t *testing.T) {
 
-	tests := []struct {
-		name  string
-		swipe *model.Swipe
-	}{
-		{name: "нет свайпа"},
-		{name: "неверный автор", swipe: &model.Swipe{TargetID: 2, Action: model.SwipeLike}},
-		{name: "неверный получатель", swipe: &model.Swipe{AuthorID: 1, TargetID: -1, Action: model.SwipeLike}},
-		{name: "свайп на себя", swipe: &model.Swipe{AuthorID: 1, TargetID: 1, Action: model.SwipeLike}},
-		{name: "неверное действие", swipe: &model.Swipe{AuthorID: 1, TargetID: 2, Action: "unknown"}},
-	}
+	key := uuid.NewString()
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
+	for _, swipe := range []*model.Swipe{
+		nil,
+		{AuthorID: 0, TargetID: 2, Action: model.SwipeLike, IdempotencyKey: key},
+		{AuthorID: 1, TargetID: -1, Action: model.SwipeLike, IdempotencyKey: key},
+		{AuthorID: 1, TargetID: 1, Action: model.SwipeLike, IdempotencyKey: key},
+		{AuthorID: 1, TargetID: 2, Action: "unknown", IdempotencyKey: key},
+		{AuthorID: 1, TargetID: 2, Action: model.SwipeLike},
+	} {
 
-			ctrl := gomock.NewController(t)
-			svc := NewSwipeService(NewMockSwipeRepository(ctrl), NewMockProfileProvider(ctrl), NewMockChatProvider(ctrl))
+		ctrl := gomock.NewController(t)
+		svc := NewSwipeService(NewMockSwipeRepository(ctrl), NewMockProfileProvider(ctrl), NewMockChatProvider(ctrl))
 
-			if err := svc.Swipe(context.Background(), tt.swipe); !errors.Is(err, model.ErrInvalidSwipe) {
-				t.Fatalf("error = %v, want %v", err, model.ErrInvalidSwipe)
-			}
-		})
+		if _, err := svc.Swipe(context.Background(), swipe); !errors.Is(err, model.ErrInvalidSwipe) {
+			t.Fatalf("invalid swipe accepted: %v", err)
+		}
 	}
 }

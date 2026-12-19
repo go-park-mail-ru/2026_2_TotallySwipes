@@ -19,15 +19,20 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	MatchService_GetMatches_FullMethodName         = "/totallyswipes.match.v1.MatchService/GetMatches"
-	MatchService_GetSummary_FullMethodName         = "/totallyswipes.match.v1.MatchService/GetSummary"
-	MatchService_MarkSeen_FullMethodName           = "/totallyswipes.match.v1.MatchService/MarkSeen"
-	MatchService_GetNextFeed_FullMethodName        = "/totallyswipes.match.v1.MatchService/GetNextFeed"
-	MatchService_Swipe_FullMethodName              = "/totallyswipes.match.v1.MatchService/Swipe"
-	MatchService_GetMatchedProfile_FullMethodName  = "/totallyswipes.match.v1.MatchService/GetMatchedProfile"
-	MatchService_SearchEventsByCity_FullMethodName = "/totallyswipes.match.v1.MatchService/SearchEventsByCity"
-	MatchService_GetSearchEvents_FullMethodName    = "/totallyswipes.match.v1.MatchService/GetSearchEvents"
-	MatchService_SubmitResults_FullMethodName      = "/totallyswipes.match.v1.MatchService/SubmitResults"
+	MatchService_GetMatches_FullMethodName                = "/totallyswipes.match.v1.MatchService/GetMatches"
+	MatchService_GetSummary_FullMethodName                = "/totallyswipes.match.v1.MatchService/GetSummary"
+	MatchService_MarkSeen_FullMethodName                  = "/totallyswipes.match.v1.MatchService/MarkSeen"
+	MatchService_GetNextFeed_FullMethodName               = "/totallyswipes.match.v1.MatchService/GetNextFeed"
+	MatchService_Swipe_FullMethodName                     = "/totallyswipes.match.v1.MatchService/Swipe"
+	MatchService_GetMatchedProfile_FullMethodName         = "/totallyswipes.match.v1.MatchService/GetMatchedProfile"
+	MatchService_SearchEventsByCity_FullMethodName        = "/totallyswipes.match.v1.MatchService/SearchEventsByCity"
+	MatchService_GetSearchEvents_FullMethodName           = "/totallyswipes.match.v1.MatchService/GetSearchEvents"
+	MatchService_SubmitResults_FullMethodName             = "/totallyswipes.match.v1.MatchService/SubmitResults"
+	MatchService_GetSuperlikesPrice_FullMethodName        = "/totallyswipes.match.v1.MatchService/GetSuperlikesPrice"
+	MatchService_CreateSuperlikesPayment_FullMethodName   = "/totallyswipes.match.v1.MatchService/CreateSuperlikesPayment"
+	MatchService_GetSuperlikesPayment_FullMethodName      = "/totallyswipes.match.v1.MatchService/GetSuperlikesPayment"
+	MatchService_HandlePaymentNotification_FullMethodName = "/totallyswipes.match.v1.MatchService/HandlePaymentNotification"
+	MatchService_GetSuperlikesBalance_FullMethodName      = "/totallyswipes.match.v1.MatchService/GetSuperlikesBalance"
 )
 
 // MatchServiceClient is the client API for MatchService service.
@@ -43,6 +48,11 @@ type MatchServiceClient interface {
 	SearchEventsByCity(ctx context.Context, in *SearchEventsByCityRequest, opts ...grpc.CallOption) (*SearchEventsByCityResponse, error)
 	GetSearchEvents(ctx context.Context, in *GetSearchEventsRequest, opts ...grpc.CallOption) (*GetSearchEventsResponse, error)
 	SubmitResults(ctx context.Context, in *SubmitResultsRequest, opts ...grpc.CallOption) (*SubmitResultsResponse, error)
+	GetSuperlikesPrice(ctx context.Context, in *GetSuperlikesPriceRequest, opts ...grpc.CallOption) (*GetSuperlikesPriceResponse, error)
+	CreateSuperlikesPayment(ctx context.Context, in *CreateSuperlikesPaymentRequest, opts ...grpc.CallOption) (*CreateSuperlikesPaymentResponse, error)
+	GetSuperlikesPayment(ctx context.Context, in *GetSuperlikesPaymentRequest, opts ...grpc.CallOption) (*GetSuperlikesPaymentResponse, error)
+	HandlePaymentNotification(ctx context.Context, in *HandlePaymentNotificationRequest, opts ...grpc.CallOption) (*HandlePaymentNotificationResponse, error)
+	GetSuperlikesBalance(ctx context.Context, in *GetSuperlikesBalanceRequest, opts ...grpc.CallOption) (*GetSuperlikesBalanceResponse, error)
 }
 
 type matchServiceClient struct {
@@ -143,6 +153,56 @@ func (c *matchServiceClient) SubmitResults(ctx context.Context, in *SubmitResult
 	return out, nil
 }
 
+func (c *matchServiceClient) GetSuperlikesPrice(ctx context.Context, in *GetSuperlikesPriceRequest, opts ...grpc.CallOption) (*GetSuperlikesPriceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetSuperlikesPriceResponse)
+	err := c.cc.Invoke(ctx, MatchService_GetSuperlikesPrice_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *matchServiceClient) CreateSuperlikesPayment(ctx context.Context, in *CreateSuperlikesPaymentRequest, opts ...grpc.CallOption) (*CreateSuperlikesPaymentResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateSuperlikesPaymentResponse)
+	err := c.cc.Invoke(ctx, MatchService_CreateSuperlikesPayment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *matchServiceClient) GetSuperlikesPayment(ctx context.Context, in *GetSuperlikesPaymentRequest, opts ...grpc.CallOption) (*GetSuperlikesPaymentResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetSuperlikesPaymentResponse)
+	err := c.cc.Invoke(ctx, MatchService_GetSuperlikesPayment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *matchServiceClient) HandlePaymentNotification(ctx context.Context, in *HandlePaymentNotificationRequest, opts ...grpc.CallOption) (*HandlePaymentNotificationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(HandlePaymentNotificationResponse)
+	err := c.cc.Invoke(ctx, MatchService_HandlePaymentNotification_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *matchServiceClient) GetSuperlikesBalance(ctx context.Context, in *GetSuperlikesBalanceRequest, opts ...grpc.CallOption) (*GetSuperlikesBalanceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetSuperlikesBalanceResponse)
+	err := c.cc.Invoke(ctx, MatchService_GetSuperlikesBalance_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MatchServiceServer is the server API for MatchService service.
 // All implementations must embed UnimplementedMatchServiceServer
 // for forward compatibility.
@@ -156,6 +216,11 @@ type MatchServiceServer interface {
 	SearchEventsByCity(context.Context, *SearchEventsByCityRequest) (*SearchEventsByCityResponse, error)
 	GetSearchEvents(context.Context, *GetSearchEventsRequest) (*GetSearchEventsResponse, error)
 	SubmitResults(context.Context, *SubmitResultsRequest) (*SubmitResultsResponse, error)
+	GetSuperlikesPrice(context.Context, *GetSuperlikesPriceRequest) (*GetSuperlikesPriceResponse, error)
+	CreateSuperlikesPayment(context.Context, *CreateSuperlikesPaymentRequest) (*CreateSuperlikesPaymentResponse, error)
+	GetSuperlikesPayment(context.Context, *GetSuperlikesPaymentRequest) (*GetSuperlikesPaymentResponse, error)
+	HandlePaymentNotification(context.Context, *HandlePaymentNotificationRequest) (*HandlePaymentNotificationResponse, error)
+	GetSuperlikesBalance(context.Context, *GetSuperlikesBalanceRequest) (*GetSuperlikesBalanceResponse, error)
 	mustEmbedUnimplementedMatchServiceServer()
 }
 
@@ -192,6 +257,21 @@ func (UnimplementedMatchServiceServer) GetSearchEvents(context.Context, *GetSear
 }
 func (UnimplementedMatchServiceServer) SubmitResults(context.Context, *SubmitResultsRequest) (*SubmitResultsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SubmitResults not implemented")
+}
+func (UnimplementedMatchServiceServer) GetSuperlikesPrice(context.Context, *GetSuperlikesPriceRequest) (*GetSuperlikesPriceResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetSuperlikesPrice not implemented")
+}
+func (UnimplementedMatchServiceServer) CreateSuperlikesPayment(context.Context, *CreateSuperlikesPaymentRequest) (*CreateSuperlikesPaymentResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateSuperlikesPayment not implemented")
+}
+func (UnimplementedMatchServiceServer) GetSuperlikesPayment(context.Context, *GetSuperlikesPaymentRequest) (*GetSuperlikesPaymentResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetSuperlikesPayment not implemented")
+}
+func (UnimplementedMatchServiceServer) HandlePaymentNotification(context.Context, *HandlePaymentNotificationRequest) (*HandlePaymentNotificationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method HandlePaymentNotification not implemented")
+}
+func (UnimplementedMatchServiceServer) GetSuperlikesBalance(context.Context, *GetSuperlikesBalanceRequest) (*GetSuperlikesBalanceResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetSuperlikesBalance not implemented")
 }
 func (UnimplementedMatchServiceServer) mustEmbedUnimplementedMatchServiceServer() {}
 func (UnimplementedMatchServiceServer) testEmbeddedByValue()                      {}
@@ -376,6 +456,96 @@ func _MatchService_SubmitResults_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MatchService_GetSuperlikesPrice_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetSuperlikesPriceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MatchServiceServer).GetSuperlikesPrice(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MatchService_GetSuperlikesPrice_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MatchServiceServer).GetSuperlikesPrice(ctx, req.(*GetSuperlikesPriceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MatchService_CreateSuperlikesPayment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateSuperlikesPaymentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MatchServiceServer).CreateSuperlikesPayment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MatchService_CreateSuperlikesPayment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MatchServiceServer).CreateSuperlikesPayment(ctx, req.(*CreateSuperlikesPaymentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MatchService_GetSuperlikesPayment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetSuperlikesPaymentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MatchServiceServer).GetSuperlikesPayment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MatchService_GetSuperlikesPayment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MatchServiceServer).GetSuperlikesPayment(ctx, req.(*GetSuperlikesPaymentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MatchService_HandlePaymentNotification_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(HandlePaymentNotificationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MatchServiceServer).HandlePaymentNotification(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MatchService_HandlePaymentNotification_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MatchServiceServer).HandlePaymentNotification(ctx, req.(*HandlePaymentNotificationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MatchService_GetSuperlikesBalance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetSuperlikesBalanceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MatchServiceServer).GetSuperlikesBalance(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MatchService_GetSuperlikesBalance_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MatchServiceServer).GetSuperlikesBalance(ctx, req.(*GetSuperlikesBalanceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // MatchService_ServiceDesc is the grpc.ServiceDesc for MatchService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -418,6 +588,26 @@ var MatchService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SubmitResults",
 			Handler:    _MatchService_SubmitResults_Handler,
+		},
+		{
+			MethodName: "GetSuperlikesPrice",
+			Handler:    _MatchService_GetSuperlikesPrice_Handler,
+		},
+		{
+			MethodName: "CreateSuperlikesPayment",
+			Handler:    _MatchService_CreateSuperlikesPayment_Handler,
+		},
+		{
+			MethodName: "GetSuperlikesPayment",
+			Handler:    _MatchService_GetSuperlikesPayment_Handler,
+		},
+		{
+			MethodName: "HandlePaymentNotification",
+			Handler:    _MatchService_HandlePaymentNotification_Handler,
+		},
+		{
+			MethodName: "GetSuperlikesBalance",
+			Handler:    _MatchService_GetSuperlikesBalance_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

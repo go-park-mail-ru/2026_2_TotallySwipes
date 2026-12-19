@@ -34,23 +34,25 @@ import (
 )
 
 type handlers struct {
-	auth       *handler.AuthHandler
-	feed       *handler.FeedHandler
-	filter     *handler.FilterHandler
-	match      *handler.MatchHandler
-	profile    *handler.ProfileHandler
-	psychoTest *handler.PsychoTestHandler
-	swipe      *handler.SwipeHandler
-	location   *handler.LocationHandler
-	event      *handler.EventHandler
-	photo      *handler.PhotoHandler
-	chat       *handler.ChatHTTPHandler
-	report     *handler.ReportHandler
-	ws         *handler.WSHandler
-	config     *handler.ClientConfigHandler
-	onlineConf *handler.OnlineConfHandler
-	admins     middleware.AdminChecker
-	access     port.AccessChecker
+	auth           *handler.AuthHandler
+	feed           *handler.FeedHandler
+	filter         *handler.FilterHandler
+	match          *handler.MatchHandler
+	profile        *handler.ProfileHandler
+	psychoTest     *handler.PsychoTestHandler
+	swipe          *handler.SwipeHandler
+	location       *handler.LocationHandler
+	event          *handler.EventHandler
+	photo          *handler.PhotoHandler
+	chat           *handler.ChatHTTPHandler
+	report         *handler.ReportHandler
+	paymentWebhook *handler.PaymentWebhookHandler
+	superlikes     *handler.SuperlikesHandler
+	ws             *handler.WSHandler
+	config         *handler.ClientConfigHandler
+	onlineConf     *handler.OnlineConfHandler
+	admins         middleware.AdminChecker
+	access         port.AccessChecker
 }
 
 const maxChatGRPCMessageSize = 12 << 20
@@ -212,6 +214,7 @@ func run(ctx context.Context, cfg *config.Config) error {
 	eventAdapter := client.NewEventAdapter(matchClient)
 	swipeAdapter := client.NewSwipeAdapter(matchClient)
 	feedAdapter := client.NewFeedAdapter(matchClient)
+	superlikesAdapter := client.NewSuperlikesAdapter(matchClient)
 
 	matchHandler := handler.NewMatchHandler(matchAdapter)
 	eventHandler := handler.NewEventHandler(eventAdapter)
@@ -251,23 +254,25 @@ func run(ctx context.Context, cfg *config.Config) error {
 	wsHandler := handler.NewWSHandler(cfg.WebSocket, chatAdapter, authAdapter)
 
 	h := handlers{
-		auth:       authHandler,
-		feed:       feedHandler,
-		filter:     filterHandler,
-		match:      matchHandler,
-		profile:    profileHandler,
-		psychoTest: psychoHandler,
-		swipe:      swipeHandler,
-		location:   locationHandler,
-		event:      eventHandler,
-		photo:      photoHandler,
-		chat:       chatHandler,
-		report:     reportHandler,
-		ws:         wsHandler,
-		config:     handler.NewClientConfigHandler(runtimeSettings),
-		onlineConf: handler.NewOnlineConfHandler(onlineConfAdapter),
-		admins:     onlineConfAdapter,
-		access:     authAdapter,
+		auth:           authHandler,
+		feed:           feedHandler,
+		filter:         filterHandler,
+		match:          matchHandler,
+		profile:        profileHandler,
+		psychoTest:     psychoHandler,
+		swipe:          swipeHandler,
+		location:       locationHandler,
+		event:          eventHandler,
+		photo:          photoHandler,
+		chat:           chatHandler,
+		report:         reportHandler,
+		paymentWebhook: handler.NewPaymentWebhookHandler(superlikesAdapter),
+		superlikes:     handler.NewSuperlikesHandler(superlikesAdapter),
+		ws:             wsHandler,
+		config:         handler.NewClientConfigHandler(runtimeSettings),
+		onlineConf:     handler.NewOnlineConfHandler(onlineConfAdapter),
+		admins:         onlineConfAdapter,
+		access:         authAdapter,
 	}
 
 	metricsRouter := http.NewServeMux()
@@ -326,6 +331,7 @@ func newRouter(cfg *config.Config, issuer *auth.JWTIssuer, h handlers) *mux.Rout
 	r.HandleFunc(handler.PhotoRoutePrefix+"{key:.+}", h.photo.Get).Methods(http.MethodGet, http.MethodHead)
 
 	api := r.PathPrefix("/api/v1").Subrouter()
+	api.HandleFunc("/payments/webhook", h.paymentWebhook.Handle).Methods(http.MethodPost)
 	requireAuth := middleware.Auth(issuer, h.access)
 	r.Handle("/ws", requireAuth(h.ws)).Methods(http.MethodGet)
 
@@ -339,8 +345,12 @@ func newRouter(cfg *config.Config, issuer *auth.JWTIssuer, h handlers) *mux.Rout
 	authRouter.HandleFunc("/csrf", h.auth.CSRF).Methods(http.MethodGet)
 
 	api.Handle("/feed", authed(h.feed.Get)).Methods(http.MethodGet)
-	api.Handle("/feed/swipe", authed(h.swipe.Swipe)).Methods(http.MethodPost)
+	api.Handle("/feed/swipe", requireAuth(middleware.RequireIdempotencyKey(handler.WithUser(h.swipe.Swipe)))).Methods(http.MethodPost)
 	api.Handle("/report", authed(h.report.Create)).Methods(http.MethodPost)
+	api.Handle("/superlikes/me", authed(h.superlikes.GetBalance)).Methods(http.MethodGet)
+	api.Handle("/superlikes/price", authed(h.superlikes.GetPrice)).Methods(http.MethodGet)
+	api.Handle("/superlikes/payments", requireAuth(middleware.RequireIdempotencyKey(handler.WithUser(h.superlikes.CreatePayment)))).Methods(http.MethodPost)
+	api.Handle("/superlikes/payments/{payment_id}", authed(h.superlikes.GetPayment)).Methods(http.MethodGet)
 
 	api.Handle("/matches", authed(h.match.List)).Methods(http.MethodGet)
 	api.Handle("/matches/summary", authed(h.match.Summary)).Methods(http.MethodGet)

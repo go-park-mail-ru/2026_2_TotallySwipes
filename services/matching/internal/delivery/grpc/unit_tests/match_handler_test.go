@@ -27,7 +27,7 @@ func TestRPCMappings(t *testing.T) {
 
 	ctrl := gomock.NewController(t)
 	matches, feed, swipes, events := NewMockMatchService(ctrl), NewMockFeedService(ctrl), NewMockSwipeService(ctrl), NewMockEventService(ctrl)
-	h := delivery.NewMatchHandler(matches, feed, swipes, events)
+	h := delivery.NewMatchHandler(matches, feed, swipes, events, nil)
 	ctx := context.Background()
 	now := time.Now()
 	filter := model.MatchFilter{Name: ptr("Анна"), AgeFrom: ptr(20), Sex: ptr("female")}
@@ -73,7 +73,7 @@ func TestRPCMappings(t *testing.T) {
 		t.Fatalf("profile = %v, error = %v", profile, err)
 	}
 
-	swipes.EXPECT().Swipe(ctx, &model.Swipe{AuthorID: 1, TargetID: 2, Action: model.SwipeSuperLike}).Return(nil)
+	swipes.EXPECT().Swipe(ctx, &model.Swipe{AuthorID: 1, TargetID: 2, Action: model.SwipeSuperLike}).Return(&model.SwipeResult{TargetID: 2, Action: model.SwipeSuperLike}, nil)
 
 	if _, err := h.Swipe(ctx, &matchpb.SwipeRequest{UserId: 1, TargetUserId: 2, Action: matchpb.SwipeAction_SWIPE_ACTION_SUPER_LIKE}); err != nil {
 		t.Fatal(err)
@@ -116,7 +116,7 @@ func TestErrors(t *testing.T) {
 
 			svc := NewMockMatchService(gomock.NewController(t))
 			svc.EXPECT().GetSummary(gomock.Any(), int64(1)).Return(nil, tc.err)
-			_, err := delivery.NewMatchHandler(svc, nil, nil, nil).GetSummary(context.Background(), &matchpb.GetSummaryRequest{UserId: 1})
+			_, err := delivery.NewMatchHandler(svc, nil, nil, nil, nil).GetSummary(context.Background(), &matchpb.GetSummaryRequest{UserId: 1})
 
 			if status.Code(err) != tc.code {
 				t.Fatalf("error = %v, want %v", err, tc.code)
@@ -131,7 +131,7 @@ func TestErrors(t *testing.T) {
 
 func TestInvalidRequests(t *testing.T) {
 
-	h := delivery.NewMatchHandler(nil, nil, nil, nil)
+	h := delivery.NewMatchHandler(nil, nil, nil, nil, nil)
 	ctx := context.Background()
 	checks := []func() error{
 		func() error {

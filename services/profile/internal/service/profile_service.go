@@ -41,7 +41,6 @@ type ProfileRepository interface {
 	GetByUserIDs(ctx context.Context, userIDs []int64, filter *model.ProfilesFilter) ([]model.Profile, error)
 }
 
-// PhotoLimits отдаёт лимит фото в анкете (profile.max_photos из OnlineConf).
 type PhotoLimits interface {
 	MaxPhotos(ctx context.Context) (int, error)
 }

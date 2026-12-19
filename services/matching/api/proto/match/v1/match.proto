@@ -19,6 +19,12 @@ service MatchService {
   rpc SearchEventsByCity(SearchEventsByCityRequest) returns (SearchEventsByCityResponse);
   rpc GetSearchEvents(GetSearchEventsRequest) returns (GetSearchEventsResponse);
   rpc SubmitResults(SubmitResultsRequest) returns (SubmitResultsResponse);
+
+  rpc GetSuperlikesPrice(GetSuperlikesPriceRequest) returns (GetSuperlikesPriceResponse);
+  rpc CreateSuperlikesPayment(CreateSuperlikesPaymentRequest) returns (CreateSuperlikesPaymentResponse);
+  rpc GetSuperlikesPayment(GetSuperlikesPaymentRequest) returns (GetSuperlikesPaymentResponse);
+  rpc HandlePaymentNotification(HandlePaymentNotificationRequest) returns (HandlePaymentNotificationResponse);
+  rpc GetSuperlikesBalance(GetSuperlikesBalanceRequest) returns (GetSuperlikesBalanceResponse);
 }
 
 message GetMatchesRequest {
@@ -109,9 +115,26 @@ message SwipeRequest {
   int64 user_id = 1;
   int64 target_user_id = 2;
   SwipeAction action = 3;
+  string idempotency_key = 4;
 }
 
-message SwipeResponse {}
+message SwipeResponse {
+  int64 target_user_id = 1;
+  SwipeAction action = 2;
+  SuperlikesBalance superlikes = 3;
+  SwipeMatch match = 4;
+}
+
+message SuperlikesBalance {
+  int64 balance = 1;
+  int64 version = 2;
+}
+
+message SwipeMatch {
+  int64 match_id = 1;
+  bool created = 2;
+  string reason = 3;
+}
 
 message GetMatchedProfileRequest {
   int64 user_id = 1;
@@ -193,4 +216,77 @@ message EventLocation {
 message EventCategory {
   int64 id = 1;
   string name = 2;
+}
+
+message GetSuperlikesPriceRequest {
+  int32 quantity = 1;
+}
+
+message GetSuperlikesPriceResponse {
+  int32 quantity = 1;
+  string unit_price = 2;
+  SuperlikesMoney amount = 3;
+}
+
+message CreateSuperlikesPaymentRequest {
+  int64 user_id = 1;
+  int32 quantity = 2;
+  string idempotency_key = 3;
+}
+
+message CreateSuperlikesPaymentResponse {
+  SuperlikesPayment payment = 1;
+
+  // Отличает новую покупку от повторного запроса.
+  bool created = 2;
+}
+
+message GetSuperlikesPaymentRequest {
+  int64 user_id = 1;
+  int64 payment_id = 2;
+}
+
+message GetSuperlikesPaymentResponse {
+  SuperlikesPayment payment = 1;
+}
+
+message SuperlikesMoney {
+  string value = 1;
+  string currency = 2;
+}
+
+enum SuperlikesPaymentStatus {
+  SUPERLIKES_PAYMENT_STATUS_UNSPECIFIED = 0;
+  SUPERLIKES_PAYMENT_STATUS_CREATING = 1;
+  SUPERLIKES_PAYMENT_STATUS_PENDING = 2;
+  SUPERLIKES_PAYMENT_STATUS_SUCCEEDED = 3;
+  SUPERLIKES_PAYMENT_STATUS_CANCELED = 4;
+}
+
+message SuperlikesPayment {
+  int64 payment_id = 1;
+  SuperlikesPaymentStatus status = 2;
+  int32 quantity = 3;
+  SuperlikesMoney amount = 4;
+  optional string confirmation_url = 5;
+  bool credited = 6;
+  int64 balance = 7;
+  int64 balance_version = 8;
+}
+
+message HandlePaymentNotificationRequest {
+  string event = 1;
+  string provider_payment_id = 2;
+  SuperlikesPaymentStatus status = 3;
+}
+
+message HandlePaymentNotificationResponse {}
+
+message GetSuperlikesBalanceRequest {
+  int64 user_id = 1;
+}
+
+message GetSuperlikesBalanceResponse {
+  int64 balance = 1;
+  int64 version = 2;
 }

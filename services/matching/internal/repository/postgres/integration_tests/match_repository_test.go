@@ -14,6 +14,7 @@ import (
 
 	"dating-app/services/matching/internal/model"
 	"dating-app/services/matching/internal/repository/postgres"
+	"github.com/google/uuid"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
@@ -42,7 +43,12 @@ func TestMatchRepository(t *testing.T) {
 			fmt.Sprintf("match-%s-%d@example.com", name, run)).Scan(&u.id); err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() { db.ExecContext(ctx, `DELETE FROM "user" WHERE id=$1`, u.id) })
+		t.Cleanup(func() {
+			db.ExecContext(ctx, `DELETE FROM superlike_operation WHERE swipe_operation_id IN (SELECT id FROM swipe_operation WHERE user_id=$1 OR target_user_id=$1)`, u.id)
+			db.ExecContext(ctx, `DELETE FROM swipe_operation WHERE user_id=$1 OR target_user_id=$1`, u.id)
+			db.ExecContext(ctx, `DELETE FROM superlike_wallet WHERE user_id=$1`, u.id)
+			db.ExecContext(ctx, `DELETE FROM "user" WHERE id=$1`, u.id)
+		})
 		if err := db.QueryRowContext(ctx, `INSERT INTO profile (user_id) VALUES ($1) RETURNING id`, u.id).Scan(&u.profileID); err != nil {
 			t.Fatal(err)
 		}
@@ -50,20 +56,23 @@ func TestMatchRepository(t *testing.T) {
 	}
 	swipe := func(author, target user, action model.SwipeAction) int64 {
 		t.Helper()
-		var creationReason model.MatchCreationReason
-
-		switch action {
-		case model.SwipeLike:
-			creationReason = model.MatchCreationReasonMutualLike
-		case model.SwipeSuperLike:
-			creationReason = model.MatchCreationReasonSuperLike
+		if action == model.SwipeSuperLike {
+			if _, err := db.ExecContext(ctx, `INSERT INTO superlike_wallet (user_id,balance,version) VALUES ($1,5,1) ON CONFLICT DO NOTHING`, author.id); err != nil {
+				t.Fatal(err)
+			}
 		}
 
-		id, err := swipes.SaveSwipeAndMatch(ctx, &model.Swipe{AuthorID: author.id, TargetID: target.id, Action: action}, author.profileID, target.profileID, creationReason)
+		result, err := swipes.SaveSwipeAndMatch(ctx, &model.Swipe{AuthorID: author.id, TargetID: target.id, Action: action, IdempotencyKey: uuid.NewString()}, author.profileID, target.profileID)
+
 		if err != nil {
 			t.Fatal(err)
 		}
-		return id
+
+		if result.Match == nil {
+			return 0
+		}
+
+		return result.Match.MatchID
 	}
 	assertCreation := func(matchID int64, wantReason model.MatchCreationReason, wantInitiator int64) {
 		t.Helper()

@@ -1,11 +1,7 @@
 package dto
 
-type ErrorResponse struct {
-	Error ErrorBody `json:"error"`
-}
+import "dating-app/services/gateway/internal/httpresponse"
 
-type ErrorBody struct {
-	Code    string            `json:"code"`
-	Message string            `json:"message"`
-	Fields  map[string]string `json:"fields,omitempty"`
-}
+type ErrorResponse = httpresponse.ErrorResponse
+
+type ErrorBody = httpresponse.ErrorBody

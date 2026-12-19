@@ -3,17 +3,16 @@ package service
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"dating-app/services/matching/internal/model"
+
+	"github.com/google/uuid"
 )
 
 type SwipeRepository interface {
-	SaveSwipeAndMatch(
-		ctx context.Context,
-		swipe *model.Swipe,
-		authorProfileID, targetProfileID int64,
-		creationReason model.MatchCreationReason,
-	) (int64, error)
+	GetSwipeOperation(ctx context.Context, userID int64, key string) (*model.SwipeResult, error)
+	SaveSwipeAndMatch(ctx context.Context, swipe *model.Swipe, authorProfileID, targetProfileID int64) (*model.SwipeResult, error)
 }
 
 type SwipeService struct {
@@ -27,65 +26,83 @@ func NewSwipeService(repo SwipeRepository, profiles ProfileProvider, chat ChatPr
 	return &SwipeService{repo: repo, profiles: profiles, chat: chat}
 }
 
-func (s *SwipeService) Swipe(ctx context.Context, swipe *model.Swipe) error {
+func (s *SwipeService) Swipe(ctx context.Context, swipe *model.Swipe) (*model.SwipeResult, error) {
 
 	if swipe == nil || swipe.AuthorID <= 0 || swipe.TargetID <= 0 || swipe.AuthorID == swipe.TargetID {
-		return model.ErrInvalidSwipe
+		return nil, model.ErrInvalidSwipe
 	}
-
-	var creationReason model.MatchCreationReason
 
 	switch swipe.Action {
-
-	case model.SwipeLike:
-		creationReason = model.MatchCreationReasonMutualLike
-
-	case model.SwipeSuperLike:
-		creationReason = model.MatchCreationReasonSuperLike
-
-	case model.SwipeDislike:
-
+	case model.SwipeLike, model.SwipeSuperLike, model.SwipeDislike:
 	default:
-		return model.ErrInvalidSwipe
+		return nil, model.ErrInvalidSwipe
 	}
 
-	profiles, err := s.profiles.GetProfilesBatch(ctx, []int64{swipe.AuthorID, swipe.TargetID}, model.MatchFilter{})
+	key, err := uuid.Parse(swipe.IdempotencyKey)
+
+	if err != nil || !strings.EqualFold(swipe.IdempotencyKey, key.String()) {
+		return nil, model.ErrInvalidSwipe
+	}
+
+	command := *swipe
+	command.IdempotencyKey = key.String()
+	result, err := s.repo.GetSwipeOperation(ctx, command.AuthorID, command.IdempotencyKey)
 
 	if err != nil {
-		return fmt.Errorf("swipe profiles: %w", err)
+		return nil, err
 	}
 
-	author, exists := profiles[swipe.AuthorID]
+	if result != nil {
+
+		if result.TargetID != command.TargetID || result.Action != command.Action {
+			return nil, model.ErrIdempotencyConflict
+		}
+
+		return s.ensureSwipeChat(ctx, &command, result)
+	}
+
+	profiles, err := s.profiles.GetProfilesBatch(ctx, []int64{command.AuthorID, command.TargetID}, model.MatchFilter{})
+
+	if err != nil {
+		return nil, fmt.Errorf("swipe profiles: %w", err)
+	}
+
+	author, exists := profiles[command.AuthorID]
 
 	if !exists || len(author.Missing) > 0 {
-		return model.ErrProfileIncomplete
+		return nil, model.ErrProfileIncomplete
 	}
 
-	target, exists := profiles[swipe.TargetID]
+	target, exists := profiles[command.TargetID]
 
 	if !exists {
-		return model.ErrProfileNotFound
+		return nil, model.ErrProfileNotFound
 	}
 
 	if author.ID <= 0 || target.ID <= 0 {
-		return fmt.Errorf("proto: missing profile_id for swipe")
+		return nil, fmt.Errorf("proto: missing profile_id for swipe")
 	}
 
-	matchID, err := s.repo.SaveSwipeAndMatch(ctx, swipe, author.ID, target.ID, creationReason)
+	result, err = s.repo.SaveSwipeAndMatch(ctx, &command, author.ID, target.ID)
 
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	if matchID == 0 {
-		return nil
+	if result == nil {
+		return nil, fmt.Errorf("missing swipe result")
 	}
 
-	_, _, err = s.chat.EnsureChat(ctx, matchID, swipe.AuthorID, swipe.TargetID)
+	return s.ensureSwipeChat(ctx, &command, result)
+}
 
-	if err != nil {
-		return fmt.Errorf("ensure chat for match %d: %w", matchID, err)
+func (s *SwipeService) ensureSwipeChat(ctx context.Context, swipe *model.Swipe, result *model.SwipeResult) (*model.SwipeResult, error) {
+
+	if result.Match != nil {
+		if _, _, err := s.chat.EnsureChat(ctx, result.Match.MatchID, swipe.AuthorID, swipe.TargetID); err != nil {
+			return nil, fmt.Errorf("ensure chat for match %d: %w: %w", result.Match.MatchID, model.ErrChatUnavailable, err)
+		}
 	}
 
-	return nil
+	return result, nil
 }

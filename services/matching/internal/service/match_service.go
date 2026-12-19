@@ -40,7 +40,6 @@ type MatchService struct {
 }
 
 func NewMatchService(repo MatchRepository, profiles ProfileProvider, compatibility CompatibilityService, events MatchSearchRepository) *MatchService {
-
 	return &MatchService{repo: repo, profiles: profiles, compatibility: compatibility, events: events}
 }
 

@@ -2,8 +2,7 @@ package handler
 
 import (
 	"context"
-	"dating-app/services/gateway/internal/handler/dto"
-	"encoding/json"
+	"dating-app/services/gateway/internal/httpresponse"
 	"fmt"
 	"io"
 	"log/slog"
@@ -27,23 +26,12 @@ const (
 )
 
 func writeJSON(ctx context.Context, w http.ResponseWriter, status int, payload any) {
-	body, err := json.Marshal(payload)
-	if err != nil {
-		slog.ErrorContext(ctx, "marshal response", "error", err)
-		status = http.StatusInternalServerError
-		body, _ = json.Marshal(dto.ErrorResponse{Error: dto.ErrorBody{Code: codeInternalError, Message: msgInternalError}})
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	if _, err := w.Write(body); err != nil {
-		slog.ErrorContext(ctx, "write response", "error", err)
-	}
+	httpresponse.WriteJSON(ctx, w, status, payload)
 }
 
 // writeError отдаёт ошибку; fields - ошибки по полям запроса или nil
 func writeError(ctx context.Context, w http.ResponseWriter, status int, code, message string, fields map[string]string) {
-	writeJSON(ctx, w, status, dto.ErrorResponse{Error: dto.ErrorBody{Code: code, Message: message, Fields: fields}})
+	httpresponse.WriteError(ctx, w, status, code, message, fields)
 }
 
 // writeChatMediaResponse передаёт медиа от хранилища или формирует ответ об ошибке.

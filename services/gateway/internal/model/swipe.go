@@ -9,7 +9,21 @@ const (
 )
 
 type Swipe struct {
-	TargetID int64
-	AuthorID int64
-	Action   SwipeAction
+	TargetID       int64
+	AuthorID       int64
+	Action         SwipeAction
+	IdempotencyKey string
+}
+
+type SwipeMatch struct {
+	MatchID int64
+	Created bool
+	Reason  string
+}
+
+type SwipeResult struct {
+	TargetID   int64
+	Action     SwipeAction
+	Superlikes SuperlikesBalance
+	Match      *SwipeMatch
 }

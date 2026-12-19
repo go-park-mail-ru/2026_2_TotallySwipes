@@ -4,9 +4,84 @@ import (
 	matchpb "dating-app/services/matching/api/gen/go/match/v1"
 	"dating-app/services/matching/internal/model"
 	profilepb "dating-app/services/profile/api/gen/go/profile/v1"
-	"google.golang.org/protobuf/types/known/timestamppb"
 	"strconv"
+
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
+
+func superlikesBalanceToProto(balance *model.SuperlikesBalance) *matchpb.GetSuperlikesBalanceResponse {
+
+	return &matchpb.GetSuperlikesBalanceResponse{Balance: balance.Balance, Version: balance.Version}
+}
+
+func paymentNotificationFromProto(request *matchpb.HandlePaymentNotificationRequest) (model.PaymentNotification, error) {
+
+	notification := model.PaymentNotification{
+		Event:             request.GetEvent(),
+		ProviderPaymentID: request.GetProviderPaymentId(),
+	}
+
+	switch request.GetStatus() {
+	case matchpb.SuperlikesPaymentStatus_SUPERLIKES_PAYMENT_STATUS_SUCCEEDED:
+		notification.Status = model.PaymentStatusSucceeded
+	case matchpb.SuperlikesPaymentStatus_SUPERLIKES_PAYMENT_STATUS_CANCELED:
+		notification.Status = model.PaymentStatusCanceled
+	default:
+		return model.PaymentNotification{}, model.ErrInvalidPaymentNotification
+	}
+
+	if err := notification.Validate(); err != nil {
+		return model.PaymentNotification{}, err
+	}
+
+	return notification, nil
+}
+
+func createSuperlikesPaymentFromProto(request *matchpb.CreateSuperlikesPaymentRequest) model.CreateSuperlikesPaymentInput {
+	return model.CreateSuperlikesPaymentInput{
+		Quantity:       int(request.GetQuantity()),
+		IdempotencyKey: request.GetIdempotencyKey(),
+	}
+}
+
+func superlikesMoneyToProto(amount model.Money) *matchpb.SuperlikesMoney {
+	return &matchpb.SuperlikesMoney{Value: amount.Value, Currency: amount.Currency}
+}
+
+func superlikesPriceToProto(price *model.SuperlikesPrice) *matchpb.GetSuperlikesPriceResponse {
+	return &matchpb.GetSuperlikesPriceResponse{
+		Quantity:  int32(price.Quantity),
+		UnitPrice: price.UnitPrice,
+		Amount:    superlikesMoneyToProto(price.Amount),
+	}
+}
+
+func superlikesPaymentToProto(payment *model.SuperlikesPaymentResult) *matchpb.SuperlikesPayment {
+
+	status := matchpb.SuperlikesPaymentStatus_SUPERLIKES_PAYMENT_STATUS_UNSPECIFIED
+
+	switch payment.Status {
+	case model.PaymentStatusCreating:
+		status = matchpb.SuperlikesPaymentStatus_SUPERLIKES_PAYMENT_STATUS_CREATING
+	case model.PaymentStatusPending:
+		status = matchpb.SuperlikesPaymentStatus_SUPERLIKES_PAYMENT_STATUS_PENDING
+	case model.PaymentStatusSucceeded:
+		status = matchpb.SuperlikesPaymentStatus_SUPERLIKES_PAYMENT_STATUS_SUCCEEDED
+	case model.PaymentStatusCanceled:
+		status = matchpb.SuperlikesPaymentStatus_SUPERLIKES_PAYMENT_STATUS_CANCELED
+	}
+
+	return &matchpb.SuperlikesPayment{
+		PaymentId:       payment.PaymentID,
+		Status:          status,
+		Quantity:        int32(payment.Quantity),
+		Amount:          superlikesMoneyToProto(payment.Amount),
+		ConfirmationUrl: payment.ConfirmationURL,
+		Credited:        payment.Credited,
+		Balance:         payment.Balance.Balance,
+		BalanceVersion:  payment.Balance.Version,
+	}
+}
 
 func optionalInt32(value *int) *int32 {
 
@@ -107,4 +182,30 @@ func eventsToProto(events []model.Event) []*matchpb.Event {
 	}
 
 	return result
+}
+
+func swipeResultToProto(result *model.SwipeResult) *matchpb.SwipeResponse {
+
+	action := matchpb.SwipeAction_SWIPE_ACTION_UNSPECIFIED
+
+	switch result.Action {
+	case model.SwipeLike:
+		action = matchpb.SwipeAction_SWIPE_ACTION_LIKE
+	case model.SwipeDislike:
+		action = matchpb.SwipeAction_SWIPE_ACTION_DISLIKE
+	case model.SwipeSuperLike:
+		action = matchpb.SwipeAction_SWIPE_ACTION_SUPER_LIKE
+	}
+
+	response := &matchpb.SwipeResponse{
+		TargetUserId: result.TargetID,
+		Action:       action,
+		Superlikes:   &matchpb.SuperlikesBalance{Balance: result.Superlikes.Balance, Version: result.Superlikes.Version},
+	}
+
+	if result.Match != nil {
+		response.Match = &matchpb.SwipeMatch{MatchId: result.Match.MatchID, Created: result.Match.Created, Reason: string(result.Match.Reason)}
+	}
+
+	return response
 }
