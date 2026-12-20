@@ -270,6 +270,7 @@ message EnsureChatRequest {
   int64 match_id = 1;
   int64 first_user_id = 2;
   int64 second_user_id = 3;
+  string reason = 4;
 }
 
 message EnsureChatResponse {

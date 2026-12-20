@@ -22,7 +22,7 @@ type ChatService interface {
 	GetReports(ctx context.Context, userID int64, query model.ReportsQuery) (*model.ReportPage, error)
 	CreateReport(ctx context.Context, userID int64, in model.ReportInput) error
 	SendMedia(ctx context.Context, userID int64, command model.ChatSendMedia) (*model.ChatMessage, bool, error)
-	EnsureChat(ctx context.Context, matchID, firstUserID, secondUserID int64) (int64, bool, error)
+	EnsureChat(ctx context.Context, matchID, firstUserID, secondUserID int64, reason model.MatchCreationReason) (int64, bool, error)
 	GetSummary(ctx context.Context, userID int64) (*model.ChatSummary, error)
 	GetChat(ctx context.Context, userID, chatID int64) (*model.ChatDetails, error)
 	GetMessages(ctx context.Context, userID, chatID int64, query model.ChatMessagesQuery) (*model.ChatMessagesPage, error)
@@ -72,7 +72,8 @@ func (h *ChatHandler) EnsureChat(ctx context.Context, request *chatpb.EnsureChat
 		return nil, status.Error(codes.InvalidArgument, "missing request")
 	}
 
-	chatID, created, err := h.chat.EnsureChat(ctx, request.GetMatchId(), request.GetFirstUserId(), request.GetSecondUserId())
+	chatID, created, err := h.chat.EnsureChat(ctx, request.GetMatchId(), request.GetFirstUserId(), request.GetSecondUserId(),
+		model.MatchCreationReason(request.GetReason()))
 
 	if err != nil {
 		return nil, chatError(ctx, err)

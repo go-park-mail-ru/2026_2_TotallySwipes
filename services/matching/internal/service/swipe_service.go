@@ -109,7 +109,7 @@ func (s *SwipeService) Swipe(ctx context.Context, swipe *model.Swipe) (*model.Sw
 func (s *SwipeService) ensureSwipeChat(ctx context.Context, swipe *model.Swipe, result *model.SwipeResult) (*model.SwipeResult, error) {
 
 	if result.Match != nil {
-		if _, _, err := s.chat.EnsureChat(ctx, result.Match.MatchID, swipe.AuthorID, swipe.TargetID); err != nil {
+		if _, _, err := s.chat.EnsureChat(ctx, result.Match.MatchID, swipe.AuthorID, swipe.TargetID, result.Match.Reason); err != nil {
 			return nil, fmt.Errorf("ensure chat for match %d: %w: %w", result.Match.MatchID, model.ErrChatUnavailable, err)
 		}
 	}

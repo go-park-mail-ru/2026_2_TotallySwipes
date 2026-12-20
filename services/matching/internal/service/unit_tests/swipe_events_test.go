@@ -73,7 +73,7 @@ func TestSwipePublishesCommittedEvents(t *testing.T) {
 			}
 
 			if tc.match != nil {
-				chat.EXPECT().EnsureChat(gomock.Any(), int64(20), int64(1), int64(2)).Return(int64(30), true, tc.chatErr)
+				chat.EXPECT().EnsureChat(gomock.Any(), int64(20), int64(1), int64(2), result.Match.Reason).Return(int64(30), true, tc.chatErr)
 			}
 
 			got, err := NewSwipeService(repo, profiles, chat, publisher).Swipe(context.Background(), command)

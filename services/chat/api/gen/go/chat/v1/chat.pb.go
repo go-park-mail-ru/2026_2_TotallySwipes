@@ -2611,6 +2611,7 @@ type EnsureChatRequest struct {
 	MatchId       int64                  `protobuf:"varint,1,opt,name=match_id,json=matchId,proto3" json:"match_id,omitempty"`
 	FirstUserId   int64                  `protobuf:"varint,2,opt,name=first_user_id,json=firstUserId,proto3" json:"first_user_id,omitempty"`
 	SecondUserId  int64                  `protobuf:"varint,3,opt,name=second_user_id,json=secondUserId,proto3" json:"second_user_id,omitempty"`
+	Reason        string                 `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2664,6 +2665,13 @@ func (x *EnsureChatRequest) GetSecondUserId() int64 {
 		return x.SecondUserId
 	}
 	return 0
+}
+
+func (x *EnsureChatRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
 }
 
 type EnsureChatResponse struct {
@@ -3695,11 +3703,12 @@ const file_chat_v1_chat_proto_rawDesc = "" +
 	"\n" +
 	"message_id\x18\x03 \x01(\tR\tmessageId\"5\n" +
 	"\x10GetMediaResponse\x12!\n" +
-	"\fdownload_url\x18\x01 \x01(\tR\vdownloadUrl\"x\n" +
+	"\fdownload_url\x18\x01 \x01(\tR\vdownloadUrl\"\x90\x01\n" +
 	"\x11EnsureChatRequest\x12\x19\n" +
 	"\bmatch_id\x18\x01 \x01(\x03R\amatchId\x12\"\n" +
 	"\rfirst_user_id\x18\x02 \x01(\x03R\vfirstUserId\x12$\n" +
-	"\x0esecond_user_id\x18\x03 \x01(\x03R\fsecondUserId\"G\n" +
+	"\x0esecond_user_id\x18\x03 \x01(\x03R\fsecondUserId\x12\x16\n" +
+	"\x06reason\x18\x04 \x01(\tR\x06reason\"G\n" +
 	"\x12EnsureChatResponse\x12\x17\n" +
 	"\achat_id\x18\x01 \x01(\tR\x06chatId\x12\x18\n" +
 	"\acreated\x18\x02 \x01(\bR\acreated\"\xc0\x01\n" +

@@ -8,6 +8,16 @@ type Chat struct {
 	CreatedAt time.Time
 }
 
+type MatchCreationReason string
+
+const MatchCreationReasonSuperLike MatchCreationReason = "super_like"
+
+type CreatedChat struct {
+	ID            int64
+	Created       bool
+	SystemMessage *StoredMessage
+}
+
 type ChatMember struct {
 	ChatID      int64
 	UserID      int64

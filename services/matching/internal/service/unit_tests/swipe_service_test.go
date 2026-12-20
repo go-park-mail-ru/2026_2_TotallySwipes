@@ -32,7 +32,7 @@ func TestSwipeActionsAndChat(t *testing.T) {
 			save := repo.EXPECT().SaveSwipeAndMatch(gomock.Any(), swipe, int64(101), int64(102)).Return(result, nil).After(profileCall)
 
 			if result.Match != nil {
-				chat.EXPECT().EnsureChat(gomock.Any(), int64(20), int64(1), int64(2)).Return(int64(30), true, nil).After(save)
+				chat.EXPECT().EnsureChat(gomock.Any(), int64(20), int64(1), int64(2), result.Match.Reason).Return(int64(30), true, nil).After(save)
 			}
 
 			got, err := NewSwipeService(repo, profiles, chat, nil).Swipe(context.Background(), swipe)
@@ -55,9 +55,9 @@ func TestSwipeRetriesChatWithoutSpendingAgain(t *testing.T) {
 		profiles.EXPECT().GetProfilesBatch(gomock.Any(), []int64{1, 2}, model.MatchFilter{}).
 			Return(map[int64]model.Profile{1: profileFixture(1), 2: profileFixture(2)}, nil),
 		repo.EXPECT().SaveSwipeAndMatch(gomock.Any(), swipe, int64(101), int64(102)).Return(result, nil),
-		chat.EXPECT().EnsureChat(gomock.Any(), int64(20), int64(1), int64(2)).Return(int64(0), false, failure),
+		chat.EXPECT().EnsureChat(gomock.Any(), int64(20), int64(1), int64(2), result.Match.Reason).Return(int64(0), false, failure),
 		repo.EXPECT().GetSwipeOperation(gomock.Any(), int64(1), swipe.IdempotencyKey).Return(result, nil),
-		chat.EXPECT().EnsureChat(gomock.Any(), int64(20), int64(1), int64(2)).Return(int64(30), true, nil),
+		chat.EXPECT().EnsureChat(gomock.Any(), int64(20), int64(1), int64(2), result.Match.Reason).Return(int64(30), true, nil),
 	)
 	svc := NewSwipeService(repo, profiles, chat, nil)
 

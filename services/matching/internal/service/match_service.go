@@ -13,7 +13,7 @@ import (
 const maxSelectionBatches = 32
 
 type ChatProvider interface {
-	EnsureChat(ctx context.Context, matchID, firstUserID, secondUserID int64) (chatID int64, created bool, err error)
+	EnsureChat(ctx context.Context, matchID, firstUserID, secondUserID int64, reason model.MatchCreationReason) (chatID int64, created bool, err error)
 }
 
 type ProfileProvider interface {
