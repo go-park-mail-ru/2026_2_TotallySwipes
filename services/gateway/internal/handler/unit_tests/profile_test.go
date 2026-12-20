@@ -256,6 +256,7 @@ func TestProfileHandler_PhotoModerationErrors(t *testing.T) {
 		code   string
 	}{
 		{model.ErrPhotoRejected, http.StatusUnprocessableEntity, "PHOTO_REJECTED"},
+		{model.ErrPhotoAnimalRejected, http.StatusUnprocessableEntity, "PHOTO_ANIMAL_REJECTED"},
 		{model.ErrInvalidPhotoModerationInput, http.StatusBadRequest, "VALIDATION_ERROR"},
 		{model.ErrPhotoModerationUnavailable, http.StatusServiceUnavailable, "PHOTO_MODERATION_UNAVAILABLE"},
 		{model.ErrPhotoModerationTimeout, http.StatusServiceUnavailable, "PHOTO_MODERATION_UNAVAILABLE"},

@@ -62,6 +62,8 @@ func TestAnalyzeResponses(t *testing.T) {
 		invalid bool
 	}{
 		{name: "allowed", body: allowedResponse, want: model.PhotoModerationResult{Allowed: true}},
+		{name: "animal", body: `{"allowed":false,"nudity_detected":false,"blocked_image_match":false,"animal_detected":true,"nudity_checked":false}`, want: model.PhotoModerationResult{AnimalDetected: true}},
+		{name: "animal cannot be allowed", body: `{"allowed":true,"nudity_detected":false,"blocked_image_match":false,"animal_detected":true}`, invalid: true},
 		{name: "nudity", body: `{"allowed":false,"nudity_detected":true,"blocked_image_match":false}`, want: model.PhotoModerationResult{NudityDetected: true}},
 		{name: "reference", body: `{"allowed":false,"nudity_detected":false,"blocked_image_match":true,"phash_distance":0,"detections":[]}`, want: model.PhotoModerationResult{BlockedImageMatch: true}},
 		{name: "both", body: `{"allowed":false,"nudity_detected":true,"blocked_image_match":true}`, want: model.PhotoModerationResult{NudityDetected: true, BlockedImageMatch: true}},

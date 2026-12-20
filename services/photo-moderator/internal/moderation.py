@@ -3,6 +3,7 @@ import os
 import threading
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import cv2
 import imagehash
@@ -11,6 +12,8 @@ from fastapi import FastAPI, HTTPException, Request
 from nudenet import NudeDetector
 from PIL import Image, ImageOps, UnidentifiedImageError
 from starlette.concurrency import run_in_threadpool
+
+from internal.animal_detector import AnimalDetector
 
 
 MAX_BYTES = 5 * 1024 * 1024
@@ -50,6 +53,13 @@ async def lifespan(app):
     app.state.slot = threading.BoundedSemaphore(1)
     app.state.threshold = float(os.getenv("NUDITY_THRESHOLD", "0.6"))
     app.state.hash_distance = int(os.getenv("PHASH_MAX_DISTANCE", "6"))
+    app.state.animal_threshold = float(os.getenv("ANIMAL_THRESHOLD", "0.35"))
+
+    if not 0 < app.state.animal_threshold <= 1:
+        raise ValueError("ANIMAL_THRESHOLD must be greater than 0 and at most 1")
+
+    model_path = os.getenv("ANIMAL_MODEL_PATH", str(Path(__file__).resolve().parents[1] / "models" / "nanodet.onnx"))
+    app.state.animals = AnimalDetector(model_path, app.state.animal_threshold)
 
     if not 0 <= app.state.threshold <= 1:
         raise ValueError("NUDITY_THRESHOLD must be between 0 and 1")
@@ -81,11 +91,26 @@ def analyze(data):
     try:
         started = time.perf_counter()
         image = load_image(data)
+        animals = app.state.animals.detect(image)
+        if animals:
+            return {
+                "allowed": False,
+                "animal_detected": True,
+                "animal_detections": animals,
+                "animal_threshold": app.state.animal_threshold,
+                "nudity_checked": False,
+                "nudity_detected": False,
+                "blocked_image_match": False,
+                "phash_distance": None,
+                "detections": [],
+                "blocked_detections": [],
+                "elapsed_ms": round((time.perf_counter() - started) * 1000, 2),
+            }
+
         distance = None
         if app.state.reference_hash is not None:
             distance = int(imagehash.phash(image, hash_size=HASH_SIZE) - app.state.reference_hash)
 
-        # Уменьшаем изображение до передачи в модель, чтобы не создавать большие копии.
         image.thumbnail((1280, 1280))
         pixels = cv2.cvtColor(np.asarray(image), cv2.COLOR_RGB2BGR)
         detections = app.state.detector.detect(pixels)
@@ -98,6 +123,10 @@ def analyze(data):
 
         return {
             "allowed": not blocked and not similar,
+            "animal_detected": False,
+            "animal_detections": [],
+            "animal_threshold": app.state.animal_threshold,
+            "nudity_checked": True,
             "nudity_detected": bool(blocked),
             "blocked_image_match": similar,
             "phash_distance": distance,

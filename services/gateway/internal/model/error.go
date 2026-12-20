@@ -4,6 +4,7 @@ import "errors"
 
 var (
 	ErrPhotoRejected                  = errors.New("photo rejected by moderation")
+	ErrPhotoAnimalRejected            = errors.New("photo rejected: cat or dog detected")
 	ErrInvalidPhotoModerationInput    = errors.New("invalid photo moderation input")
 	ErrPhotoModerationUnavailable     = errors.New("photo moderation unavailable")
 	ErrPhotoModerationQueueFull       = errors.New("photo moderation queue full")

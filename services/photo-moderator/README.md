@@ -2,18 +2,37 @@
 
 HTTP-сервис: NudeNet 320n проверяет выбранные категории наготы, ImageHash сравнивает pHash с тестовым запрещённым изображением. Profile синхронно вызывает его перед сохранением новой фотографии в MinIO.
 
+Сначала NanoDet проверяет наличие кошки или собаки. При обнаружении сразу возвращается отказ (`animal_detected: true`, `nudity_checked: false`), NudeNet и pHash не запускаются. Если животных нет, выполняются прежние проверки наготы и сходства с эталоном. В ответ добавлены `animal_detections` с классами и оценками; остальные поля сохранены. `nudity_detected: false` при `nudity_checked: false` означает пропуск этапа, а не успешную проверку наготы.
+
+`ANIMAL_THRESHOLD=0.35` — начальный порог, `ANIMAL_MODEL_PATH` — путь к ONNX-модели (по умолчанию `models/nanodet.onnx` в корне сервиса). При отсутствии или ошибке загрузки модели сервис не запускается. Модель и Apache-2.0 лицензия скачиваются при сборке Docker через `internal/download_model.py` из фиксированной ревизии OpenCV Zoo; в работающем контейнере сеть для этого не нужна. [Источник модели](https://github.com/opencv/opencv_zoo/tree/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/object_detection_nanodet).
+
+Для запуска без Docker сначала выполните `python internal/download_model.py` в каталоге сервиса. Тесты: `python -m unittest discover -s unit_tests -v`. PyTorch не требуется, используется имеющийся OpenCV DNN на CPU.
+
+Публичные примеры кошки и собаки при пробном запуске попали под запрет животных с оценками около 0.59. При этом собака была ошибочно классифицирована как кошка: правило блокировки одинаковое, но это показывает ограничение точности. Это не оценка качества на выборке. Замеры трёх файлов ниже относятся к прежней версии без NanoDet.
+
+## Структура
+
+- `cmd/app.py` — точка входа ASGI-приложения.
+- `internal/moderation.py` — HTTP-ручки, загрузка моделей и порядок проверок.
+- `internal/animal_detector.py` — запуск NanoDet.
+- `internal/download_model.py` — загрузка модели при сборке.
+- `unit_tests/` — тесты.
+
+Локальный запуск из каталога сервиса: `python -m uvicorn app:app --app-dir cmd --host 127.0.0.1 --port 8090`.
+
 ## Локальная проверка
 
 Из корня репозитория, при запущенном Docker:
 
 ```bash
-docker compose -f docker-compose.photo-moderation.yml up -d --build --wait
-bash scripts/photo-moderation/check.sh
-docker stats --no-stream totallyswipes-photo-test-photo-moderator-1
-docker compose -f docker-compose.photo-moderation.yml down
+docker build -f services/photo-moderator/Dockerfile -t totallyswipes/photo-moderator:test .
+docker run --rm -d --name photo-moderator-test --cpus=0.5 --memory=512m -p 127.0.0.1:8090:8080 totallyswipes/photo-moderator:test
+curl --data-binary @photo.jpg -H 'Content-Type: application/octet-stream' http://127.0.0.1:8090/analyze
+docker stats --no-stream photo-moderator-test
+docker stop photo-moderator-test
 ```
 
-Эталон уточки подключается из `utka.webp` только для локального теста. Фотографии не включаются в образ и не отправляются во внешние API. Ответы сохраняются в `arifacts/photo-moderation/<дата>/`.
+Замените `photo.jpg` на свою фотографию и дождитесь готовности `GET /health`. Для проверки pHash можно дополнительно подключить файл через `-v /absolute/path/utka.webp:/references/duck.webp:ro -e BLOCKED_IMAGE_PATH=/references/duck.webp` при запуске контейнера. Фотографии не включаются в образ и не отправляются во внешние API.
 
 Проверка той же уточки должна дать расстояние 0. Это проверяет сравнение с эталоном, а не распознавание любых уточек. Для оценки устойчивости нужны дополнительные версии изображения после сжатия, масштабирования и обрезки.
 
@@ -47,7 +66,7 @@ Profile использует `PHOTO_MODERATION_URL` (по умолчанию `ht
 
 ## Результат проверки 20.12.2026
 
-Docker CLI установлен, но движок в среде проверки недоступен. Запуск Docker Desktop завершился ошибкой отсутствующего исполняемого файла. Поэтому проверка выполнена через Python 3.9 / Uvicorn на macOS arm64, с теми же `app.py` и прямыми зависимостями из `requirements.txt`. Сборка Docker-образа и ограничения контейнера пока не проверены. В Docker используется Python 3.11; версии транзитивных зависимостей могут отличаться.
+Docker CLI установлен, но движок в среде проверки недоступен. Запуск Docker Desktop завершился ошибкой отсутствующего исполняемого файла. Поэтому проверка выполнена через Python 3.9 / Uvicorn на macOS arm64, с той же реализацией модератора и прямыми зависимостями из `requirements.txt`. Сборка Docker-образа и ограничения контейнера пока не проверены. В Docker используется Python 3.11; версии транзитивных зависимостей могут отличаться.
 
 | Файл | allowed | Причина | Расстояние pHash | Обработка, мс | HTTP-запрос, мс |
 | --- | --- | --- | --- | --- | --- |
@@ -60,3 +79,5 @@ Docker CLI установлен, но движок в среде проверк�
 RSS процесса после трёх запросов: 174512 КиБ, примерно 170 МиБ. Это разовый замер, не пиковая память и не нагрузочный тест. Время запуска и загрузки модели не входит в таблицу.
 
 Пустой запрос и данные, не являющиеся изображением, дали 400; тело больше 5 МиБ дало 413. JSON-ответы: `arifacts/photo-moderation/20261220-162835/`. Три примера не подтверждают общую точность модели и не заменяют проверку на более широкой выборке.
+
+Отказ из-за кошки или собаки возвращается браузеру как HTTP 422 `PHOTO_ANIMAL_REJECTED` с сообщением «На фотографии обнаружена кошка или собака. Загрузите фотографию без животных». Python-модератор при успешном анализе отвечает HTTP 200 и `allowed: false`, `animal_detected: true`; Profile преобразует это в отдельную доменную ошибку. Это отказ в загрузке фотографии, не блокировка аккаунта.

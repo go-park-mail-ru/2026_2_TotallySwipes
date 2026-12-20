@@ -11,9 +11,13 @@ COPY services/photo-moderator/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt \
     && useradd --uid 10001 --create-home moderator
 
-COPY services/photo-moderator/app.py .
+COPY services/photo-moderator/internal/download_model.py ./internal/download_model.py
+RUN python internal/download_model.py
+
+COPY services/photo-moderator/internal ./internal
+COPY services/photo-moderator/cmd ./cmd
 
 USER moderator
 EXPOSE 8080
 
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8080", "--workers", "1", "--no-access-log"]
+CMD ["python", "-m", "uvicorn", "app:app", "--app-dir", "cmd", "--host", "0.0.0.0", "--port", "8080", "--workers", "1", "--no-access-log"]

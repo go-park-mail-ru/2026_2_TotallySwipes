@@ -15,6 +15,7 @@ import (
 
 // Все ошибки, которые различает services/gateway/internal/handler/errors.go, должны переживать gRPC.
 var gatewayErrors = []error{
+	model.ErrPhotoAnimalRejected,
 	model.ErrPhotoRejected, model.ErrInvalidPhotoModerationInput, model.ErrPhotoModerationUnavailable,
 	model.ErrPhotoModerationQueueFull, model.ErrPhotoModerationTimeout, model.ErrInvalidPhotoModerationResponse,
 	model.ErrInvalidEventResults, model.ErrNoEvents, model.ErrResultAlreadySubmitted, model.ErrSearchStateConflict,

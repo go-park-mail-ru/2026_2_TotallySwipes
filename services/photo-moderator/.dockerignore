@@ -1,3 +1,6 @@
 *
 !requirements.txt
-!app.py
+!cmd/
+!cmd/*.py
+!internal/
+!internal/*.py

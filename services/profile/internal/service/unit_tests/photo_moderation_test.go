@@ -46,6 +46,7 @@ func TestAddPhotoStopsOnModerationFailure(t *testing.T) {
 		want   error
 	}{
 		{name: "nudity", result: &model.PhotoModerationResult{NudityDetected: true}, want: model.ErrPhotoRejected},
+		{name: "animal", result: &model.PhotoModerationResult{AnimalDetected: true}, want: model.ErrPhotoAnimalRejected},
 		{name: "reference", result: &model.PhotoModerationResult{BlockedImageMatch: true}, want: model.ErrPhotoRejected},
 		{name: "unavailable", err: model.ErrPhotoModerationUnavailable, want: model.ErrPhotoModerationUnavailable},
 		{name: "full", err: model.ErrPhotoModerationQueueFull, want: model.ErrPhotoModerationQueueFull},

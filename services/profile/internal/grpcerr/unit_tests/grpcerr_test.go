@@ -15,6 +15,7 @@ import (
 
 // Все доменные ошибки сервиса должны переживать gRPC.
 var gatewayErrors = []error{
+	model.ErrPhotoAnimalRejected,
 	model.ErrPhotoRejected, model.ErrInvalidPhotoModerationInput, model.ErrPhotoModerationUnavailable,
 	model.ErrPhotoModerationQueueFull, model.ErrPhotoModerationTimeout, model.ErrInvalidPhotoModerationResponse,
 	model.ErrInvalidCoordinates, model.ErrLocationRequired, model.ErrLocationPreviewUnavailable, model.ErrLocationNotFound, model.ErrCityNotFound, model.ErrGeocoderTimeout, model.ErrGeocoderUnavailable, model.ErrGeocoderQuotaExceeded, model.ErrUnknownTag, model.ErrInvalidFeedRequest, model.ErrInvalidMatchesRequest, model.ErrInvalidTestRequest, model.ErrInvalidAnswers, model.ErrProfileRequired, model.ErrPhotoLimit, model.ErrLastPhoto, model.ErrPhotoNotFound, model.ErrPhotoOrderMismatch, model.ErrTestNotFound, model.ErrTestResultNotFound, model.ErrProfileNotFound, model.ErrNotFound, model.ErrInvalidPhotoStorageKey,

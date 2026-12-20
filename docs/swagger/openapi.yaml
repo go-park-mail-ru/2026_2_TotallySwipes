@@ -635,10 +635,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TestError'
-              example:
-                error:
-                  code: PHOTO_REJECTED
-                  message: Фотография не прошла модерацию
+              examples:
+                animal:
+                  value:
+                    error:
+                      code: PHOTO_ANIMAL_REJECTED
+                      message: На фотографии обнаружена кошка или собака. Загрузите фотографию без животных
+                moderation:
+                  value:
+                    error:
+                      code: PHOTO_REJECTED
+                      message: Фотография не прошла модерацию
         '413':
           description: Слишком большой запрос
         '500':

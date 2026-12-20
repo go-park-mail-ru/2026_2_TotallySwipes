@@ -106,6 +106,10 @@ func (s *ProfileService) AddPhoto(ctx context.Context, userID int64, upload mode
 		return nil, model.ErrInvalidPhotoModerationResponse
 	}
 
+	if result.AnimalDetected {
+		return nil, model.ErrPhotoAnimalRejected
+	}
+
 	if !result.Allowed {
 		return nil, model.ErrPhotoRejected
 	}

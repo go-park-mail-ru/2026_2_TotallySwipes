@@ -24,6 +24,7 @@ services:
     mem_limit: 512m
     environment:
       NUDITY_THRESHOLD: "0.6"
+      ANIMAL_THRESHOLD: "0.35"
       PHASH_MAX_DISTANCE: "6"
     networks: [backend]
     healthcheck:
