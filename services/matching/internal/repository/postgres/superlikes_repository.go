@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"time"
 
 	"dating-app/services/matching/internal/model"
 )
@@ -104,6 +105,52 @@ const completeSuperlikesPaymentQuery = `
         credited_at = CASE WHEN $3 = 'succeeded' THEN statement_timestamp() ELSE NULL END,
         updated_at = statement_timestamp()
     WHERE id = $1`
+
+// Выбранным платежам сдвигается updated_at: следующая порция начнётся с других строк,
+// а соседняя реплика не проверит те же платежи. Пауза растёт с возрастом платежа.
+const claimPendingPaymentsQuery = `
+    UPDATE public.superlike_payment
+    SET updated_at = clock_timestamp()
+    WHERE id IN (
+        SELECT id FROM public.superlike_payment
+        WHERE status = 'pending'
+          AND updated_at <= clock_timestamp()
+              - GREATEST(make_interval(secs => $1), (updated_at - created_at) / 10)
+        ORDER BY updated_at, id
+        LIMIT $2
+        FOR UPDATE SKIP LOCKED
+    )
+    RETURNING provider_payment_id`
+
+// ClaimPendingPayments возвращает внешние ID платежей, которые пора сверить с ЮKassa.
+func (r *SuperlikesRepository) ClaimPendingPayments(ctx context.Context, minDelay time.Duration, limit int) ([]string, error) {
+
+	rows, err := r.db.QueryContext(ctx, claimPendingPaymentsQuery, minDelay.Seconds(), limit)
+
+	if err != nil {
+		return nil, fmt.Errorf("claim pending payments: query: %w", err)
+	}
+	defer rows.Close()
+
+	var ids []string
+
+	for rows.Next() {
+
+		var id string
+
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("claim pending payments: scan: %w", err)
+		}
+
+		ids = append(ids, id)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("claim pending payments: rows: %w", err)
+	}
+
+	return ids, nil
+}
 
 func (r *SuperlikesRepository) ApplyPaymentNotification(ctx context.Context, provider model.ProviderPayment) (*model.SuperlikesBalanceChange, error) {
 

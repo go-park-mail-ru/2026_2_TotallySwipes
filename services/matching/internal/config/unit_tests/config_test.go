@@ -91,7 +91,7 @@ func TestYooKassaConfig(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://localhost/test")
 	t.Setenv("TIMEPAD_API_TOKEN", "test-token")
 
-	for _, key := range []string{"YOOKASSA_BASE_URL", "YOOKASSA_HTTP_CLIENT_TIMEOUT", "YOOKASSA_WEBHOOK_URL", "YOOKASSA_RETURN_URL"} {
+	for _, key := range []string{"YOOKASSA_BASE_URL", "YOOKASSA_HTTP_CLIENT_TIMEOUT", "YOOKASSA_POLL_INTERVAL", "YOOKASSA_WEBHOOK_URL", "YOOKASSA_RETURN_URL"} {
 		t.Setenv(key, "")
 	}
 
@@ -103,6 +103,7 @@ func TestYooKassaConfig(t *testing.T) {
 
 	if cfg.YooKassaShopID != "test-shop" || cfg.YooKassaSecretKey != "test-secret" ||
 		cfg.YooKassaBaseURL != "https://api.yookassa.ru/v3" || cfg.YooKassaTimeout != 5*time.Second ||
+		cfg.YooKassaPollInterval != 15*time.Second ||
 		cfg.YooKassaWebhookURL != "https://totally-swipes.ru/api/v1/payments/webhook" ||
 		cfg.YooKassaReturnURL != "https://totally-swipes.ru/feed" {
 		t.Fatal("unexpected YooKassa defaults")
@@ -110,11 +111,13 @@ func TestYooKassaConfig(t *testing.T) {
 
 	t.Setenv("YOOKASSA_BASE_URL", "https://payments.example/v3")
 	t.Setenv("YOOKASSA_HTTP_CLIENT_TIMEOUT", "8s")
+	t.Setenv("YOOKASSA_POLL_INTERVAL", "40s")
 	t.Setenv("YOOKASSA_WEBHOOK_URL", "https://app.example/webhook")
 	t.Setenv("YOOKASSA_RETURN_URL", "https://app.example/return")
 	cfg, err = config.Load()
 
-	if err != nil || cfg.YooKassaTimeout != 8*time.Second || cfg.YooKassaBaseURL != "https://payments.example/v3" ||
+	if err != nil || cfg.YooKassaTimeout != 8*time.Second || cfg.YooKassaPollInterval != 40*time.Second ||
+		cfg.YooKassaBaseURL != "https://payments.example/v3" ||
 		cfg.YooKassaWebhookURL != "https://app.example/webhook" || cfg.YooKassaReturnURL != "https://app.example/return" {
 		t.Fatalf("YooKassa overrides not applied: %v", err)
 	}

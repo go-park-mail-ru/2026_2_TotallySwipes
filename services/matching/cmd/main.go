@@ -232,5 +232,19 @@ func run(ctx context.Context, cfg *config.Config) error {
 		ReadHeaderTimeout: cfg.MetricsReadHeaderTimeout,
 	}
 
+	pollCtx, stopPolling := context.WithCancel(ctx)
+	pollingDone := make(chan struct{})
+
+	go func() {
+		defer close(pollingDone)
+		superlikes.RunPaymentPolling(pollCtx, cfg.YooKassaPollInterval)
+	}()
+
+	// Дожидаемся опроса до закрытия соединений с PostgreSQL и Chat.
+	defer func() {
+		stopPolling()
+		<-pollingDone
+	}()
+
 	return serveGRPC(ctx, server, metricsServer, listener, cfg.ShutdownTimeout, healthServer.Shutdown)
 }

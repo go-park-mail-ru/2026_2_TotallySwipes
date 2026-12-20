@@ -13,6 +13,7 @@ import (
 	context "context"
 	model "dating-app/services/matching/internal/model"
 	reflect "reflect"
+	time "time"
 
 	gomock "go.uber.org/mock/gomock"
 )
@@ -108,6 +109,21 @@ func (m *MockSuperlikesRepository) ApplyPaymentNotification(ctx context.Context,
 func (mr *MockSuperlikesRepositoryMockRecorder) ApplyPaymentNotification(ctx, payment any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ApplyPaymentNotification", reflect.TypeOf((*MockSuperlikesRepository)(nil).ApplyPaymentNotification), ctx, payment)
+}
+
+// ClaimPendingPayments mocks base method.
+func (m *MockSuperlikesRepository) ClaimPendingPayments(ctx context.Context, minDelay time.Duration, limit int) ([]string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ClaimPendingPayments", ctx, minDelay, limit)
+	ret0, _ := ret[0].([]string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ClaimPendingPayments indicates an expected call of ClaimPendingPayments.
+func (mr *MockSuperlikesRepositoryMockRecorder) ClaimPendingPayments(ctx, minDelay, limit any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ClaimPendingPayments", reflect.TypeOf((*MockSuperlikesRepository)(nil).ClaimPendingPayments), ctx, minDelay, limit)
 }
 
 // CreatePayment mocks base method.

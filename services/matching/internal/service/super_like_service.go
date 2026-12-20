@@ -40,6 +40,7 @@ type SuperlikesRepository interface {
 	GetPayment(ctx context.Context, userID, paymentID int64) (*model.StoredSuperlikesPayment, error)
 	SaveProviderPayment(ctx context.Context, userID, paymentID int64, payment model.ProviderPayment) (*model.StoredSuperlikesPayment, error)
 	ApplyPaymentNotification(ctx context.Context, payment model.ProviderPayment) (*model.SuperlikesBalanceChange, error)
+	ClaimPendingPayments(ctx context.Context, minDelay time.Duration, limit int) ([]string, error)
 }
 
 func NewSuperlikesService(repo SuperlikesRepository, payments PaymentProvider, returnURL string, publisher EventPublisher) *SuperlikesService {
@@ -62,22 +63,44 @@ func (s *SuperlikesService) HandlePaymentNotification(ctx context.Context, notif
 		return err
 	}
 
-	payment, err := s.payments.GetPayment(ctx, notification.ProviderPaymentID)
+	payment, err := s.fetchPayment(ctx, notification.ProviderPaymentID)
 
 	if err != nil {
 		return err
 	}
 
-	if payment == nil {
-		return model.ErrInvalidPaymentProviderResponse
-	}
-
-	if payment.ID != notification.ProviderPaymentID || payment.Status != notification.Status ||
-		payment.LocalPaymentID <= 0 || payment.Status == model.PaymentStatusSucceeded && !payment.Paid {
+	if payment.Status != notification.Status {
 		return model.ErrInvalidPaymentNotification
 	}
 
-	change, err := s.repo.ApplyPaymentNotification(ctx, *payment)
+	return s.applyPayment(ctx, *payment)
+}
+
+// fetchPayment получает платёж из ЮKassa и проверяет его ID, номер покупки и признак оплаты.
+func (s *SuperlikesService) fetchPayment(ctx context.Context, providerPaymentID string) (*model.ProviderPayment, error) {
+
+	payment, err := s.payments.GetPayment(ctx, providerPaymentID)
+
+	if err != nil {
+		return nil, err
+	}
+
+	if payment == nil {
+		return nil, model.ErrInvalidPaymentProviderResponse
+	}
+
+	if payment.ID != providerPaymentID || payment.LocalPaymentID <= 0 ||
+		payment.Status == model.PaymentStatusSucceeded && !payment.Paid {
+		return nil, model.ErrInvalidPaymentNotification
+	}
+
+	return payment, nil
+}
+
+// applyPayment сохраняет конечный статус; повторный вызов баланс не меняет.
+func (s *SuperlikesService) applyPayment(ctx context.Context, payment model.ProviderPayment) error {
+
+	change, err := s.repo.ApplyPaymentNotification(ctx, payment)
 
 	if err != nil {
 		return err

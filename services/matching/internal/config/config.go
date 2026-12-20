@@ -23,6 +23,7 @@ type Config struct {
 	YooKassaShopID           string
 	YooKassaSecretKey        string
 	YooKassaTimeout          time.Duration
+	YooKassaPollInterval     time.Duration
 	YooKassaWebhookURL       string
 	YooKassaReturnURL        string
 	ConnectTimeout           time.Duration
@@ -56,21 +57,22 @@ func Load() (*Config, error) {
 			Addr:               r.str("REDIS_ADDR", "localhost:6379"),
 			EventRepositoryTTL: r.positiveDuration("EVENT_SEARCH_TTL", 48*time.Hour),
 		},
-		ProfileGRPCAddr:    r.str("PROFILE_GRPC_ADDR", "profile:50051"),
-		ChatGRPCAddr:       r.str("CHAT_GRPC_ADDR", "chat:50051"),
-		OnlineConfAddr:     r.str("ONLINECONF_GRPC_ADDR", "onlineconf:50051"),
-		TimepadBaseURL:     r.str("TIMEPAD_BASE_URL", "https://api.timepad.ru/v1/events.json"),
-		TimepadToken:       r.required("TIMEPAD_API_TOKEN"),
-		TimepadTimeout:     r.positiveDuration("TIMEPAD_HTTP_CLIENT_TIMEOUT", 5*time.Second),
-		YooKassaBaseURL:    r.str("YOOKASSA_BASE_URL", "https://api.yookassa.ru/v3"),
-		YooKassaShopID:     r.required("YOOKASSA_SHOP_ID"),
-		YooKassaSecretKey:  r.required("YOOKASSA_SECRET_KEY"),
-		YooKassaTimeout:    r.positiveDuration("YOOKASSA_HTTP_CLIENT_TIMEOUT", 5*time.Second),
-		YooKassaWebhookURL: r.str("YOOKASSA_WEBHOOK_URL", "https://totally-swipes.ru/api/v1/payments/webhook"),
-		YooKassaReturnURL:  r.str("YOOKASSA_RETURN_URL", "https://totally-swipes.ru/feed"),
-		ConnectTimeout:     r.positiveDuration("CONNECT_TIMEOUT", 5*time.Second),
-		ShutdownTimeout:    r.positiveDuration("SHUTDOWN_TIMEOUT", 10*time.Second),
-		LogDir:             r.str("LOG_DIR", "./logs/matching"),
+		ProfileGRPCAddr:      r.str("PROFILE_GRPC_ADDR", "profile:50051"),
+		ChatGRPCAddr:         r.str("CHAT_GRPC_ADDR", "chat:50051"),
+		OnlineConfAddr:       r.str("ONLINECONF_GRPC_ADDR", "onlineconf:50051"),
+		TimepadBaseURL:       r.str("TIMEPAD_BASE_URL", "https://api.timepad.ru/v1/events.json"),
+		TimepadToken:         r.required("TIMEPAD_API_TOKEN"),
+		TimepadTimeout:       r.positiveDuration("TIMEPAD_HTTP_CLIENT_TIMEOUT", 5*time.Second),
+		YooKassaBaseURL:      r.str("YOOKASSA_BASE_URL", "https://api.yookassa.ru/v3"),
+		YooKassaShopID:       r.required("YOOKASSA_SHOP_ID"),
+		YooKassaSecretKey:    r.required("YOOKASSA_SECRET_KEY"),
+		YooKassaTimeout:      r.positiveDuration("YOOKASSA_HTTP_CLIENT_TIMEOUT", 5*time.Second),
+		YooKassaPollInterval: r.positiveDuration("YOOKASSA_POLL_INTERVAL", 15*time.Second),
+		YooKassaWebhookURL:   r.str("YOOKASSA_WEBHOOK_URL", "https://totally-swipes.ru/api/v1/payments/webhook"),
+		YooKassaReturnURL:    r.str("YOOKASSA_RETURN_URL", "https://totally-swipes.ru/feed"),
+		ConnectTimeout:       r.positiveDuration("CONNECT_TIMEOUT", 5*time.Second),
+		ShutdownTimeout:      r.positiveDuration("SHUTDOWN_TIMEOUT", 10*time.Second),
+		LogDir:               r.str("LOG_DIR", "./logs/matching"),
 	}
 
 	metricsPort, metricsErr := strconv.Atoi(cfg.MetricsAddr)
