@@ -29,7 +29,7 @@ func TestProfileServicePhotoFiles(t *testing.T) {
 			repo := NewMockProfileRepository(ctrl)
 			files := NewMockPhotoStorage(ctrl)
 			urls := NewMockPhotoURLProvider(ctrl)
-			svc := NewProfileService(repo, urls, files, nil)
+			svc := NewProfileService(repo, urls, files, nil, allowingModerator(ctrl))
 			ctx := context.Background()
 			upload := model.PhotoUpload{Data: []byte("a"), Ext: ".jpg"}
 			var ordered []any
@@ -82,7 +82,7 @@ func TestProfileService_AddPhoto_CleanupWithoutCancellation(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	repo := NewMockProfileRepository(ctrl)
 	files := NewMockPhotoStorage(ctrl)
-	svc := NewProfileService(repo, NewMockPhotoURLProvider(ctrl), files, nil)
+	svc := NewProfileService(repo, NewMockPhotoURLProvider(ctrl), files, nil, allowingModerator(ctrl))
 	type requestKey struct{}
 	ctx, cancel := context.WithCancel(context.WithValue(context.Background(), requestKey{}, "request-id"))
 	defer cancel()
@@ -116,7 +116,7 @@ func TestProfileService_GetMyProfile_StopsOnSecondURLError(t *testing.T) {
 	repo.EXPECT().GetByUserIDCurrentProfile(ctx, int64(7)).Return(&model.Profile{Photos: []model.Photo{{StorageKey: "1.jpg"}, {StorageKey: "2.jpg"}, {StorageKey: "3.jpg"}}}, nil).Times(1)
 	urls.EXPECT().GetPhotoURL(ctx, "1.jpg").Return("https://example.com/1.jpg", nil).Times(1)
 	urls.EXPECT().GetPhotoURL(ctx, "2.jpg").Return("", failure).Times(1)
-	svc := NewProfileService(repo, urls, nil, nil)
+	svc := NewProfileService(repo, urls, nil, nil, nil)
 	// Act
 	got, err := svc.GetMyProfile(ctx, 7)
 	// Assert
@@ -148,7 +148,7 @@ func TestProfileService_UpdateProfile(t *testing.T) {
 			if tc.patchErr == nil {
 				repo.EXPECT().GetByUserIDCurrentProfile(ctx, int64(7)).After(update).Return(profile, tc.readErr).Times(1)
 			}
-			svc := NewProfileService(repo, urls, nil, nil)
+			svc := NewProfileService(repo, urls, nil, nil, nil)
 			// Act
 			got, err := svc.UpdateProfile(ctx, 7, patch)
 			// Assert

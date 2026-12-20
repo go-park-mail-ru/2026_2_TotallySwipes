@@ -14,6 +14,25 @@ x-go-service: &go-service
     start_period: 15s
 
 services:
+  photo-moderator:
+    image: ${IMAGE_PREFIX:-totallyswipes}/photo-moderator:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: services/photo-moderator/Dockerfile
+    restart: unless-stopped
+    cpus: 0.5
+    mem_limit: 512m
+    environment:
+      NUDITY_THRESHOLD: "0.6"
+      PHASH_MAX_DISTANCE: "6"
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+
   postgres:
     image: postgis/postgis:16-3.6
     restart: unless-stopped
@@ -91,6 +110,7 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT-http://tempo:4317}
       GRPC_PORT: "50051"
       ONLINECONF_GRPC_ADDR: onlineconf-${DEPLOYMENT_ID:-local}:50051
+      PHOTO_MODERATION_URL: http://photo-moderator:8080/analyze
     networks:
       backend:
         aliases: ["profile-${DEPLOYMENT_ID:-local}"]
@@ -104,6 +124,8 @@ services:
         condition: service_started
       onlineconf:
         condition: service_started
+      photo-moderator:
+        condition: service_healthy
 
   matching:
     <<: *go-service

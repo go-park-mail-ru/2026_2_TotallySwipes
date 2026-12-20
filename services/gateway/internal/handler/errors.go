@@ -22,6 +22,12 @@ var domainErrors = []struct {
 	err error
 	api apiError
 }{
+	{model.ErrPhotoRejected, apiError{http.StatusUnprocessableEntity, "PHOTO_REJECTED", "Фотография не прошла модерацию", nil}},
+	{model.ErrInvalidPhotoModerationInput, apiError{http.StatusBadRequest, codeValidationError, msgInvalidData, map[string]string{"photo": "Некорректное изображение"}}},
+	{model.ErrPhotoModerationUnavailable, apiError{http.StatusServiceUnavailable, "PHOTO_MODERATION_UNAVAILABLE", "Проверка фотографии временно недоступна. Попробуйте позже", nil}},
+	{model.ErrPhotoModerationQueueFull, apiError{http.StatusServiceUnavailable, "PHOTO_MODERATION_UNAVAILABLE", "Проверка фотографии временно недоступна. Попробуйте позже", nil}},
+	{model.ErrPhotoModerationTimeout, apiError{http.StatusServiceUnavailable, "PHOTO_MODERATION_UNAVAILABLE", "Проверка фотографии временно недоступна. Попробуйте позже", nil}},
+	{model.ErrInvalidPhotoModerationResponse, apiError{http.StatusServiceUnavailable, "PHOTO_MODERATION_UNAVAILABLE", "Проверка фотографии временно недоступна. Попробуйте позже", nil}},
 	{model.ErrSuperlikesUnavailable, apiError{http.StatusServiceUnavailable, "SUPERLIKES_UNAVAILABLE", "Операция временно недоступна", nil}},
 	{model.ErrInvalidEventResults, apiError{http.StatusBadRequest, codeValidationError, "Некорректный список понравившихся событий", nil}},
 	{model.ErrNoEvents, apiError{http.StatusConflict, "NO_EVENTS", "Нет подходящих событий", nil}},

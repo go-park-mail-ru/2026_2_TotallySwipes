@@ -31,6 +31,12 @@ type entry struct {
 // registry - соответствие доменных ошибок кодам; выигрывает первая совпавшая по errors.Is,
 // поэтому общий model.ErrNotFound стоит последним.
 var registry = []entry{
+	{model.ErrPhotoRejected, codes.InvalidArgument, "PHOTO_REJECTED"},
+	{model.ErrInvalidPhotoModerationInput, codes.InvalidArgument, "INVALID_PHOTO_MODERATION_INPUT"},
+	{model.ErrPhotoModerationUnavailable, codes.Unavailable, "PHOTO_MODERATION_UNAVAILABLE"},
+	{model.ErrPhotoModerationQueueFull, codes.ResourceExhausted, "PHOTO_MODERATION_QUEUE_FULL"},
+	{model.ErrPhotoModerationTimeout, codes.DeadlineExceeded, "PHOTO_MODERATION_TIMEOUT"},
+	{model.ErrInvalidPhotoModerationResponse, codes.Unavailable, "INVALID_PHOTO_MODERATION_RESPONSE"},
 	{model.ErrSessionNotOpened, codes.Unavailable, "SESSION_NOT_OPENED"},
 
 	{model.ErrEmailAlreadyExists, codes.AlreadyExists, "EMAIL_ALREADY_EXISTS"},

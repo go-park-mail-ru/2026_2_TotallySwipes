@@ -28,6 +28,7 @@ jobs:
           - service: chat
           - service: gateway
           - service: onlineconf
+          - service: photo-moderator
     steps:
       - uses: actions/checkout@v4
 

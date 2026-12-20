@@ -213,9 +213,8 @@ func (c *wsConnection) enqueue(ctx context.Context, payload []byte) error {
 }
 
 func (h *WSHandler) writeLoop(ctx context.Context, connection *wsConnection) error {
-
-	tiсker := time.NewTicker(h.cfg.PingInterval)
-	defer tiсker.Stop()
+	ticker := time.NewTicker(h.cfg.PingInterval)
+	defer ticker.Stop()
 
 	for {
 		select {
@@ -230,7 +229,7 @@ func (h *WSHandler) writeLoop(ctx context.Context, connection *wsConnection) err
 			if err := connection.conn.WriteMessage(websocket.TextMessage, payload); err != nil {
 				return err
 			}
-		case <-tiсker.C:
+		case <-ticker.C:
 			if err := connection.conn.WriteControl(websocket.PingMessage, nil, time.Now().Add(h.cfg.WriteTimeout)); err != nil {
 				return err
 			}

@@ -3,6 +3,13 @@ package model
 import "errors"
 
 var (
+	ErrPhotoRejected                  = errors.New("photo rejected by moderation")
+	ErrInvalidPhotoModerationInput    = errors.New("invalid photo moderation input")
+	ErrPhotoModerationUnavailable     = errors.New("photo moderation unavailable")
+	ErrPhotoModerationQueueFull       = errors.New("photo moderation queue full")
+	ErrPhotoModerationTimeout         = errors.New("photo moderation timeout")
+	ErrInvalidPhotoModerationResponse = errors.New("invalid photo moderation response")
+
 	ErrNotFound               = errors.New("not found")
 	ErrLocationRequired       = errors.New("location required")
 	ErrInvalidFeedRequest     = errors.New("invalid feed request")

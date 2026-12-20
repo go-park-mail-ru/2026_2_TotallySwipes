@@ -132,7 +132,6 @@ func mediaInfoFromProbe(data []byte, mediaType model.ChatMessageType) (*model.Me
 	for _, stream := range probe.Streams {
 
 		switch stream.Type {
-
 		case streamTypeAudio:
 			audio = true
 
@@ -164,8 +163,6 @@ func mediaInfoFromProbe(data []byte, mediaType model.ChatMessageType) (*model.Me
 		return nil, model.ErrUnsupportedMedia
 	}
 
-	// WebM из MediaRecorder может не содержать длительность в заголовке.
-	// В этом случае определяем её по временным отметкам пакетов.
 	if duration <= 0 || math.IsNaN(duration) || math.IsInf(duration, 0) {
 		start, end := math.Inf(1), math.Inf(-1)
 
@@ -193,7 +190,6 @@ func mediaInfoFromProbe(data []byte, mediaType model.ChatMessageType) (*model.Me
 	}
 
 	prefix := audioMIMEPrefix
-
 	if mediaType == model.ChatMessageTypeVideoNote {
 		prefix = videoMIMEPrefix
 	} else if mediaType != model.ChatMessageTypeVoice {
@@ -204,7 +200,6 @@ func mediaInfoFromProbe(data []byte, mediaType model.ChatMessageType) (*model.Me
 	contentType := ""
 
 	switch {
-
 	case strings.Contains(formats, formatSeparator+formatWebM+formatSeparator):
 		contentType = prefix + formatWebM
 

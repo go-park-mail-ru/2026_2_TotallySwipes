@@ -575,6 +575,8 @@ paths:
       description: >-
         Одно фото в части photo multipart/form-data, добавляется в конец списка.
         Загружается сразу при выборе; ошибка касается только этого фото.
+        До сохранения синхронно проверяется локальным модератором.
+        При отказе модерации или ошибке проверки файл не сохраняется.
       requestBody:
         required: true
         content:
@@ -589,7 +591,22 @@ paths:
                   description: JPEG, PNG или WebP, не больше 5 МБ.
       responses:
         '503':
-          "$ref": "#/components/responses/AuthUnavailable"
+          description: Проверка авторизации или модерация фотографии временно недоступна, в том числе при заполненной очереди проверки
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestError'
+              examples:
+                moderation:
+                  value:
+                    error:
+                      code: PHOTO_MODERATION_UNAVAILABLE
+                      message: Проверка фотографии временно недоступна. Попробуйте позже
+                auth:
+                  value:
+                    error:
+                      code: AUTH_UNAVAILABLE
+                      message: Сервис авторизации временно недоступен
         '403':
           "$ref": "#/components/responses/CSRFInvalidWithAccountBlocked"
         '201':
@@ -612,6 +629,16 @@ paths:
                 error:
                   code: PHOTO_LIMIT
                   message: Можно загрузить не больше 6 фотографий
+        '422':
+          description: Фотография не прошла модерацию
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestError'
+              example:
+                error:
+                  code: PHOTO_REJECTED
+                  message: Фотография не прошла модерацию
         '413':
           description: Слишком большой запрос
         '500':

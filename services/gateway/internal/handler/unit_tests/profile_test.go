@@ -249,6 +249,28 @@ func TestProfileHandler_AddPhoto(t *testing.T) {
 	}
 }
 
+func TestProfileHandler_PhotoModerationErrors(t *testing.T) {
+	for _, tc := range []struct {
+		err    error
+		status int
+		code   string
+	}{
+		{model.ErrPhotoRejected, http.StatusUnprocessableEntity, "PHOTO_REJECTED"},
+		{model.ErrInvalidPhotoModerationInput, http.StatusBadRequest, "VALIDATION_ERROR"},
+		{model.ErrPhotoModerationUnavailable, http.StatusServiceUnavailable, "PHOTO_MODERATION_UNAVAILABLE"},
+		{model.ErrPhotoModerationTimeout, http.StatusServiceUnavailable, "PHOTO_MODERATION_UNAVAILABLE"},
+		{model.ErrPhotoModerationQueueFull, http.StatusServiceUnavailable, "PHOTO_MODERATION_UNAVAILABLE"},
+		{model.ErrInvalidPhotoModerationResponse, http.StatusServiceUnavailable, "PHOTO_MODERATION_UNAVAILABLE"},
+	} {
+		t.Run(tc.err.Error(), func(t *testing.T) {
+			rec, resp := uploadPhoto(t, &fakeProfiles{err: tc.err}, jpegData)
+			if rec.Code != tc.status || errCode(resp) != tc.code {
+				t.Fatalf("status=%d body=%v", rec.Code, resp)
+			}
+		})
+	}
+}
+
 func TestProfileHandler_DeletePhoto(t *testing.T) {
 	svc := &fakeProfiles{photos: []model.Photo{}}
 	rec, resp := serve(t, profileRouter(svc), httptest.NewRequest(http.MethodDelete, "/profile/me/photos/5", nil))

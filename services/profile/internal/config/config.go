@@ -21,6 +21,12 @@ type Config struct {
 	LocationPreviewTTL time.Duration
 	MinIO              MinIOConfig
 	Geocoder           GeocoderConfig
+	PhotoModeration    PhotoModerationConfig
+}
+
+type PhotoModerationConfig struct {
+	Endpoint          string
+	HTTPClientTimeout time.Duration
 }
 
 // MinIOConfig - подключение к хранилищу фото.
@@ -55,6 +61,10 @@ func Load() (*Config, error) {
 		ShutdownTimeout:          r.PositiveDuration("SHUTDOWN_TIMEOUT", 10*time.Second),
 
 		LocationPreviewTTL: r.PositiveDuration("LOCATION_PREVIEW_TTL", 10*time.Minute),
+		PhotoModeration: PhotoModerationConfig{
+			Endpoint:          r.Str("PHOTO_MODERATION_URL", "http://photo-moderator:8080/analyze"),
+			HTTPClientTimeout: r.PositiveDuration("PHOTO_MODERATION_HTTP_CLIENT_TIMEOUT", 5*time.Second),
+		},
 		MinIO: MinIOConfig{
 			Endpoint:  r.Str("MINIO_ENDPOINT", "minio:9000"),
 			AccessKey: r.Required("MINIO_ACCESS_KEY"),
