@@ -92,7 +92,7 @@ func TestSendMediaAccess(t *testing.T) {
 			if stateErr == nil && !state.ViewerDisabled {
 				lookupErr := model.ErrMessageNotFound
 				if name == "ошибка поиска" {
-					lookupErr, wantErr = dependencyErr, dependencyErr
+					lookupErr, wantErr = errDependency, errDependency
 				}
 				f.repo.EXPECT().GetMediaByClientID(gomock.Any(), int64(1), int64(10), "key").Return(nil, lookupErr)
 			}
@@ -139,7 +139,7 @@ func TestSendMediaInspection(t *testing.T) {
 		info              *model.MediaInfo
 		probeErr, wantErr error
 	}{
-		{"ошибка инспектора", nil, dependencyErr, dependencyErr},
+		{"ошибка инспектора", nil, errDependency, errDependency},
 		{"неизвестный формат", nil, model.ErrUnsupportedMedia, model.ErrUnsupportedMedia},
 		{"нет результата", nil, nil, model.ErrInvalidMedia},
 		{"нулевая длительность", &model.MediaInfo{}, nil, model.ErrInvalidMedia},
@@ -173,7 +173,7 @@ func TestSendMediaSave(t *testing.T) {
 			f.inspector.EXPECT().Inspect(gomock.Any(), command.Data, command.Type).Return(&model.MediaInfo{DurationSeconds: 2.5, ContentType: contentType}, nil)
 			saveErr := error(nil)
 			if name == "ошибка MinIO" {
-				saveErr = dependencyErr
+				saveErr = errDependency
 			}
 			f.storage.EXPECT().Save(gomock.Any(), command.Data, command.Type, contentType).Return("voice/new", saveErr)
 			wantErr := error(nil)
@@ -186,7 +186,7 @@ func TestSendMediaSave(t *testing.T) {
 				createErr := error(nil)
 				switch name {
 				case "откат SQL", "ошибка удаления":
-					createErr, wantErr = dependencyErr, dependencyErr
+					createErr, wantErr = errDependency, errDependency
 				case "параллельный конфликт":
 					createErr, wantErr = model.ErrIdempotencyConflict, model.ErrIdempotencyConflict
 				case "параллельный повтор":
@@ -202,14 +202,13 @@ func TestSendMediaSave(t *testing.T) {
 					}
 					if name == "commit другая отправка" {
 						saved.Message.StorageKey = ptr("voice/other")
-						stored = &saved.Message
 					}
 					f.repo.EXPECT().GetMediaByClientID(gomock.Any(), int64(1), int64(10), "key").Return(saved, lookupErr)
 				}
 				if name == "откат SQL" || name == "ошибка удаления" || name == "параллельный повтор" || name == "параллельный конфликт" || name == "commit другая отправка" {
 					deleteErr := error(nil)
 					if name == "ошибка удаления" {
-						deleteErr = dependencyErr
+						deleteErr = errDependency
 					}
 					f.storage.EXPECT().Delete(gomock.Any(), "voice/new").Return(deleteErr)
 				}

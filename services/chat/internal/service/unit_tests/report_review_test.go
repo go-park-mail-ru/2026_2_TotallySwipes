@@ -23,11 +23,11 @@ func TestReviewReport(t *testing.T) {
 		{name: "rejected", status: model.ReportStatusRejected},
 		{name: "block recipient", status: model.ReportStatusResolved, block: true},
 		{name: "missing report", status: model.ReportStatusResolved, readErr: model.ErrReportNotFound, wantErr: model.ErrReportNotFound},
-		{name: "read failure", status: model.ReportStatusResolved, readErr: dependencyErr, wantErr: dependencyErr},
+		{name: "read failure", status: model.ReportStatusResolved, readErr: errDependency, wantErr: errDependency},
 		{name: "already reviewed", status: model.ReportStatusResolved, block: true, alreadyReviewed: true, wantErr: model.ErrReportAlreadyReviewed},
-		{name: "auth unavailable", status: model.ReportStatusResolved, block: true, authErr: dependencyErr, wantErr: model.ErrReportAuthUnavailable},
+		{name: "auth unavailable", status: model.ReportStatusResolved, block: true, authErr: errDependency, wantErr: model.ErrReportAuthUnavailable},
 		{name: "admin revoked", status: model.ReportStatusResolved, block: true, authErr: model.ErrReportAdminRequired, wantErr: model.ErrReportAdminRequired},
-		{name: "save failure after block", status: model.ReportStatusResolved, block: true, saveErr: dependencyErr, wantErr: dependencyErr},
+		{name: "save failure after block", status: model.ReportStatusResolved, block: true, saveErr: errDependency, wantErr: errDependency},
 		{name: "concurrent review after block", status: model.ReportStatusResolved, block: true, saveErr: model.ErrReportAlreadyReviewed, wantErr: model.ErrReportAlreadyReviewed},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -94,7 +94,7 @@ func TestReviewReportValidationAndAccess(t *testing.T) {
 		{name: "reject and block", adminID: 7, reportID: 1, command: model.ReportReviewInput{Status: model.ReportStatusRejected, BlockUser: true}, wantErr: model.ErrInvalidReportReview},
 		{name: "long comment", adminID: 7, reportID: 1, command: model.ReportReviewInput{Status: model.ReportStatusResolved, Comment: ptr(strings.Repeat("я", 1001))}, wantErr: model.ErrInvalidReportReview},
 		{name: "not admin", adminID: 7, reportID: 1, command: model.ReportReviewInput{Status: model.ReportStatusResolved}, checkAdmin: true, wantErr: model.ErrReportAdminRequired},
-		{name: "admin database error", adminID: 7, reportID: 1, command: model.ReportReviewInput{Status: model.ReportStatusResolved}, checkAdmin: true, adminErr: dependencyErr, wantErr: dependencyErr},
+		{name: "admin database error", adminID: 7, reportID: 1, command: model.ReportReviewInput{Status: model.ReportStatusResolved}, checkAdmin: true, adminErr: errDependency, wantErr: errDependency},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 

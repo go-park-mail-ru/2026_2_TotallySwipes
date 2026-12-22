@@ -73,8 +73,8 @@ func TestEnsureChat(t *testing.T) {
 	}{
 		{name: "новый чат", created: true},
 		{name: "существующий чат"},
-		{name: "ошибка репозитория", repoErr: dependencyErr},
-		{name: "ошибка публикации первому не мешает второму", created: true, publishErr: dependencyErr},
+		{name: "ошибка репозитория", repoErr: errDependency},
+		{name: "ошибка публикации первому не мешает второму", created: true, publishErr: errDependency},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newFixture(t)
@@ -209,15 +209,15 @@ func TestEnsureChatPublicationErrors(t *testing.T) {
 			f := newFixture(t)
 			f.repo.EXPECT().CreateChat(gomock.Any(), int64(20), int64(1), int64(2), "").Return(&model.CreatedChat{ID: 10, Created: true}, nil)
 			if stage == "участники" {
-				f.repo.EXPECT().GeyMembers(gomock.Any(), int64(10)).Return(nil, dependencyErr).Times(2)
+				f.repo.EXPECT().GeyMembers(gomock.Any(), int64(10)).Return(nil, errDependency).Times(2)
 			} else {
 				expectMembers(f, 2)
 				for _, userID := range []int64{1, 2} {
 					if userID == 1 && stage == "карточка" {
-						f.repo.EXPECT().GetChatState(gomock.Any(), userID, int64(10)).Return(nil, dependencyErr)
+						f.repo.EXPECT().GetChatState(gomock.Any(), userID, int64(10)).Return(nil, errDependency)
 					} else if userID == 1 && stage == "профиль" {
 						f.repo.EXPECT().GetChatState(gomock.Any(), userID, int64(10)).Return(&model.ChatState{Viewer: model.ChatMember{UserID: 1}, Peer: model.ChatMember{UserID: 2}}, nil)
-						f.profile.EXPECT().GetChatProfiles(gomock.Any(), []int64{1, 2}).Return(nil, dependencyErr)
+						f.profile.EXPECT().GetChatProfiles(gomock.Any(), []int64{1, 2}).Return(nil, errDependency)
 					} else {
 						expectCard(f, userID)
 						f.broker.EXPECT().Publish(gomock.Any(), userID, gomock.Any()).Return(nil)
@@ -225,12 +225,12 @@ func TestEnsureChatPublicationErrors(t *testing.T) {
 				}
 				for _, userID := range []int64{1, 2} {
 					if userID == 1 && stage == "summary" {
-						f.repo.EXPECT().GetSummary(gomock.Any(), userID).Return(nil, dependencyErr)
+						f.repo.EXPECT().GetSummary(gomock.Any(), userID).Return(nil, errDependency)
 					} else {
 						expectSummary(f, userID)
 						publishErr := error(nil)
 						if userID == 1 && stage == "брокер summary" {
-							publishErr = dependencyErr
+							publishErr = errDependency
 						}
 						f.broker.EXPECT().Publish(gomock.Any(), userID, gomock.Any()).Return(publishErr)
 					}
@@ -253,7 +253,7 @@ func TestSubscribeEvents(t *testing.T) {
 	}{
 		{"успех", 1, nil, nil},
 		{"неверный пользователь", 0, nil, model.ErrInvalidUserID},
-		{"ошибка брокера", 1, dependencyErr, dependencyErr},
+		{"ошибка брокера", 1, errDependency, errDependency},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newFixture(t)
@@ -284,7 +284,7 @@ func TestSendMessageEvents(t *testing.T) {
 				t.Fatalf("payload = %#v", event.Payload)
 			}
 			if recipient == 1 {
-				return dependencyErr
+				return errDependency
 			}
 			return nil
 		})
@@ -328,7 +328,7 @@ func TestReadChatEvents(t *testing.T) {
 				t.Fatalf("payload = %#v, want %#v", event.Payload, updated)
 			}
 			if recipient == 1 {
-				return dependencyErr
+				return errDependency
 			}
 			return nil
 		})

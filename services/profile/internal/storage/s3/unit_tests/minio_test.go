@@ -46,7 +46,9 @@ func TestOpenMinIOStorage(t *testing.T) {
 				}
 				if r.URL.Query().Has("location") {
 					w.Header().Set("Content-Type", "application/xml")
-					fmt.Fprint(w, `<LocationConstraint xmlns="http://s3.amazonaws.com/doc/2006-03-01/">us-east-1</LocationConstraint>`)
+					if _, err := fmt.Fprint(w, `<LocationConstraint xmlns="http://s3.amazonaws.com/doc/2006-03-01/">us-east-1</LocationConstraint>`); err != nil {
+						t.Errorf("write test response: %v", err)
+					}
 					return
 				}
 				switch r.Method {
@@ -65,7 +67,9 @@ func TestOpenMinIOStorage(t *testing.T) {
 							status = http.StatusConflict
 						}
 						w.WriteHeader(status)
-						fmt.Fprintf(w, "<Error><Code>%s</Code><BucketName>photos</BucketName></Error>", tc.createCode)
+						if _, err := fmt.Fprintf(w, "<Error><Code>%s</Code><BucketName>photos</BucketName></Error>", tc.createCode); err != nil {
+							t.Errorf("write test response: %v", err)
+						}
 					}
 				default:
 					t.Errorf("unexpected method: %s", r.Method)
@@ -152,13 +156,17 @@ func TestMinIOStorageOpenPhoto(t *testing.T) {
 			w.Header().Set("Content-Length", "5")
 			w.Header().Set("ETag", `"abc"`)
 			if r.Method != http.MethodHead {
-				fmt.Fprint(w, "image")
+				if _, err := fmt.Fprint(w, "image"); err != nil {
+					t.Errorf("write test response: %v", err)
+				}
 			}
 		case "/photos/photos/missing.png":
 			w.Header().Set("Content-Type", "application/xml")
 			w.WriteHeader(http.StatusNotFound)
 			if r.Method != http.MethodHead {
-				fmt.Fprint(w, "<Error><Code>NoSuchKey</Code></Error>")
+				if _, err := fmt.Fprint(w, "<Error><Code>NoSuchKey</Code></Error>"); err != nil {
+					t.Errorf("write test response: %v", err)
+				}
 			}
 		default:
 			t.Errorf("unexpected request: %s %s", r.Method, r.URL)

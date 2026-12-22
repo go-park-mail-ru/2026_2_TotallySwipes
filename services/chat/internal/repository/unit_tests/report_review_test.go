@@ -34,7 +34,7 @@ func TestGetReport(t *testing.T) {
 		{name: "pending", state: model.ReportStatusPending},
 		{name: "already resolved", state: model.ReportStatusResolved},
 		{name: "missing", empty: true, wantErr: model.ErrReportNotFound},
-		{name: "database error", queryErr: failure, wantErr: failure},
+		{name: "database error", queryErr: errFailure, wantErr: errFailure},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 
@@ -78,7 +78,7 @@ func TestReviewReport(t *testing.T) {
 		{name: "resolved", state: model.ReportStatusResolved},
 		{name: "rejected", state: model.ReportStatusRejected},
 		{name: "concurrent review", state: model.ReportStatusResolved, empty: true, wantErr: model.ErrReportAlreadyReviewed},
-		{name: "database error", state: model.ReportStatusResolved, queryErr: failure, wantErr: failure},
+		{name: "database error", state: model.ReportStatusResolved, queryErr: errFailure, wantErr: errFailure},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 

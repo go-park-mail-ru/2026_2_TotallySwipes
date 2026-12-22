@@ -45,10 +45,10 @@ func TestSuperlikesGetBalance(t *testing.T) {
 		}
 	}
 
-	failure := errors.New("database failure")
-	repo.EXPECT().GetBalance(gomock.Any(), int64(42)).Return(nil, failure)
+	errFailure := errors.New("database failure")
+	repo.EXPECT().GetBalance(gomock.Any(), int64(42)).Return(nil, errFailure)
 
-	if _, err := svc.GetBalance(context.Background(), 42); !errors.Is(err, failure) {
+	if _, err := svc.GetBalance(context.Background(), 42); !errors.Is(err, errFailure) {
 		t.Fatalf("database error lost: %v", err)
 	}
 }

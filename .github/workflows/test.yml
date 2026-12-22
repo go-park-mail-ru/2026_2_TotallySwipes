@@ -2,7 +2,6 @@ name: Test
 
 on:
   push:
-    branches: [main, dev, dev3]
   pull_request:
   workflow_call:
 
@@ -14,6 +13,21 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Lint
+        uses: golangci/golangci-lint-action@v9.3.0
+        with:
+          version: v2.16.0
+          args: --timeout=5m ./...
+
   test:
     runs-on: ubuntu-latest
     steps:

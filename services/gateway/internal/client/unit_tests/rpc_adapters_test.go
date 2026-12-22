@@ -19,7 +19,7 @@ import (
 
 func rpcPtr[T any](v T) *T { return &v }
 
-var rpcFailure = errors.New("rpc unavailable")
+var errRPCFailure = errors.New("rpc unavailable")
 
 func TestRPCProfileGetShortProfile(t *testing.T) {
 	for _, name := range []string{"success", "remote error", "invalid response"} {
@@ -33,7 +33,7 @@ func TestRPCProfileGetShortProfile(t *testing.T) {
 			var remote error
 			if name == "remote error" {
 				response = nil
-				remote = rpcFailure
+				remote = errRPCFailure
 			}
 			if name == "invalid response" {
 				response = (*profilepb.GetShortProfileResponse)(nil)
@@ -41,7 +41,7 @@ func TestRPCProfileGetShortProfile(t *testing.T) {
 			rpc.EXPECT().GetShortProfile(ctx, &profilepb.GetShortProfileRequest{UserId: 7}).Return(response, remote)
 			got, err := adapter.GetShortProfile(ctx, 7)
 			if name == "remote error" {
-				if !errors.Is(err, rpcFailure) {
+				if !errors.Is(err, errRPCFailure) {
 					t.Fatal(err)
 				}
 				return
@@ -73,7 +73,7 @@ func TestRPCProfileGetMyProfile(t *testing.T) {
 			var remote error
 			if name == "remote error" {
 				response = nil
-				remote = rpcFailure
+				remote = errRPCFailure
 			}
 			if name == "invalid response" {
 				response = (*profilepb.GetMyProfileResponse)(nil)
@@ -81,7 +81,7 @@ func TestRPCProfileGetMyProfile(t *testing.T) {
 			rpc.EXPECT().GetMyProfile(ctx, &profilepb.GetMyProfileRequest{UserId: 7}).Return(response, remote)
 			got, err := adapter.GetMyProfile(ctx, 7)
 			if name == "remote error" {
-				if !errors.Is(err, rpcFailure) {
+				if !errors.Is(err, errRPCFailure) {
 					t.Fatal(err)
 				}
 				return
@@ -113,7 +113,7 @@ func TestRPCProfileUpdateProfile(t *testing.T) {
 			var remote error
 			if name == "remote error" {
 				response = nil
-				remote = rpcFailure
+				remote = errRPCFailure
 			}
 			if name == "invalid response" {
 				response = (*profilepb.UpdateProfileResponse)(nil)
@@ -121,7 +121,7 @@ func TestRPCProfileUpdateProfile(t *testing.T) {
 			rpc.EXPECT().UpdateProfile(ctx, &profilepb.UpdateProfileRequest{UserId: 7, Fields: &profilepb.ProfileFields{Name: rpcPtr("Anna")}, UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"name"}}}).Return(response, remote)
 			got, err := adapter.UpdateProfile(ctx, 7, &model.ProfilePatch{Name: rpcPtr("Anna")})
 			if name == "remote error" {
-				if !errors.Is(err, rpcFailure) {
+				if !errors.Is(err, errRPCFailure) {
 					t.Fatal(err)
 				}
 				return
@@ -153,7 +153,7 @@ func TestRPCProfileAddPhoto(t *testing.T) {
 			var remote error
 			if name == "remote error" {
 				response = nil
-				remote = rpcFailure
+				remote = errRPCFailure
 			}
 			if name == "invalid response" {
 				response = (*profilepb.AddPhotoResponse)(nil)
@@ -161,7 +161,7 @@ func TestRPCProfileAddPhoto(t *testing.T) {
 			rpc.EXPECT().AddPhoto(ctx, &profilepb.AddPhotoRequest{UserId: 7}).Return(response, remote)
 			got, err := adapter.AddPhoto(ctx, 7, model.PhotoUpload{})
 			if name == "remote error" {
-				if !errors.Is(err, rpcFailure) {
+				if !errors.Is(err, errRPCFailure) {
 					t.Fatal(err)
 				}
 				return
@@ -193,7 +193,7 @@ func TestRPCProfileDeletePhoto(t *testing.T) {
 			var remote error
 			if name == "remote error" {
 				response = nil
-				remote = rpcFailure
+				remote = errRPCFailure
 			}
 			if name == "invalid response" {
 				response = (*profilepb.DeletePhotoResponse)(nil)
@@ -201,7 +201,7 @@ func TestRPCProfileDeletePhoto(t *testing.T) {
 			rpc.EXPECT().DeletePhoto(ctx, &profilepb.DeletePhotoRequest{UserId: 7, PhotoId: 8}).Return(response, remote)
 			got, err := adapter.DeletePhoto(ctx, 7, 8)
 			if name == "remote error" {
-				if !errors.Is(err, rpcFailure) {
+				if !errors.Is(err, errRPCFailure) {
 					t.Fatal(err)
 				}
 				return
@@ -233,7 +233,7 @@ func TestRPCProfileReorderPhotos(t *testing.T) {
 			var remote error
 			if name == "remote error" {
 				response = nil
-				remote = rpcFailure
+				remote = errRPCFailure
 			}
 			if name == "invalid response" {
 				response = (*profilepb.ReorderPhotosResponse)(nil)
@@ -241,7 +241,7 @@ func TestRPCProfileReorderPhotos(t *testing.T) {
 			rpc.EXPECT().ReorderPhotos(ctx, &profilepb.ReorderPhotosRequest{UserId: 7, PhotoIds: []int64{9, 8}}).Return(response, remote)
 			got, err := adapter.ReorderPhotos(ctx, 7, []int64{9, 8})
 			if name == "remote error" {
-				if !errors.Is(err, rpcFailure) {
+				if !errors.Is(err, errRPCFailure) {
 					t.Fatal(err)
 				}
 				return
@@ -273,7 +273,7 @@ func TestRPCLocationPreviewLocation(t *testing.T) {
 			var remote error
 			if name == "remote error" {
 				response = nil
-				remote = rpcFailure
+				remote = errRPCFailure
 			}
 			if name == "invalid response" {
 				response = (*profilepb.PreviewLocationResponse)(nil)
@@ -281,7 +281,7 @@ func TestRPCLocationPreviewLocation(t *testing.T) {
 			rpc.EXPECT().PreviewLocation(ctx, &profilepb.PreviewLocationRequest{UserId: 7, Coordinates: &profilepb.Coordinates{Latitude: rpcPtr(55.0), Longitude: rpcPtr(37.0)}}).Return(response, remote)
 			got, err := adapter.GetLocationPreview(ctx, 7, &model.Coordinates{Latitude: 55, Longitude: 37})
 			if name == "remote error" {
-				if !errors.Is(err, rpcFailure) {
+				if !errors.Is(err, errRPCFailure) {
 					t.Fatal(err)
 				}
 				return
@@ -313,7 +313,7 @@ func TestRPCLocationSaveLocation(t *testing.T) {
 			var remote error
 			if name == "remote error" {
 				response = nil
-				remote = rpcFailure
+				remote = errRPCFailure
 			}
 			if name == "invalid response" {
 				response = (*profilepb.SaveLocationResponse)(nil)
@@ -321,7 +321,7 @@ func TestRPCLocationSaveLocation(t *testing.T) {
 			rpc.EXPECT().SaveLocation(ctx, &profilepb.SaveLocationRequest{UserId: 7, PreviewId: "preview"}).Return(response, remote)
 			got, err := adapter.SaveLocation(ctx, 7, "preview")
 			if name == "remote error" {
-				if !errors.Is(err, rpcFailure) {
+				if !errors.Is(err, errRPCFailure) {
 					t.Fatal(err)
 				}
 				return
@@ -353,7 +353,7 @@ func TestRPCLocationGetLocation(t *testing.T) {
 			var remote error
 			if name == "remote error" {
 				response = nil
-				remote = rpcFailure
+				remote = errRPCFailure
 			}
 			if name == "invalid response" {
 				response = (*profilepb.GetLocationResponse)(nil)
@@ -361,7 +361,7 @@ func TestRPCLocationGetLocation(t *testing.T) {
 			rpc.EXPECT().GetLocation(ctx, &profilepb.GetLocationRequest{UserId: 7}).Return(response, remote)
 			got, err := adapter.GetLocation(ctx, 7)
 			if name == "remote error" {
-				if !errors.Is(err, rpcFailure) {
+				if !errors.Is(err, errRPCFailure) {
 					t.Fatal(err)
 				}
 				return
@@ -393,7 +393,7 @@ func TestRPCFilterGetSearchFilter(t *testing.T) {
 			var remote error
 			if name == "remote error" {
 				response = nil
-				remote = rpcFailure
+				remote = errRPCFailure
 			}
 			if name == "invalid response" {
 				response = (*profilepb.GetSearchFilterResponse)(nil)
@@ -401,7 +401,7 @@ func TestRPCFilterGetSearchFilter(t *testing.T) {
 			rpc.EXPECT().GetSearchFilter(ctx, &profilepb.GetSearchFilterRequest{UserId: 7}).Return(response, remote)
 			got, err := adapter.Get(ctx, 7)
 			if name == "remote error" {
-				if !errors.Is(err, rpcFailure) {
+				if !errors.Is(err, errRPCFailure) {
 					t.Fatal(err)
 				}
 				return
@@ -433,7 +433,7 @@ func TestRPCFilterSetSearchFilter(t *testing.T) {
 			var remote error
 			if name == "remote error" {
 				response = nil
-				remote = rpcFailure
+				remote = errRPCFailure
 			}
 			if name == "invalid response" {
 				response = (*profilepb.SetSearchFilterResponse)(nil)
@@ -441,7 +441,7 @@ func TestRPCFilterSetSearchFilter(t *testing.T) {
 			rpc.EXPECT().SetSearchFilter(ctx, &profilepb.SetSearchFilterRequest{UserId: 7, Filter: &profilepb.SearchFilter{Sex: rpcPtr("any"), AgeFrom: rpcPtr(int32(18)), AgeTo: rpcPtr(int32(35))}}).Return(response, remote)
 			got, err := adapter.Set(ctx, 7, model.SearchFilter{Sex: model.SearchSex("any"), AgeFrom: 18, AgeTo: 35})
 			if name == "remote error" {
-				if !errors.Is(err, rpcFailure) {
+				if !errors.Is(err, errRPCFailure) {
 					t.Fatal(err)
 				}
 				return
@@ -473,7 +473,7 @@ func TestRPCPsychoTestGetCurrentTest(t *testing.T) {
 			var remote error
 			if name == "remote error" {
 				response = nil
-				remote = rpcFailure
+				remote = errRPCFailure
 			}
 			if name == "invalid response" {
 				response = (*profilepb.GetCurrentTestResponse)(nil)
@@ -481,7 +481,7 @@ func TestRPCPsychoTestGetCurrentTest(t *testing.T) {
 			rpc.EXPECT().GetCurrentTest(ctx, &profilepb.GetCurrentTestRequest{}).Return(response, remote)
 			got, err := adapter.GetCurrentTest(ctx)
 			if name == "remote error" {
-				if !errors.Is(err, rpcFailure) {
+				if !errors.Is(err, errRPCFailure) {
 					t.Fatal(err)
 				}
 				return
@@ -513,7 +513,7 @@ func TestRPCPsychoTestGetMyTestResult(t *testing.T) {
 			var remote error
 			if name == "remote error" {
 				response = nil
-				remote = rpcFailure
+				remote = errRPCFailure
 			}
 			if name == "invalid response" {
 				response = (*profilepb.GetMyTestResultResponse)(nil)
@@ -521,7 +521,7 @@ func TestRPCPsychoTestGetMyTestResult(t *testing.T) {
 			rpc.EXPECT().GetMyTestResult(ctx, &profilepb.GetMyTestResultRequest{UserId: 7}).Return(response, remote)
 			got, err := adapter.GetMyTestResult(ctx, 7)
 			if name == "remote error" {
-				if !errors.Is(err, rpcFailure) {
+				if !errors.Is(err, errRPCFailure) {
 					t.Fatal(err)
 				}
 				return
@@ -553,7 +553,7 @@ func TestRPCPsychoTestSubmitTestAnswers(t *testing.T) {
 			var remote error
 			if name == "remote error" {
 				response = nil
-				remote = rpcFailure
+				remote = errRPCFailure
 			}
 			if name == "invalid response" {
 				response = (*profilepb.SubmitTestAnswersResponse)(nil)
@@ -561,7 +561,7 @@ func TestRPCPsychoTestSubmitTestAnswers(t *testing.T) {
 			rpc.EXPECT().SubmitTestAnswers(ctx, &profilepb.SubmitTestAnswersRequest{UserId: 7, TestId: 11, Answers: []*profilepb.TestAnswer{{QuestionId: 3, Value: rpcPtr(int32(4))}}}).Return(response, remote)
 			got, err := adapter.SubmitTestAnswers(ctx, 7, &model.TestAnswers{TestID: 11, Answers: []model.Answer{{QuestionID: 3, Value: 4}}})
 			if name == "remote error" {
-				if !errors.Is(err, rpcFailure) {
+				if !errors.Is(err, errRPCFailure) {
 					t.Fatal(err)
 				}
 				return
@@ -593,7 +593,7 @@ func TestRPCMatchGetMatches(t *testing.T) {
 			var remote error
 			if name == "remote error" {
 				response = nil
-				remote = rpcFailure
+				remote = errRPCFailure
 			}
 			if name == "invalid response" {
 				response = (*matchpb.GetMatchesResponse)(nil)
@@ -601,7 +601,7 @@ func TestRPCMatchGetMatches(t *testing.T) {
 			rpc.EXPECT().GetMatches(ctx, &matchpb.GetMatchesRequest{UserId: 7, Limit: rpcPtr(int32(2)), Cursor: rpcPtr(int64(30)), Filter: &profilepb.MatchFilter{Name: rpcPtr("Anna")}}).Return(response, remote)
 			got, err := adapter.GetMatches(ctx, 7, 2, rpcPtr(int64(30)), model.MatchFilter{Name: rpcPtr("Anna")})
 			if name == "remote error" {
-				if !errors.Is(err, rpcFailure) {
+				if !errors.Is(err, errRPCFailure) {
 					t.Fatal(err)
 				}
 				return
@@ -633,7 +633,7 @@ func TestRPCMatchGetSummary(t *testing.T) {
 			var remote error
 			if name == "remote error" {
 				response = nil
-				remote = rpcFailure
+				remote = errRPCFailure
 			}
 			if name == "invalid response" {
 				response = (*matchpb.GetSummaryResponse)(nil)
@@ -641,7 +641,7 @@ func TestRPCMatchGetSummary(t *testing.T) {
 			rpc.EXPECT().GetSummary(ctx, &matchpb.GetSummaryRequest{UserId: 7}).Return(response, remote)
 			got, err := adapter.GetSummary(ctx, 7)
 			if name == "remote error" {
-				if !errors.Is(err, rpcFailure) {
+				if !errors.Is(err, errRPCFailure) {
 					t.Fatal(err)
 				}
 				return
@@ -673,7 +673,7 @@ func TestRPCMatchGetMatchedProfile(t *testing.T) {
 			var remote error
 			if name == "remote error" {
 				response = nil
-				remote = rpcFailure
+				remote = errRPCFailure
 			}
 			if name == "invalid response" {
 				response = (*matchpb.GetMatchedProfileResponse)(nil)
@@ -681,7 +681,7 @@ func TestRPCMatchGetMatchedProfile(t *testing.T) {
 			rpc.EXPECT().GetMatchedProfile(ctx, &matchpb.GetMatchedProfileRequest{UserId: 7, TargetUserId: 8}).Return(response, remote)
 			got, err := adapter.GetMatchedProfile(ctx, 7, 8)
 			if name == "remote error" {
-				if !errors.Is(err, rpcFailure) {
+				if !errors.Is(err, errRPCFailure) {
 					t.Fatal(err)
 				}
 				return
@@ -713,7 +713,7 @@ func TestRPCFeedGetNextFeed(t *testing.T) {
 			var remote error
 			if name == "remote error" {
 				response = nil
-				remote = rpcFailure
+				remote = errRPCFailure
 			}
 			if name == "invalid response" {
 				response = (*matchpb.GetNextFeedResponse)(nil)
@@ -721,7 +721,7 @@ func TestRPCFeedGetNextFeed(t *testing.T) {
 			rpc.EXPECT().GetNextFeed(ctx, &matchpb.GetNextFeedRequest{UserId: 7, Limit: rpcPtr(int32(2)), Cursor: rpcPtr(int64(30))}).Return(response, remote)
 			got, err := adapter.GetNextFeed(ctx, 7, 2, rpcPtr(int64(30)))
 			if name == "remote error" {
-				if !errors.Is(err, rpcFailure) {
+				if !errors.Is(err, errRPCFailure) {
 					t.Fatal(err)
 				}
 				return
@@ -753,7 +753,7 @@ func TestRPCAuthLogin(t *testing.T) {
 			var remote error
 			if name == "remote error" {
 				response = nil
-				remote = rpcFailure
+				remote = errRPCFailure
 			}
 			if name == "invalid response" {
 				response = (*authpb.LoginResponse)(nil)
@@ -761,7 +761,7 @@ func TestRPCAuthLogin(t *testing.T) {
 			rpc.EXPECT().Login(ctx, &authpb.LoginRequest{Email: "a@b.com", Password: "password"}).Return(response, remote)
 			got, err := adapter.Login(ctx, "a@b.com", "password")
 			if name == "remote error" {
-				if !errors.Is(err, rpcFailure) {
+				if !errors.Is(err, errRPCFailure) {
 					t.Fatal(err)
 				}
 				return
@@ -793,7 +793,7 @@ func TestRPCAuthRegister(t *testing.T) {
 			var remote error
 			if name == "remote error" {
 				response = nil
-				remote = rpcFailure
+				remote = errRPCFailure
 			}
 			if name == "invalid response" {
 				response = (*authpb.RegisterResponse)(nil)
@@ -801,7 +801,7 @@ func TestRPCAuthRegister(t *testing.T) {
 			rpc.EXPECT().Register(ctx, &authpb.RegisterRequest{Email: "a@b.com", Password: "password"}).Return(response, remote)
 			got, err := adapter.Register(ctx, model.RegisterInput{Email: "a@b.com", Password: "password"})
 			if name == "remote error" {
-				if !errors.Is(err, rpcFailure) {
+				if !errors.Is(err, errRPCFailure) {
 					t.Fatal(err)
 				}
 				return
@@ -833,7 +833,7 @@ func TestRPCAuthRefresh(t *testing.T) {
 			var remote error
 			if name == "remote error" {
 				response = nil
-				remote = rpcFailure
+				remote = errRPCFailure
 			}
 			if name == "invalid response" {
 				response = (*authpb.RefreshResponse)(nil)
@@ -841,7 +841,7 @@ func TestRPCAuthRefresh(t *testing.T) {
 			rpc.EXPECT().Refresh(ctx, &authpb.RefreshRequest{RefreshToken: "refresh"}).Return(response, remote)
 			got, err := adapter.Refresh(ctx, "refresh")
 			if name == "remote error" {
-				if !errors.Is(err, rpcFailure) {
+				if !errors.Is(err, errRPCFailure) {
 					t.Fatal(err)
 				}
 				return
@@ -863,7 +863,7 @@ func TestRPCAuthRefresh(t *testing.T) {
 }
 
 func TestRPCCommands(t *testing.T) {
-	for _, remote := range []error{nil, rpcFailure} {
+	for _, remote := range []error{nil, errRPCFailure} {
 		ctx := context.Background()
 		rpc := NewMockAuthServiceClient(gomock.NewController(t))
 		a := client.NewAuthAdapter(rpc)
@@ -894,7 +894,7 @@ func TestRPCPhoto(t *testing.T) {
 			var remote error
 			switch name {
 			case "remote error":
-				remote = rpcFailure
+				remote = errRPCFailure
 				response = nil
 			case "missing response":
 				response = nil
@@ -954,7 +954,7 @@ func TestRPCEventSearchEventsByCity(t *testing.T) {
 			response := &matchpb.SearchEventsByCityResponse{State: state, Created: true}
 			var remote error
 			if name == "remote error" {
-				remote = rpcFailure
+				remote = errRPCFailure
 				response = nil
 			}
 			if name == "missing state" {
@@ -988,7 +988,7 @@ func TestRPCEventGetSearchEvents(t *testing.T) {
 			response := &matchpb.GetSearchEventsResponse{State: state}
 			var remote error
 			if name == "remote error" {
-				remote = rpcFailure
+				remote = errRPCFailure
 				response = nil
 			}
 			if name == "missing state" {
@@ -1022,7 +1022,7 @@ func TestRPCEventSubmitResults(t *testing.T) {
 			response := &matchpb.SubmitResultsResponse{State: state}
 			var remote error
 			if name == "remote error" {
-				remote = rpcFailure
+				remote = errRPCFailure
 				response = nil
 			}
 			if name == "missing state" {
@@ -1056,7 +1056,7 @@ func TestRPCSwipe(t *testing.T) {
 		{model.SwipeDislike, matchpb.SwipeAction_SWIPE_ACTION_DISLIKE},
 		{model.SwipeSuperLike, matchpb.SwipeAction_SWIPE_ACTION_SUPER_LIKE},
 	} {
-		for _, remote := range []error{nil, rpcFailure} {
+		for _, remote := range []error{nil, errRPCFailure} {
 			rpc := NewMockMatchServiceClient(gomock.NewController(t))
 			rpc.EXPECT().Swipe(ctx, &matchpb.SwipeRequest{UserId: 7, TargetUserId: 8, Action: tc.wire}).Return(&matchpb.SwipeResponse{TargetUserId: 8, Action: tc.wire, Superlikes: &matchpb.SuperlikesBalance{}}, remote)
 			if _, err := client.NewSwipeAdapter(rpc).Swipe(ctx, &model.Swipe{AuthorID: 7, TargetID: 8, Action: tc.action}); !errors.Is(err, remote) {

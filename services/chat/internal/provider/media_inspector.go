@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math"
 	"os"
 	"os/exec"
@@ -76,7 +77,11 @@ func (p *FFprobeInspector) Inspect(ctx context.Context, data []byte, mediaType m
 	if err != nil {
 		return nil, fmt.Errorf("create media inspection file: %w", err)
 	}
-	defer os.Remove(file.Name())
+	defer func() {
+		if err := os.Remove(file.Name()); err != nil {
+			slog.ErrorContext(ctx, "remove media inspection file", "error", err)
+		}
+	}()
 
 	if _, err := file.Write(data); err != nil {
 		file.Close()

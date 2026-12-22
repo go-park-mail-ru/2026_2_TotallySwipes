@@ -13,7 +13,7 @@ import (
 	"go.uber.org/mock/gomock"
 )
 
-var dependencyErr = errors.New("dependency failure")
+var errDependency = errors.New("dependency failure")
 var now = time.Date(2026, 11, 26, 12, 0, 0, 0, time.UTC)
 
 func ptr[T any](value T) *T { return &value }
@@ -60,7 +60,7 @@ func TestGetSummary(t *testing.T) {
 	}{
 		{"успех", 1, nil, nil},
 		{"неверный пользователь", 0, nil, model.ErrInvalidUserID},
-		{"ошибка репозитория", 1, dependencyErr, dependencyErr},
+		{"ошибка репозитория", 1, errDependency, errDependency},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newFixture(t)
@@ -114,7 +114,7 @@ func TestSendMessage(t *testing.T) {
 		{"новое сообщение с пробелами", true, "  Привет!\n", nil},
 		{"повтор команды", false, "Привет", nil},
 		{"граница длины в символах", true, strings.Repeat("я", 10000), nil},
-		{"ошибка репозитория", false, "Привет", dependencyErr},
+		{"ошибка репозитория", false, "Привет", errDependency},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newFixture(t)
@@ -151,8 +151,8 @@ func TestGetChat(t *testing.T) {
 		{name: "нет мэтча", change: func(s *model.ChatState) { s.MatchExists = false }, restriction: model.MessagingRestrictionMatchNotFound},
 		{name: "мэтч не разрешает переписку", change: func(s *model.ChatState) { s.MatchAllowsMessaging = false }, restriction: model.MessagingRestrictionNotAllowed},
 		{name: "пользователь отключён", change: func(s *model.ChatState) { s.ViewerDisabled = true }, wantErr: model.ErrChatMemberBlocked},
-		{name: "ошибка репозитория", repoErr: dependencyErr, wantErr: dependencyErr},
-		{name: "ошибка профиля", profileErr: dependencyErr, wantErr: dependencyErr},
+		{name: "ошибка репозитория", repoErr: errDependency, wantErr: errDependency},
+		{name: "ошибка профиля", profileErr: errDependency, wantErr: errDependency},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newFixture(t)
@@ -239,7 +239,7 @@ func TestGetMessages(t *testing.T) {
 		{name: "маппинг страницы"},
 		{name: "нет доступа", stateErr: model.ErrChatNotFound, wantErr: model.ErrChatNotFound},
 		{name: "пользователь отключён", blocked: true, wantErr: model.ErrChatMemberBlocked},
-		{name: "ошибка чтения страницы", pageErr: dependencyErr, wantErr: dependencyErr},
+		{name: "ошибка чтения страницы", pageErr: errDependency, wantErr: errDependency},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newFixture(t)
@@ -279,7 +279,7 @@ func TestMarkSeen(t *testing.T) {
 		userID, chatID   int64
 		repoErr, wantErr error
 	}{
-		{"успех", 1, 10, nil, nil}, {"пользователь", 0, 10, nil, model.ErrInvalidUserID}, {"чат", 1, 0, nil, model.ErrInvalidChatID}, {"ошибка репозитория", 1, 10, dependencyErr, dependencyErr},
+		{"успех", 1, 10, nil, nil}, {"пользователь", 0, 10, nil, model.ErrInvalidUserID}, {"чат", 1, 0, nil, model.ErrInvalidChatID}, {"ошибка репозитория", 1, 10, errDependency, errDependency},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newFixture(t)
@@ -308,7 +308,7 @@ func TestReadChat(t *testing.T) {
 		{"пользователь", 0, model.ChatRead{ChatID: 10}, nil, model.ErrInvalidUserID},
 		{"чат", 1, model.ChatRead{}, nil, model.ErrInvalidChatID},
 		{"отрицательная позиция", 1, model.ChatRead{ChatID: 10, LastReadSeq: -1}, nil, model.ErrInvalidReadSeq},
-		{"ошибка репозитория", 1, model.ChatRead{ChatID: 10}, dependencyErr, dependencyErr},
+		{"ошибка репозитория", 1, model.ChatRead{ChatID: 10}, errDependency, errDependency},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newFixture(t)
@@ -348,7 +348,7 @@ func TestGetMedia(t *testing.T) {
 		{name: "удалено", userID: 1, chatID: 10, messageID: 100, message: &model.StoredMessage{StorageKey: ptr("key"), DeletedAt: &now}, wantErr: model.ErrMediaNotFound},
 		{name: "нет вложения", userID: 1, chatID: 10, messageID: 100, message: &model.StoredMessage{}, wantErr: model.ErrMediaNotFound},
 		{name: "пустой ключ", userID: 1, chatID: 10, messageID: 100, message: &model.StoredMessage{StorageKey: ptr("")}, wantErr: model.ErrMediaNotFound},
-		{name: "ошибка хранилища", userID: 1, chatID: 10, messageID: 100, message: &model.StoredMessage{StorageKey: ptr("key")}, storageErr: dependencyErr, wantErr: dependencyErr},
+		{name: "ошибка хранилища", userID: 1, chatID: 10, messageID: 100, message: &model.StoredMessage{StorageKey: ptr("key")}, storageErr: errDependency, wantErr: errDependency},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newFixture(t)

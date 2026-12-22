@@ -209,9 +209,13 @@ func uploadPhoto(t *testing.T, svc *fakeProfiles, files ...[]byte) (*httptest.Re
 		if err != nil {
 			t.Fatal(err)
 		}
-		fw.Write(data)
+		if _, err := fw.Write(data); err != nil {
+			t.Fatal(err)
+		}
 	}
-	mw.Close()
+	if err := mw.Close(); err != nil {
+		t.Fatal(err)
+	}
 	req := httptest.NewRequest(http.MethodPost, "/profile/me/photos", &buf)
 	req.Header.Set("Content-Type", mw.FormDataContentType())
 	return serve(t, profileRouter(svc), req)

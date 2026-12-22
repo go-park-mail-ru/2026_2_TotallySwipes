@@ -15,7 +15,7 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 )
 
-var failure = errors.New("database failure")
+var errFailure = errors.New("database failure")
 
 type arrayConverter struct{}
 
@@ -60,15 +60,15 @@ func TestMatchPagination(t *testing.T) {
 			wantErr := error(nil)
 
 			if name == "ошибка count" {
-				count.WillReturnError(failure)
-				wantErr = failure
+				count.WillReturnError(errFailure)
+				wantErr = errFailure
 			} else {
 				count.WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(3))
 				query := mock.ExpectQuery(selectMatchesQuery).WithArgs(int64(1), int64(math.MaxInt64), 3)
 
 				if name == "ошибка select" {
-					query.WillReturnError(failure)
-					wantErr = failure
+					query.WillReturnError(errFailure)
+					wantErr = errFailure
 				} else {
 					rows := sqlmock.NewRows([]string{"id", "chat_id", "created_at", "user_id", "is_new"}).
 						AddRow(30, 300, time.Now(), 2, true).
@@ -88,8 +88,8 @@ func TestMatchPagination(t *testing.T) {
 				commit := mock.ExpectCommit()
 
 				if name == "ошибка commit" {
-					commit.WillReturnError(failure)
-					wantErr = failure
+					commit.WillReturnError(errFailure)
+					wantErr = errFailure
 				}
 			}
 

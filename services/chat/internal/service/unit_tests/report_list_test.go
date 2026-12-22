@@ -31,8 +31,8 @@ func TestGetReports(t *testing.T) {
 		{name: "zero cursor", userID: 1, query: model.ReportsQuery{Cursor: ptr(int64(0))}, wantErr: model.ErrInvalidReportsQuery},
 		{name: "negative cursor", userID: 1, query: model.ReportsQuery{Cursor: ptr(int64(-1))}, wantErr: model.ErrInvalidReportsQuery},
 		{name: "not admin", userID: 1, wantErr: model.ErrReportAdminRequired, checkAdmin: true},
-		{name: "admin check failed", userID: 1, adminErr: dependencyErr, wantErr: dependencyErr, checkAdmin: true},
-		{name: "repository failed", userID: 1, isAdmin: true, repoErr: dependencyErr, wantErr: dependencyErr, checkAdmin: true},
+		{name: "admin check failed", userID: 1, adminErr: errDependency, wantErr: errDependency, checkAdmin: true},
+		{name: "repository failed", userID: 1, isAdmin: true, repoErr: errDependency, wantErr: errDependency, checkAdmin: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 

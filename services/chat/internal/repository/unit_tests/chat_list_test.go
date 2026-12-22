@@ -35,7 +35,7 @@ func TestGetChats(t *testing.T) {
 
 			switch name {
 			case "query error":
-				expectation.WillReturnError(failure)
+				expectation.WillReturnError(errFailure)
 			case "scan error":
 				rows.AddRow("bad id", 20, 2, true, 0, now, now, 1, nil, nil, nil, nil, nil, nil, nil, nil)
 				expectation.WillReturnRows(rows).RowsWillBeClosed()
@@ -48,7 +48,7 @@ func TestGetChats(t *testing.T) {
 					rows.AddRow(9, 19, 3, false, 2, now, now, 4, 100, 7, 3, "text", "Привет", nil, now, nil)
 				}
 				if name == "rows error" {
-					rows.RowError(0, failure)
+					rows.RowError(0, errFailure)
 				}
 				expectation.WillReturnRows(rows).RowsWillBeClosed()
 			}
@@ -57,7 +57,7 @@ func TestGetChats(t *testing.T) {
 
 			switch name {
 			case "query error", "rows error":
-				if !errors.Is(err, failure) || page != nil {
+				if !errors.Is(err, errFailure) || page != nil {
 					t.Fatalf("page=%v error=%v", page, err)
 				}
 			case "scan error":

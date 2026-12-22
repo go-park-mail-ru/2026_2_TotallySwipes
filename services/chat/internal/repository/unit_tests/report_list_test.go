@@ -36,7 +36,7 @@ func TestIsAdmin(t *testing.T) {
 	}{
 		{name: "admin", admin: true},
 		{name: "regular user"},
-		{name: "database error", err: failure},
+		{name: "database error", err: errFailure},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 
@@ -104,9 +104,9 @@ func TestGetReportsEmptyAndErrors(t *testing.T) {
 		wantErr  bool
 	}{
 		{name: "empty", rows: sqlmock.NewRows(reportColumns)},
-		{name: "database error", queryErr: failure, wantErr: true},
+		{name: "database error", queryErr: errFailure, wantErr: true},
 		{name: "scan error", rows: sqlmock.NewRows(reportColumns).AddRow("invalid id", 1, 2, "spam", "Жалоба", "pending", now, nil, nil, nil), wantErr: true},
-		{name: "row error", rows: sqlmock.NewRows(reportColumns).AddRow(1, 1, 2, "spam", "Жалоба", "pending", now, nil, nil, nil).RowError(0, failure), wantErr: true},
+		{name: "row error", rows: sqlmock.NewRows(reportColumns).AddRow(1, 1, 2, "spam", "Жалоба", "pending", now, nil, nil, nil).RowError(0, errFailure), wantErr: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 

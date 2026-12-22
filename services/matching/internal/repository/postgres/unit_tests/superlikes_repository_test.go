@@ -163,7 +163,7 @@ func TestGetSuperlikesPaymentNotFound(t *testing.T) {
 
 func TestGetSuperlikesBalance(t *testing.T) {
 
-	failure := errors.New("database failure")
+	errFailure := errors.New("database failure")
 
 	for _, tc := range []struct {
 		name     string
@@ -172,7 +172,7 @@ func TestGetSuperlikesBalance(t *testing.T) {
 	}{
 		{name: "existing wallet", want: model.SuperlikesBalance{Balance: 5, Version: 12}},
 		{name: "missing wallet", queryErr: sql.ErrNoRows},
-		{name: "database failure", queryErr: failure},
+		{name: "database failure", queryErr: errFailure},
 	} {
 
 		t.Run(tc.name, func(t *testing.T) {
@@ -194,9 +194,9 @@ func TestGetSuperlikesBalance(t *testing.T) {
 
 			balance, err := postgres.NewSuperlikesRepository(db).GetBalance(context.Background(), 42)
 
-			if tc.queryErr == failure {
+			if tc.queryErr == errFailure {
 
-				if !errors.Is(err, failure) {
+				if !errors.Is(err, errFailure) {
 					t.Fatalf("database error lost: %v", err)
 				}
 

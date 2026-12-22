@@ -187,7 +187,11 @@ func moderationResultFromJSON(data []byte) (*model.PhotoModerationResult, error)
 		return nil, fmt.Errorf("missing photo moderation fields: %w", model.ErrInvalidPhotoModerationResponse)
 	}
 
-	if *response.Allowed != !(*response.NudityDetected || *response.BlockedImageMatch || response.AnimalDetected) {
+	blocked := *response.NudityDetected ||
+		*response.BlockedImageMatch ||
+		response.AnimalDetected
+
+	if *response.Allowed == blocked {
 		return nil, fmt.Errorf("inconsistent photo moderation result: %w", model.ErrInvalidPhotoModerationResponse)
 	}
 

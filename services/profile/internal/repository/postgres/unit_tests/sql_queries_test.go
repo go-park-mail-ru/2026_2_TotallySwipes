@@ -139,28 +139,6 @@ const getResultSQL = `
 		ORDER BY revision DESC
 		LIMIT 1`
 
-const insertSwipeSQL = `
-		INSERT INTO swipe (target_profile_id, author_id, action)
-		VALUES ($1, $2, $3)
-		ON CONFLICT (author_id, target_profile_id)
-		DO UPDATE SET action = EXCLUDED.action, updated_at = CURRENT_TIMESTAMP`
-
-const insertMatchSQL = `
-		INSERT INTO match (first_user_id, second_user_id, access_to_message)
-		SELECT LEAST($1::bigint, $2::bigint),
-			GREATEST($1::bigint, $2::bigint),
-			TRUE
-		WHERE $3::text IN ('like', 'super_like')
-		AND EXISTS (
-			SELECT 1
-			FROM swipe s
-			JOIN profile p ON p.id = s.target_profile_id
-			WHERE s.author_id = $2
-				AND p.user_id = $1
-				AND s.action IN ('like', 'super_like')
-		)
-		ON CONFLICT (first_user_id, second_user_id) DO NOTHING`
-
 const insertProfileTagsSQL = `INSERT INTO profile_tag (profile_version_id, tag_id)
 SELECT $1, tag_id
 FROM unnest($2::bigint[]) AS tags(tag_id)`

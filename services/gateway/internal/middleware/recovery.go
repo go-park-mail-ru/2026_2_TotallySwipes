@@ -20,7 +20,9 @@ func Recovery(next http.Handler) http.Handler {
 
 				w.Header().Set("Content-Type", "application/json")
 				w.WriteHeader(http.StatusInternalServerError)
-				w.Write([]byte(`{"error":{"code":"INTERNAL_ERROR","message":"internal server error"}}`))
+				if _, err := w.Write([]byte(`{"error":{"code":"INTERNAL_ERROR","message":"internal server error"}}`)); err != nil {
+					slog.ErrorContext(r.Context(), "write panic response", "error", err)
+				}
 			}
 		}()
 		next.ServeHTTP(w, r)

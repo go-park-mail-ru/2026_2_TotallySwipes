@@ -137,22 +137,22 @@ func TestCreateChatErrors(t *testing.T) {
 			r, mock := newRepository(t)
 			begin := mock.ExpectBegin()
 			if stage == "begin" {
-				begin.WillReturnError(failure)
+				begin.WillReturnError(errFailure)
 			} else {
 				existing := stage == "lookup" || stage == "check members" || stage == "commit existing"
 				insert := mock.ExpectQuery(createChatQuery).WithArgs(int64(20))
 				if stage == "insert" {
-					insert.WillReturnError(failure)
+					insert.WillReturnError(errFailure)
 				} else if existing {
 					insert.WillReturnError(sql.ErrNoRows)
 					lookup := mock.ExpectQuery(getChatByMatchQuery).WithArgs(int64(20))
 					if stage == "lookup" {
-						lookup.WillReturnError(failure)
+						lookup.WillReturnError(errFailure)
 					} else {
 						lookup.WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(10))
 						check := mock.ExpectQuery(checkChatMembersQuery).WithArgs(int64(10), int64(1), int64(2))
 						if stage == "check members" {
-							check.WillReturnError(failure)
+							check.WillReturnError(errFailure)
 						} else {
 							check.WillReturnRows(sqlmock.NewRows([]string{"total", "matched"}).AddRow(2, 2))
 						}
@@ -161,20 +161,20 @@ func TestCreateChatErrors(t *testing.T) {
 					insert.WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(10))
 					members := mock.ExpectExec(createChatMembersQuery).WithArgs(int64(10), int64(1), int64(2))
 					if stage == "members" {
-						members.WillReturnError(failure)
+						members.WillReturnError(errFailure)
 					} else {
 						members.WillReturnResult(sqlmock.NewResult(0, 2))
 						sequence := mock.ExpectExec(createChatSequenceQuery).WithArgs(int64(10))
 						if stage == "sequence" {
-							sequence.WillReturnError(failure)
+							sequence.WillReturnError(errFailure)
 						} else {
 							sequence.WillReturnResult(sqlmock.NewResult(0, 1))
 							if stage == "system message" {
-								mock.ExpectQuery(createSystemMessageQuery).WithArgs(int64(10), "текст").WillReturnError(failure)
+								mock.ExpectQuery(createSystemMessageQuery).WithArgs(int64(10), "текст").WillReturnError(errFailure)
 							} else {
 								versions := mock.ExpectExec(incrementChatSummaryVersionsQuery).WithArgs(int64(10), nil)
 								if stage == "summary" {
-									versions.WillReturnError(failure)
+									versions.WillReturnError(errFailure)
 								} else {
 									versions.WillReturnResult(sqlmock.NewResult(0, 2))
 								}
@@ -183,7 +183,7 @@ func TestCreateChatErrors(t *testing.T) {
 					}
 				}
 				if stage == "commit new" || stage == "commit existing" {
-					mock.ExpectCommit().WillReturnError(failure)
+					mock.ExpectCommit().WillReturnError(errFailure)
 				} else {
 					mock.ExpectRollback()
 				}
@@ -193,7 +193,7 @@ func TestCreateChatErrors(t *testing.T) {
 				systemText = "текст"
 			}
 			chat, err := r.CreateChat(context.Background(), 20, 1, 2, systemText)
-			assertError(t, err, failure)
+			assertError(t, err, errFailure)
 			if chat != nil {
 				t.Fatalf("chat = %+v", chat)
 			}

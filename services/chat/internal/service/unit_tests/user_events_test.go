@@ -20,7 +20,7 @@ func TestPublishUserEvent(t *testing.T) {
 		{name: "balance", payload: model.SuperlikesBalanceUpdated{Balance: 7, Version: 14}},
 		{name: "zero balance", payload: model.SuperlikesBalanceUpdated{Balance: 0, Version: 15}},
 		{name: "match", payload: model.MatchCreated{MatchID: 123}},
-		{name: "broker failure", payload: model.MatchCreated{MatchID: 123}, want: dependencyErr},
+		{name: "broker failure", payload: model.MatchCreated{MatchID: 123}, want: errDependency},
 	} {
 
 		t.Run(tc.name, func(t *testing.T) {

@@ -55,13 +55,13 @@ func TestSwipeRetriesChatWithoutSpendingAgain(t *testing.T) {
 		profiles.EXPECT().GetProfilesBatch(gomock.Any(), []int64{1, 2}, model.MatchFilter{}).
 			Return(map[int64]model.Profile{1: profileFixture(1), 2: profileFixture(2)}, nil),
 		repo.EXPECT().SaveSwipeAndMatch(gomock.Any(), swipe, int64(101), int64(102)).Return(result, nil),
-		chat.EXPECT().EnsureChat(gomock.Any(), int64(20), int64(1), int64(2), result.Match.Reason).Return(int64(0), false, failure),
+		chat.EXPECT().EnsureChat(gomock.Any(), int64(20), int64(1), int64(2), result.Match.Reason).Return(int64(0), false, errFailure),
 		repo.EXPECT().GetSwipeOperation(gomock.Any(), int64(1), swipe.IdempotencyKey).Return(result, nil),
 		chat.EXPECT().EnsureChat(gomock.Any(), int64(20), int64(1), int64(2), result.Match.Reason).Return(int64(30), true, nil),
 	)
 	svc := NewSwipeService(repo, profiles, chat, nil)
 
-	if _, err := svc.Swipe(context.Background(), swipe); !errors.Is(err, model.ErrChatUnavailable) || !errors.Is(err, failure) {
+	if _, err := svc.Swipe(context.Background(), swipe); !errors.Is(err, model.ErrChatUnavailable) || !errors.Is(err, errFailure) {
 		t.Fatalf("chat error lost: %v", err)
 	}
 
@@ -92,9 +92,9 @@ func TestSwipeRepositoryError(t *testing.T) {
 	repo.EXPECT().GetSwipeOperation(gomock.Any(), int64(1), swipe.IdempotencyKey).Return(nil, nil)
 	profiles.EXPECT().GetProfilesBatch(gomock.Any(), []int64{1, 2}, model.MatchFilter{}).
 		Return(map[int64]model.Profile{1: profileFixture(1), 2: profileFixture(2)}, nil)
-	repo.EXPECT().SaveSwipeAndMatch(gomock.Any(), swipe, int64(101), int64(102)).Return(nil, failure)
+	repo.EXPECT().SaveSwipeAndMatch(gomock.Any(), swipe, int64(101), int64(102)).Return(nil, errFailure)
 
-	if _, err := NewSwipeService(repo, profiles, chat, nil).Swipe(context.Background(), swipe); !errors.Is(err, failure) {
+	if _, err := NewSwipeService(repo, profiles, chat, nil).Swipe(context.Background(), swipe); !errors.Is(err, errFailure) {
 		t.Fatalf("repository error lost: %v", err)
 	}
 }

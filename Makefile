@@ -4,6 +4,10 @@
 generate:
 	bash scripts/generate-easyjson.sh
 
+.PHONY: lint
+lint:
+	golangci-lint run ./...
+
 migrate-create:
 	docker run --rm -v $(CURDIR)/db/migrations:/migrations migrate/migrate create -ext sql -dir /migrations -seq $(name)
 

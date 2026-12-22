@@ -19,7 +19,11 @@ func TestMetricsWithoutTraceEndpoint(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer provider.Shutdown(ctx)
+	defer func() {
+		if err := provider.Shutdown(ctx); err != nil {
+			t.Errorf("shutdown telemetry: %v", err)
+		}
+	}()
 
 	_, span := provider.TracerProvider.Tracer("test").Start(ctx, "disabled")
 	defer span.End()

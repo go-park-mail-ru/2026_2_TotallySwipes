@@ -67,7 +67,9 @@ func TestCreatePayment(t *testing.T) {
 			t.Errorf("unexpected payment body: %+v", body)
 		}
 
-		fmt.Fprint(w, `{"id":"external-id","status":"pending","amount":{"value":"150.00","currency":"RUB"},"test":true,"confirmation":{"type":"redirect","confirmation_url":"https://yookassa.ru/checkout/example"}}`)
+		if _, err := fmt.Fprint(w, `{"id":"external-id","status":"pending","amount":{"value":"150.00","currency":"RUB"},"test":true,"confirmation":{"type":"redirect","confirmation_url":"https://yookassa.ru/checkout/example"}}`); err != nil {
+			t.Errorf("write test response: %v", err)
+		}
 	}))
 	defer server.Close()
 
@@ -106,7 +108,9 @@ func TestCreatePaymentErrors(t *testing.T) {
 
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.WriteHeader(item.status)
-				fmt.Fprint(w, item.body)
+				if _, err := fmt.Fprint(w, item.body); err != nil {
+					t.Errorf("write test response: %v", err)
+				}
 			}))
 			defer server.Close()
 

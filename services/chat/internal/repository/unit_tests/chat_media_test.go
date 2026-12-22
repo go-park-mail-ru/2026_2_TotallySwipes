@@ -34,8 +34,8 @@ func TestGetMediaByClientID(t *testing.T) {
 				query.WillReturnError(sql.ErrNoRows)
 				wantErr = model.ErrMessageNotFound
 			case "ошибка БД":
-				query.WillReturnError(failure)
-				wantErr = failure
+				query.WillReturnError(errFailure)
+				wantErr = errFailure
 			default:
 				query.WillReturnRows(mediaLookupRows(strings.Repeat("a", 64)))
 			}
@@ -57,8 +57,8 @@ func TestCreateMediaMessage(t *testing.T) {
 			wantErr := error(nil)
 			begin := mock.ExpectBegin()
 			if name == "ошибка begin" {
-				begin.WillReturnError(failure)
-				wantErr = failure
+				begin.WillReturnError(errFailure)
+				wantErr = errFailure
 			} else {
 				lock := mock.ExpectQuery(lockChatSequenceQuery).WithArgs(int64(1), int64(10))
 				switch name {
@@ -66,8 +66,8 @@ func TestCreateMediaMessage(t *testing.T) {
 					lock.WillReturnError(sql.ErrNoRows)
 					wantErr = model.ErrChatNotFound
 				case "ошибка блокировки":
-					lock.WillReturnError(failure)
-					wantErr = failure
+					lock.WillReturnError(errFailure)
+					wantErr = errFailure
 				default:
 					lock.WillReturnRows(sqlmock.NewRows([]string{"last_seq"}).AddRow(4))
 					lookup := mock.ExpectQuery(findClientMediaQuery).WithArgs(int64(10), int64(1), "key")
@@ -80,14 +80,14 @@ func TestCreateMediaMessage(t *testing.T) {
 						}
 						lookup.WillReturnRows(mediaLookupRows(existingDigest))
 					case "ошибка поиска":
-						lookup.WillReturnError(failure)
-						wantErr = failure
+						lookup.WillReturnError(errFailure)
+						wantErr = errFailure
 					default:
 						lookup.WillReturnError(sql.ErrNoRows)
 						access := mock.ExpectQuery(canSendMessageQuery).WithArgs(int64(1), int64(10))
 						if name == "ошибка доступа" {
-							access.WillReturnError(failure)
-							wantErr = failure
+							access.WillReturnError(errFailure)
+							wantErr = errFailure
 						} else {
 							access.WillReturnRows(sqlmock.NewRows([]string{"allowed"}).AddRow(name != "запрещено"))
 							if name == "запрещено" {
@@ -95,8 +95,8 @@ func TestCreateMediaMessage(t *testing.T) {
 							} else {
 								insert := mock.ExpectQuery(createMediaMessageQuery).WithArgs(int64(10), int64(1), "key", "voice", "voice/key", 2.5, digest)
 								if name == "ошибка вставки" {
-									insert.WillReturnError(failure)
-									wantErr = failure
+									insert.WillReturnError(errFailure)
+									wantErr = errFailure
 								} else {
 									insert.WillReturnRows(sqlmock.NewRows(messageColumns).AddRow(mediaValues()...))
 									expectMessageVersionUpdates(mock)
@@ -110,14 +110,14 @@ func TestCreateMediaMessage(t *testing.T) {
 				} else {
 					commit := mock.ExpectCommit()
 					if name == "неизвестный commit" || name == "commit повтора" {
-						commit.WillReturnError(failure)
+						commit.WillReturnError(errFailure)
 						wantErr = model.ErrMediaCommitUnknown
 					}
 				}
 			}
 			message, created, err := r.CreateMediaMessage(context.Background(), 1, command)
 			assertError(t, err, wantErr)
-			if errors.Is(err, model.ErrMediaCommitUnknown) && !errors.Is(err, failure) {
+			if errors.Is(err, model.ErrMediaCommitUnknown) && !errors.Is(err, errFailure) {
 				t.Fatalf("lost commit error: %v", err)
 			}
 			if err != nil {

@@ -85,7 +85,11 @@ func readChatMediaUpload(w http.ResponseWriter, r *http.Request) (model.ChatSend
 	err = r.ParseMultipartForm(mediaUploadMaxMemory)
 
 	if r.MultipartForm != nil {
-		defer r.MultipartForm.RemoveAll()
+		defer func() {
+			if err := r.MultipartForm.RemoveAll(); err != nil {
+				slog.ErrorContext(r.Context(), "remove chat media upload files", "error", err)
+			}
+		}()
 	}
 
 	if err != nil {

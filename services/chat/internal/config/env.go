@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"strconv"
-	"strings"
 	"time"
 )
 
@@ -37,15 +36,15 @@ func (r *envReader) str(key, def string) string {
 	return def
 }
 
-func (r *envReader) list(key, def string) []string {
-	var items []string
-	for _, item := range strings.Split(r.str(key, def), ",") {
-		if item = strings.TrimSpace(item); item != "" {
-			items = append(items, item)
-		}
-	}
-	return items
-}
+// func (r *envReader) list(key, def string) []string {
+// 	var items []string
+// 	for _, item := range strings.Split(r.str(key, def), ",") {
+// 		if item = strings.TrimSpace(item); item != "" {
+// 			items = append(items, item)
+// 		}
+// 	}
+// 	return items
+// }
 
 func (r *envReader) boolean(key string, def bool) bool {
 	v := os.Getenv(key)

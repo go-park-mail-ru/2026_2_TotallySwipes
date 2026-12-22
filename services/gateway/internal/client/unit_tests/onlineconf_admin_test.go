@@ -12,7 +12,7 @@ import (
 )
 
 func TestOnlineConfListSettings(t *testing.T) {
-	for _, remote := range []error{nil, rpcFailure} {
+	for _, remote := range []error{nil, errRPCFailure} {
 		ctx := context.Background()
 		rpc := NewMockConfigAdminClient(gomock.NewController(t))
 		a := client.NewOnlineConfAdapter(rpc)
@@ -32,7 +32,7 @@ func TestOnlineConfListSettings(t *testing.T) {
 	}
 }
 func TestOnlineConfGetSetting(t *testing.T) {
-	for _, remote := range []error{nil, rpcFailure} {
+	for _, remote := range []error{nil, errRPCFailure} {
 		ctx := context.Background()
 		rpc := NewMockConfigAdminClient(gomock.NewController(t))
 		a := client.NewOnlineConfAdapter(rpc)
@@ -52,7 +52,7 @@ func TestOnlineConfGetSetting(t *testing.T) {
 	}
 }
 func TestOnlineConfCreateSetting(t *testing.T) {
-	for _, remote := range []error{nil, rpcFailure} {
+	for _, remote := range []error{nil, errRPCFailure} {
 		ctx := context.Background()
 		rpc := NewMockConfigAdminClient(gomock.NewController(t))
 		a := client.NewOnlineConfAdapter(rpc)
@@ -72,7 +72,7 @@ func TestOnlineConfCreateSetting(t *testing.T) {
 	}
 }
 func TestOnlineConfUpdateSetting(t *testing.T) {
-	for _, remote := range []error{nil, rpcFailure} {
+	for _, remote := range []error{nil, errRPCFailure} {
 		ctx := context.Background()
 		rpc := NewMockConfigAdminClient(gomock.NewController(t))
 		a := client.NewOnlineConfAdapter(rpc)
@@ -92,7 +92,7 @@ func TestOnlineConfUpdateSetting(t *testing.T) {
 	}
 }
 func TestOnlineConfEvaluate(t *testing.T) {
-	for _, remote := range []error{nil, rpcFailure} {
+	for _, remote := range []error{nil, errRPCFailure} {
 		ctx := context.Background()
 		rpc := NewMockConfigAdminClient(gomock.NewController(t))
 		a := client.NewOnlineConfAdapter(rpc)
@@ -112,7 +112,7 @@ func TestOnlineConfEvaluate(t *testing.T) {
 	}
 }
 func TestOnlineConfSetOverride(t *testing.T) {
-	for _, remote := range []error{nil, rpcFailure} {
+	for _, remote := range []error{nil, errRPCFailure} {
 		ctx := context.Background()
 		rpc := NewMockConfigAdminClient(gomock.NewController(t))
 		a := client.NewOnlineConfAdapter(rpc)
@@ -132,7 +132,7 @@ func TestOnlineConfSetOverride(t *testing.T) {
 	}
 }
 func TestOnlineConfHistory(t *testing.T) {
-	for _, remote := range []error{nil, rpcFailure} {
+	for _, remote := range []error{nil, errRPCFailure} {
 		ctx := context.Background()
 		rpc := NewMockConfigAdminClient(gomock.NewController(t))
 		a := client.NewOnlineConfAdapter(rpc)
@@ -152,7 +152,7 @@ func TestOnlineConfHistory(t *testing.T) {
 	}
 }
 func TestOnlineConfRevertHistory(t *testing.T) {
-	for _, remote := range []error{nil, rpcFailure} {
+	for _, remote := range []error{nil, errRPCFailure} {
 		ctx := context.Background()
 		rpc := NewMockConfigAdminClient(gomock.NewController(t))
 		a := client.NewOnlineConfAdapter(rpc)
@@ -172,7 +172,7 @@ func TestOnlineConfRevertHistory(t *testing.T) {
 	}
 }
 func TestOnlineConfListAdmins(t *testing.T) {
-	for _, remote := range []error{nil, rpcFailure} {
+	for _, remote := range []error{nil, errRPCFailure} {
 		ctx := context.Background()
 		rpc := NewMockConfigAdminClient(gomock.NewController(t))
 		a := client.NewOnlineConfAdapter(rpc)
@@ -192,7 +192,7 @@ func TestOnlineConfListAdmins(t *testing.T) {
 	}
 }
 func TestOnlineConfAddAdmin(t *testing.T) {
-	for _, remote := range []error{nil, rpcFailure} {
+	for _, remote := range []error{nil, errRPCFailure} {
 		ctx := context.Background()
 		rpc := NewMockConfigAdminClient(gomock.NewController(t))
 		a := client.NewOnlineConfAdapter(rpc)
@@ -213,7 +213,7 @@ func TestOnlineConfAddAdmin(t *testing.T) {
 }
 
 func TestOnlineConfMeAndCommands(t *testing.T) {
-	for _, remote := range []error{nil, rpcFailure} {
+	for _, remote := range []error{nil, errRPCFailure} {
 		ctx := context.Background()
 		rpc := NewMockConfigAdminClient(gomock.NewController(t))
 		a := client.NewOnlineConfAdapter(rpc)

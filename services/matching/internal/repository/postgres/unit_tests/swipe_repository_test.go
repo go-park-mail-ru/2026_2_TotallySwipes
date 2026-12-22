@@ -32,7 +32,7 @@ func expectFreshSwipe(mock sqlmock.Sqlmock, action model.SwipeAction) {
 
 func TestSuperlikeTransaction(t *testing.T) {
 
-	failure := errors.New("database failure")
+	errFailure := errors.New("database failure")
 
 	for _, failAt := range []string{"", "match", "operation", "ledger", "commit"} {
 
@@ -51,19 +51,19 @@ func TestSuperlikeTransaction(t *testing.T) {
 			match := mock.ExpectQuery("INSERT INTO match").WithArgs(int64(1), int64(2), "super_like")
 
 			if failAt == "match" {
-				match.WillReturnError(failure)
+				match.WillReturnError(errFailure)
 			} else {
 				match.WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(20))
 				operation := mock.ExpectQuery("INSERT INTO public.swipe_operation").WithArgs(int64(1), swipeKey, int64(2), "super_like", int64(20), true, "super_like", int64(4), int64(13))
 
 				if failAt == "operation" {
-					operation.WillReturnError(failure)
+					operation.WillReturnError(errFailure)
 				} else {
 					operation.WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(30))
 					ledger := mock.ExpectExec("INSERT INTO public.superlike_operation").WithArgs(int64(1), int64(4), int64(13), int64(30))
 
 					if failAt == "ledger" {
-						ledger.WillReturnError(failure)
+						ledger.WillReturnError(errFailure)
 					} else {
 						ledger.WillReturnResult(sqlmock.NewResult(0, 1))
 					}
@@ -74,7 +74,7 @@ func TestSuperlikeTransaction(t *testing.T) {
 			case "":
 				mock.ExpectCommit()
 			case "commit":
-				mock.ExpectCommit().WillReturnError(failure)
+				mock.ExpectCommit().WillReturnError(errFailure)
 			default:
 				mock.ExpectRollback()
 			}
@@ -84,7 +84,7 @@ func TestSuperlikeTransaction(t *testing.T) {
 
 			if failAt != "" {
 
-				if !errors.Is(err, failure) || result != nil {
+				if !errors.Is(err, errFailure) || result != nil {
 					t.Fatalf("expected rollback: %+v, %v", result, err)
 				}
 

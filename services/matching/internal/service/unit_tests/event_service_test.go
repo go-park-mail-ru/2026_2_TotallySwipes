@@ -64,7 +64,7 @@ func TestEventServiceCreateFallsBackToNow(t *testing.T) {
 
 func TestEventServiceCreate(t *testing.T) {
 
-	failure := errors.New("dependency failed")
+	errFailure := errors.New("dependency failed")
 
 	for _, name := range []string{"new", "active", "active other city", "active blank city", "concurrent", "concurrent other city", "blank city", "access denied", "redis read error", "provider error", "empty", "save error"} {
 		t.Run(name, func(t *testing.T) {
@@ -111,8 +111,8 @@ func TestEventServiceCreate(t *testing.T) {
 					}
 
 					if name == "redis read error" {
-						readErr = failure
-						wantErr = failure
+						readErr = errFailure
+						wantErr = errFailure
 					}
 
 					read := repo.EXPECT().GetActive(ctx, int64(42)).After(access).Return(active, readErr)
@@ -152,7 +152,7 @@ func TestEventServiceCreate(t *testing.T) {
 
 						if providerErr == nil && len(page.Events) > 0 {
 							if name == "save error" {
-								wantErr = failure
+								wantErr = errFailure
 							}
 
 							if name == "concurrent other city" {
@@ -167,7 +167,7 @@ func TestEventServiceCreate(t *testing.T) {
 								}
 
 								if name == "save error" {
-									return nil, false, failure
+									return nil, false, errFailure
 								}
 
 								if name == "concurrent" || name == "concurrent other city" {
