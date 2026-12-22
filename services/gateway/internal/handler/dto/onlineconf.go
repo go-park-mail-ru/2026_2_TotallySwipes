@@ -8,17 +8,20 @@ import (
 
 // DTO OnlineConf, см. docs/swagger/onlineconf.yaml
 
+//easyjson:json
 type OCUserRef struct {
 	UserID int64  `json:"user_id"`
 	Email  string `json:"email"`
 }
 
+//easyjson:json
 type OCNumberConstraints struct {
 	Min     *float64 `json:"min,omitempty"`
 	Max     *float64 `json:"max,omitempty"`
 	Integer bool     `json:"integer,omitempty"`
 }
 
+//easyjson:json
 type OCConfig struct {
 	ID              int64                `json:"id"`
 	Scope           string               `json:"scope"`
@@ -40,6 +43,7 @@ type OCConfig struct {
 	UpdatedBy       OCUserRef            `json:"updated_by"`
 }
 
+//easyjson:json
 type OCOverride struct {
 	UserID    int64     `json:"user_id"`
 	Email     string    `json:"email"`
@@ -48,11 +52,13 @@ type OCOverride struct {
 	CreatedBy OCUserRef `json:"created_by"`
 }
 
+//easyjson:json
 type OCConfigDetails struct {
 	OCConfig
 	Overrides []OCOverride `json:"overrides"`
 }
 
+//easyjson:skip
 type OCConfigCreateRequest struct {
 	Scope           string               `json:"scope"`
 	Name            string               `json:"name"`
@@ -67,6 +73,8 @@ type OCConfigCreateRequest struct {
 }
 
 // OCConfigUpdateRequest - PUT заменяет настройку целиком, поэтому client_visible и description обязательны
+//
+//easyjson:skip
 type OCConfigUpdateRequest struct {
 	Value           json.RawMessage      `json:"value"`
 	RolloutPercent  *int32               `json:"rollout_percent"`
@@ -95,20 +103,24 @@ func (r OCConfigUpdateRequest) MissingFields() map[string]string {
 	return missing
 }
 
+//easyjson:json
 type OCOverrideRequest struct {
 	UserID  int64  `json:"user_id"`
 	Email   string `json:"email"`
 	Enabled *bool  `json:"enabled"`
 }
 
+//easyjson:json
 type OCVersionRequest struct {
 	Version int32 `json:"version"`
 }
 
+//easyjson:json
 type OCAdminRequest struct {
 	Email string `json:"email"`
 }
 
+//easyjson:json
 type OCEvaluateResult struct {
 	UserID         string `json:"user_id"`
 	Enabled        bool   `json:"enabled"`
@@ -121,6 +133,7 @@ type OCEvaluateResult struct {
 	Source         string `json:"source"`
 }
 
+//easyjson:json
 type OCHistoryEntry struct {
 	ID           int64           `json:"id"`
 	ConfigID     *int64          `json:"config_id"`
@@ -133,11 +146,13 @@ type OCHistoryEntry struct {
 	RevertedFrom *int64          `json:"reverted_from"`
 }
 
+//easyjson:json
 type OCHistoryPage struct {
 	Items        []OCHistoryEntry `json:"items"`
 	NextBeforeID *int64           `json:"next_before_id"`
 }
 
+//easyjson:json
 type OCAdmin struct {
 	UserID    int64      `json:"user_id"`
 	Email     string     `json:"email"`
@@ -145,15 +160,28 @@ type OCAdmin struct {
 	CreatedAt string     `json:"created_at"`
 }
 
+//easyjson:json
 type OCScope struct {
 	Scope string `json:"scope"`
 	Title string `json:"title"`
 }
 
-type OCItems[T any] struct {
-	Items []T `json:"items"`
+//easyjson:json
+type OCConfigsResponse struct {
+	Items []OCConfig `json:"items"`
 }
 
+//easyjson:json
+type OCAdminsResponse struct {
+	Items []OCAdmin `json:"items"`
+}
+
+//easyjson:json
+type OCScopesResponse struct {
+	Items []OCScope `json:"items"`
+}
+
+//easyjson:json
 type OCClientConfig struct {
 	Revision int64                      `json:"revision"`
 	Flags    map[string]bool            `json:"flags"`
@@ -199,8 +227,8 @@ func NewOCConfig(c model.Setting) OCConfig {
 	}
 }
 
-func NewOCConfigs(items []model.Setting) OCItems[OCConfig] {
-	out := OCItems[OCConfig]{Items: make([]OCConfig, 0, len(items))}
+func NewOCConfigs(items []model.Setting) OCConfigsResponse {
+	out := OCConfigsResponse{Items: make([]OCConfig, 0, len(items))}
 	for _, c := range items {
 		out.Items = append(out.Items, NewOCConfig(c))
 	}
@@ -264,8 +292,8 @@ func NewOCAdmin(a model.SettingsAdmin) OCAdmin {
 	return out
 }
 
-func NewOCAdmins(items []model.SettingsAdmin) OCItems[OCAdmin] {
-	out := OCItems[OCAdmin]{Items: make([]OCAdmin, 0, len(items))}
+func NewOCAdmins(items []model.SettingsAdmin) OCAdminsResponse {
+	out := OCAdminsResponse{Items: make([]OCAdmin, 0, len(items))}
 	for _, a := range items {
 		out.Items = append(out.Items, NewOCAdmin(a))
 	}

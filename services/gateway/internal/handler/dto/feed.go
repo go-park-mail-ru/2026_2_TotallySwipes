@@ -61,11 +61,13 @@ func singleParam(q url.Values, key string, errs map[string]string) (string, bool
 	return values[0], true
 }
 
+//easyjson:json
 type FeedResponse struct {
 	Items      []FeedItem `json:"items"`
 	NextCursor *int64     `json:"next_cursor"`
 }
 
+//easyjson:json
 type FeedItem struct {
 	City          *string          `json:"city"`
 	UserID        int64            `json:"user_id"`
@@ -84,6 +86,7 @@ type FeedItem struct {
 	LikedMe       bool             `json:"liked_me"`
 }
 
+//easyjson:json
 type FeedPhoto struct {
 	ID  int64  `json:"id"`
 	URL string `json:"url"`
@@ -125,6 +128,8 @@ func newFeedItem(item model.FeedItem) FeedItem {
 }
 
 // MatchedProfileResponse - карточка анкеты в формате ленты и id мэтча для перехода к переписке
+//
+//easyjson:json
 type MatchedProfileResponse struct {
 	MatchID int64 `json:"match_id"`
 	FeedItem

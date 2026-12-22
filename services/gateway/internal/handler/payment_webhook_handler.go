@@ -2,7 +2,6 @@ package handler
 
 import (
 	"context"
-	"encoding/json"
 	"io"
 	"log/slog"
 	"mime"
@@ -10,6 +9,7 @@ import (
 
 	"dating-app/services/gateway/internal/handler/dto"
 	"dating-app/services/gateway/internal/model"
+	"github.com/mailru/easyjson"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -38,15 +38,10 @@ func (h *PaymentWebhookHandler) Handle(w http.ResponseWriter, r *http.Request) {
 	}
 
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodySize)
-	decoder := json.NewDecoder(r.Body)
 	var request dto.PaymentNotificationRequest
+	data, err := io.ReadAll(r.Body)
 
-	if err := decoder.Decode(&request); err != nil || !request.Valid() {
-		writeInvalidPaymentNotification(r.Context(), w)
-		return
-	}
-
-	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+	if err != nil || easyjson.Unmarshal(data, &request) != nil || !request.Valid() {
 		writeInvalidPaymentNotification(r.Context(), w)
 		return
 	}

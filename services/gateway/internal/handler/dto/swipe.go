@@ -2,6 +2,7 @@ package dto
 
 import "dating-app/services/gateway/internal/model"
 
+//easyjson:json
 type SwipeActionRequest struct {
 	TargetID int64  `json:"target_user_id"`
 	Action   string `json:"action"`
@@ -24,12 +25,14 @@ func (r SwipeActionRequest) Validate() map[string]string {
 	return errs
 }
 
+//easyjson:json
 type SwipeMatchResponse struct {
 	MatchID int64  `json:"match_id"`
 	Created bool   `json:"created"`
 	Reason  string `json:"reason"`
 }
 
+//easyjson:json
 type SwipeResultResponse struct {
 	TargetID   int64                     `json:"target_user_id"`
 	Action     string                    `json:"action"`
@@ -48,6 +51,7 @@ func NewSwipeResult(result *model.SwipeResult) SwipeResultResponse {
 	return response
 }
 
+//easyjson:json
 type SwipeConflictResponse struct {
 	Error      ErrorBody                 `json:"error"`
 	Superlikes SuperlikesBalanceResponse `json:"superlikes"`

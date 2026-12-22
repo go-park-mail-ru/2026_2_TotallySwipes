@@ -2,17 +2,18 @@ package handler
 
 import (
 	"dating-app/services/gateway/internal/middleware"
-	"encoding/json"
 	"errors"
 	"io"
 	"mime"
 	"net/http"
+
+	"github.com/mailru/easyjson"
 )
 
 const maxRequestBodySize = 1 << 20
 
-// decodeJSON читает ровно один JSON-объект без неизвестных полей; при ошибке сам отвечает клиенту
-func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
+// decodeJSON читает один JSON-запрос; при ошибке сам отвечает клиенту.
+func decodeJSON(w http.ResponseWriter, r *http.Request, dst easyjson.Unmarshaler) bool {
 	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if err != nil || mediaType != "application/json" {
 		writeError(r.Context(), w, http.StatusUnsupportedMediaType, codeUnsupportedMediaType, "Требуется Content-Type application/json", nil)
@@ -20,12 +21,9 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 	}
 
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodySize)
-	dec := json.NewDecoder(r.Body)
-	dec.DisallowUnknownFields()
-
-	err = dec.Decode(dst)
-	if err == nil && dec.Decode(&struct{}{}) != io.EOF {
-		err = errors.New("more than one JSON value")
+	data, err := io.ReadAll(r.Body)
+	if err == nil {
+		err = easyjson.Unmarshal(data, dst)
 	}
 	if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 		writeError(r.Context(), w, http.StatusRequestEntityTooLarge, codePayloadTooLarge, "Слишком большой запрос", nil)

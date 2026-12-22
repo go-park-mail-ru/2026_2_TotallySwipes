@@ -9,12 +9,16 @@ import (
 )
 
 // ReportPage содержит страницу жалоб, ожидающих рассмотрения.
+//
+//easyjson:json
 type ReportPage struct {
 	Items      []Report `json:"items"`
 	NextCursor *int64   `json:"next_cursor"`
 }
 
 // Report описывает жалобу в ответе административной ручки.
+//
+//easyjson:json
 type Report struct {
 	ID             int64      `json:"id"`
 	AuthorID       int64      `json:"author_id"`
@@ -49,6 +53,7 @@ func NewReportPage(page *model.ReportPage) ReportPage {
 	return result
 }
 
+//easyjson:json
 type ReportRequest struct {
 	TargetUserID int64              `json:"target_user_id"`
 	Text         string             `json:"text"`
@@ -93,6 +98,7 @@ func NewReport(report model.Report) Report {
 	}
 }
 
+//easyjson:json
 type ReviewReportRequest struct {
 	Status    string  `json:"status"`
 	BlockUser bool    `json:"block_user"`

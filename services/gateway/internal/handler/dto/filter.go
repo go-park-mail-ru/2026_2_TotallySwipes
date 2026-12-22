@@ -5,6 +5,7 @@ import (
 	"dating-app/services/gateway/internal/validate"
 )
 
+//easyjson:json
 type FilterResponse struct {
 	Sex     model.SearchSex `json:"sex"`
 	AgeFrom int             `json:"age_from"`
@@ -16,6 +17,8 @@ func NewFilterResponse(f *model.SearchFilter) FilterResponse {
 }
 
 // SetFilterRequest - PUT /filters/me: фильтр передаётся целиком, все поля обязательны
+//
+//easyjson:json
 type SetFilterRequest struct {
 	Sex     *string `json:"sex"`
 	AgeFrom *int    `json:"age_from"`

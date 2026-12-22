@@ -7,3 +7,5 @@ exclude:
     - '(^|/)gen/'
     - '(^|/)unit_tests/'
     - '(^|/)integration_tests/'
+    - '_easyjson\.go$'
+    - '(^|/)[^/]*mocks?[^/]*\.go$'

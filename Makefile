@@ -1,11 +1,17 @@
 .PHONY: migrate-create test seed
 
+.PHONY: generate
+generate:
+	bash scripts/generate-easyjson.sh
+
 migrate-create:
 	docker run --rm -v $(CURDIR)/db/migrations:/migrations migrate/migrate create -ext sql -dir /migrations -seq $(name)
 
 test:
 	go test ./... -coverpkg=./... -covermode=atomic \
   	-coverprofile=coverage.out
+	python3 scripts/filter-coverage.py coverage.out coverage.filtered.out
+	mv coverage.filtered.out coverage.out
 
 	go-test-coverage --config=.testcoverage.yml
 

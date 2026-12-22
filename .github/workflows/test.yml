@@ -31,6 +31,8 @@ jobs:
 
       - name: Coverage report
         run: |
+          python3 scripts/filter-coverage.py coverage.out coverage.filtered.out
+          mv coverage.filtered.out coverage.out
           go tool cover -html=coverage.out -o coverage.html
           total=$(go tool cover -func=coverage.out | awk '/^total:/ {print $3}')
           {

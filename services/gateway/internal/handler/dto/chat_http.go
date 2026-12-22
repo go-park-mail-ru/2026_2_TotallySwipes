@@ -7,11 +7,13 @@ import (
 	"dating-app/services/gateway/internal/model"
 )
 
+//easyjson:json
 type ChatMessagingResponse struct {
 	CanSend     bool    `json:"can_send"`
 	Restriction *string `json:"restriction"`
 }
 
+//easyjson:json
 type ChatDetailsResponse struct {
 	Chat            ChatCardResponse      `json:"chat"`
 	IsEmpty         bool                  `json:"is_empty"`
@@ -21,6 +23,7 @@ type ChatDetailsResponse struct {
 	Messaging       ChatMessagingResponse `json:"messaging"`
 }
 
+//easyjson:json
 type ChatPageResponse struct {
 	Items      []ChatCardResponse `json:"items"`
 	NextCursor *string            `json:"next_cursor"`
@@ -40,6 +43,7 @@ func NewChatPageResponse(page model.ChatPage) ChatPageResponse {
 	return result
 }
 
+//easyjson:json
 type ChatMessagesPageResponse struct {
 	Items      []ChatMessageResponse   `json:"items"`
 	Direction  model.ChatPageDirection `json:"direction"`

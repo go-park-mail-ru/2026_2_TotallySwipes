@@ -12,6 +12,7 @@ type SuperlikesPriceQuery struct {
 	Quantity int
 }
 
+//easyjson:json
 type CreateSuperlikesPaymentRequest struct {
 	Quantity int `json:"quantity"`
 }
@@ -25,11 +26,13 @@ func (r CreateSuperlikesPaymentRequest) Validate() map[string]string {
 	return nil
 }
 
+//easyjson:json
 type MoneyResponse struct {
 	Value    string `json:"value"`
 	Currency string `json:"currency"`
 }
 
+//easyjson:json
 type SuperlikesBalanceResponse struct {
 	Balance int64 `json:"balance"`
 	Version int64 `json:"version"`
@@ -40,12 +43,14 @@ func NewSuperlikesBalance(balance *model.SuperlikesBalance) SuperlikesBalanceRes
 	return SuperlikesBalanceResponse{Balance: balance.Balance, Version: balance.Version}
 }
 
+//easyjson:json
 type SuperlikesPriceResponse struct {
 	Quantity  int           `json:"quantity"`
 	UnitPrice string        `json:"unit_price"`
 	Amount    MoneyResponse `json:"amount"`
 }
 
+//easyjson:json
 type SuperlikesPaymentResponse struct {
 	PaymentID       int64         `json:"payment_id"`
 	Status          string        `json:"status"`

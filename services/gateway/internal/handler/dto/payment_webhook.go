@@ -6,12 +6,14 @@ import (
 	"dating-app/services/gateway/internal/model"
 )
 
+//easyjson:json
 type PaymentNotificationRequest struct {
 	Type   string                     `json:"type"`
 	Event  string                     `json:"event"`
 	Object *PaymentNotificationObject `json:"object"`
 }
 
+//easyjson:json
 type PaymentNotificationObject struct {
 	ID     string `json:"id"`
 	Status string `json:"status"`
