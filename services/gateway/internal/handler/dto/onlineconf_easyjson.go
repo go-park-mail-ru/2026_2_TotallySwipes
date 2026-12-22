@@ -4,7 +4,6 @@ package dto
 
 import (
 	json "encoding/json"
-	jsontext "encoding/json/jsontext"
 	easyjson "github.com/mailru/easyjson"
 	jlexer "github.com/mailru/easyjson/jlexer"
 	jwriter "github.com/mailru/easyjson/jwriter"
@@ -1786,11 +1785,11 @@ func easyjsonC9fb9fdfDecodeDatingAppServicesGatewayInternalHandlerDto13(in *jlex
 				in.Skip()
 			} else {
 				in.Delim('{')
-				out.Config = make(map[string]jsontext.Value)
+				out.Config = make(map[string]json.RawMessage)
 				for !in.IsDelim('}') {
 					key := string(in.String())
 					in.WantColon()
-					var v14 jsontext.Value
+					var v14 json.RawMessage
 					if data := in.Raw(); in.Ok() {
 						in.AddError((v14).UnmarshalJSON(data))
 					}

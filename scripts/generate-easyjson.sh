@@ -4,6 +4,10 @@ set -euo pipefail
 repo_dir=$(cd "$(dirname "$0")/.." && pwd)
 generator=github.com/mailru/easyjson/easyjson@v0.9.0
 
+# Генератор отражает типы стандартной библиотеки, поэтому версия Go должна совпадать с CI.
+export GOTOOLCHAIN="go$(awk '$1 == "go" { print $2; exit }' "$repo_dir/go.mod")"
+export GOEXPERIMENT=""
+
 cd "$repo_dir/services/gateway/internal/httpresponse"
 go run "$generator" response.go
 
