@@ -19,8 +19,11 @@ type FeedService struct {
 }
 
 func NewFeedService(profiles ProfileProvider, swipes FeedRepository, compatibility CompatibilityService) *FeedService {
-
-	return &FeedService{profiles: profiles, swipes: swipes, compatibility: compatibility}
+	return &FeedService{
+		profiles:      profiles,
+		swipes:        swipes,
+		compatibility: compatibility,
+	}
 }
 
 func (s *FeedService) GetNextFeed(ctx context.Context, userID int64, limit int, cursor *int64) (*model.FeedPage, error) {
@@ -112,10 +115,18 @@ func feedItem(profile model.Profile, viewerVector model.BigFive, compatibility C
 		return model.FeedItem{}, fmt.Errorf("proto: missing required candidate fields")
 	}
 
-	item := model.FeedItem{UserID: profile.UserID, Name: *profile.Name, Age: *age, DatingGoal: *profile.DatingGoal,
-		City: profile.City, AboutMe: profile.AboutMe, Education: profile.Education, Work: profile.Work,
-		Smoking: profile.Smoking, Alcohol: profile.Alcohol, Height: profile.Height,
-		Tags: append([]string{}, profile.Tags...), Photos: append([]model.FeedPhoto{}, profile.Photos...),
+	item := model.FeedItem{
+		UserID: profile.UserID,
+		Name:   *profile.Name, Age: *age,
+		DatingGoal: *profile.DatingGoal,
+		City:       profile.City,
+		AboutMe:    profile.AboutMe,
+		Education:  profile.Education,
+		Work:       profile.Work,
+		Smoking:    profile.Smoking,
+		Alcohol:    profile.Alcohol,
+		Height:     profile.Height,
+		Tags:       append([]string{}, profile.Tags...), Photos: append([]model.FeedPhoto{}, profile.Photos...),
 	}
 
 	if isCompleteBigFive(viewerVector) && isCompleteBigFive(profile.Psycho) {

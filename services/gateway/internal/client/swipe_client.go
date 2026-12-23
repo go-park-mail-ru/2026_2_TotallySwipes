@@ -15,15 +15,19 @@ func NewSwipeAdapter(client matchpb.MatchServiceClient) *SwipeAdapter {
 	return &SwipeAdapter{client: client}
 }
 
-func (a *SwipeAdapter) Swipe(ctx context.Context, swipe *model.Swipe) error {
+func (a *SwipeAdapter) Swipe(ctx context.Context, swipe *model.Swipe) (*model.SwipeResult, error) {
 
 	request, err := mapper.SwipeToProto(swipe)
 
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	_, err = a.client.Swipe(ctx, request)
+	response, err := a.client.Swipe(ctx, request)
 
-	return err
+	if err != nil {
+		return nil, superlikesRequestError(err)
+	}
+
+	return mapper.SwipeResultFromProto(response)
 }

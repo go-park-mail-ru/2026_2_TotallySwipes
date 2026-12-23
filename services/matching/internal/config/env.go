@@ -4,8 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"strconv"
-	"strings"
 	"time"
 )
 
@@ -44,35 +42,35 @@ func (r *envReader) str(key, def string) string {
 	return def
 }
 
-func (r *envReader) list(key, def string) []string {
+// func (r *envReader) list(key, def string) []string {
+//
+// 	var items []string
+//
+// 	for _, item := range strings.Split(r.str(key, def), ",") {
+// 		if item = strings.TrimSpace(item); item != "" {
+// 			items = append(items, item)
+// 		}
+// 	}
+//
+// 	return items
+// }
 
-	var items []string
-
-	for _, item := range strings.Split(r.str(key, def), ",") {
-		if item = strings.TrimSpace(item); item != "" {
-			items = append(items, item)
-		}
-	}
-
-	return items
-}
-
-func (r *envReader) boolean(key string, def bool) bool {
-
-	v := os.Getenv(key)
-
-	if v == "" {
-		return def
-	}
-
-	b, err := strconv.ParseBool(v)
-
-	if err != nil {
-		r.fail(key, v, err)
-	}
-
-	return b
-}
+// func (r *envReader) boolean(key string, def bool) bool {
+//
+// 	v := os.Getenv(key)
+//
+// 	if v == "" {
+// 		return def
+// 	}
+//
+// 	b, err := strconv.ParseBool(v)
+//
+// 	if err != nil {
+// 		r.fail(key, v, err)
+// 	}
+//
+// 	return b
+// }
 
 // duration допускает 0
 func (r *envReader) duration(key string, def time.Duration) time.Duration {

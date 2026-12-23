@@ -105,7 +105,7 @@ func readBody(body io.Reader) (*model.EventPage, error) {
 		return nil, fmt.Errorf("decode timepad events: %w", err)
 	}
 
-	events := make([]model.Event, 0, len(response.Values))
+	events := make([]model.TimepadEvent, 0, len(response.Values))
 
 	for _, item := range response.Values {
 		startsAt, err := time.Parse(timepadTimeLayout, item.StartsAt)
@@ -140,7 +140,7 @@ func readBody(body io.Reader) (*model.EventPage, error) {
 			}
 		}
 
-		events = append(events, model.Event{
+		events = append(events, model.TimepadEvent{
 			ID:       item.ID,
 			Name:     item.Name,
 			ImageURL: imageURL,

@@ -26,7 +26,7 @@ type PlaceSearch struct {
 	MatchID  int64
 	City     string
 
-	Events       []Event
+	Events       []TimepadEvent
 	Participants [2]ParticipantResult
 	Status       SearchStatus
 	ExpiresAt    time.Time
@@ -42,7 +42,7 @@ type EventLocation struct {
 	Address *string
 }
 
-type Event struct {
+type TimepadEvent struct {
 	ID         int64
 	Name       string
 	ImageURL   *string
@@ -56,14 +56,14 @@ type SearchEventsState struct {
 	SearchID  uuid.UUID
 	MatchID   int64
 	City      string
-	Events    []Event
+	Events    []TimepadEvent
 	Status    SearchStatus
 	ExpiresAt time.Time
 
 	CurrentUserLikedEventIDs []int64
 	CurrentUserFinished      bool
 	PartnerFinished          bool
-	Matches                  []Event
+	Matches                  []TimepadEvent
 }
 
 type EventQuery struct {
@@ -76,5 +76,5 @@ type EventQuery struct {
 
 type EventPage struct {
 	Total  int
-	Events []Event
+	Events []TimepadEvent
 }

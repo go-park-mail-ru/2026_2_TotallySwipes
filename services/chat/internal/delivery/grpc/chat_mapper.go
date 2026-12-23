@@ -210,6 +210,44 @@ func chatMessagesPageToProto(page *model.ChatMessagesPage) *chatpb.ChatMessagesP
 	return result
 }
 
+func userEventFromProto(request *chatpb.PublishUserEventRequest) (model.ChatEvent, error) {
+
+	var result model.ChatEvent
+
+	if request == nil {
+		return result, model.ErrInvalidUserEvent
+	}
+
+	result.EventID = request.GetEventId()
+
+	switch payload := request.GetPayload().(type) {
+
+	case *chatpb.PublishUserEventRequest_SuperlikesBalanceUpdated:
+
+		if payload == nil || payload.SuperlikesBalanceUpdated == nil {
+			return result, model.ErrInvalidUserEvent
+		}
+
+		result.Payload = model.SuperlikesBalanceUpdated{
+			Balance: payload.SuperlikesBalanceUpdated.GetBalance(),
+			Version: payload.SuperlikesBalanceUpdated.GetVersion(),
+		}
+
+	case *chatpb.PublishUserEventRequest_MatchCreated:
+
+		if payload == nil || payload.MatchCreated == nil {
+			return result, model.ErrInvalidUserEvent
+		}
+
+		result.Payload = model.MatchCreated{MatchID: payload.MatchCreated.GetMatchId()}
+
+	default:
+		return result, model.ErrInvalidUserEvent
+	}
+
+	return result, nil
+}
+
 func chatEventToProto(event *model.ChatEvent) (*chatpb.ChatEvent, error) {
 
 	if event == nil {
@@ -219,6 +257,19 @@ func chatEventToProto(event *model.ChatEvent) (*chatpb.ChatEvent, error) {
 	result := &chatpb.ChatEvent{EventId: event.EventID}
 
 	switch payload := event.Payload.(type) {
+
+	case model.SuperlikesBalanceUpdated:
+		result.Payload = &chatpb.ChatEvent_SuperlikesBalanceUpdated{
+			SuperlikesBalanceUpdated: &chatpb.SuperlikesBalanceUpdated{
+				Balance: payload.Balance,
+				Version: payload.Version,
+			},
+		}
+
+	case model.MatchCreated:
+		result.Payload = &chatpb.ChatEvent_MatchCreated{
+			MatchCreated: &chatpb.MatchCreated{MatchId: payload.MatchID},
+		}
 
 	case model.MessageCreated:
 		result.Payload = &chatpb.ChatEvent_MessageCreated{

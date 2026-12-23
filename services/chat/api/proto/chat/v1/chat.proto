@@ -16,9 +16,32 @@ message ChatEvent {
         ChatSummary chat_summary_updated = 6;
         ChatReadUpdated chat_read_updated = 8;
         ChatCard chat_updated = 7;
+        SuperlikesBalanceUpdated superlikes_balance_updated = 9;
+        MatchCreated match_created = 10;
     }
 }
 
+
+message PublishUserEventRequest {
+  int64 user_id = 1;
+  string event_id = 2;
+
+  oneof payload {
+    SuperlikesBalanceUpdated superlikes_balance_updated = 3;
+    MatchCreated match_created = 4;
+  }
+}
+
+message PublishUserEventResponse {}
+
+message SuperlikesBalanceUpdated {
+  int64 balance = 1;
+  int64 version = 2;
+}
+
+message MatchCreated {
+  int64 match_id = 1;
+}
 
 message MessageCreated {
     string chat_id = 1;
@@ -247,6 +270,7 @@ message EnsureChatRequest {
   int64 match_id = 1;
   int64 first_user_id = 2;
   int64 second_user_id = 3;
+  string reason = 4;
 }
 
 message EnsureChatResponse {
@@ -335,6 +359,8 @@ message ReviewReportResponse {
 }
 
 service ChatService {
+
+    rpc PublishUserEvent(PublishUserEventRequest) returns (PublishUserEventResponse);
 
     rpc GetSummary(GetSummaryRequest) returns (GetSummaryResponse);
     rpc GetChat(GetChatRequest) returns (GetChatResponse);

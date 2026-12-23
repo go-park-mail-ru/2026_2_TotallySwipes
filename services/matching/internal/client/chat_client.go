@@ -3,6 +3,7 @@ package client
 import (
 	"context"
 	chatpb "dating-app/services/chat/api/gen/go/chat/v1"
+	"dating-app/services/matching/internal/model"
 	"fmt"
 	"strconv"
 )
@@ -16,12 +17,13 @@ func NewChatAdapter(client chatpb.ChatServiceClient) *ChatAdapter {
 	return &ChatAdapter{client: client}
 }
 
-func (a *ChatAdapter) EnsureChat(ctx context.Context, matchID, firstUserID, secondUserID int64) (chatID int64, created bool, err error) {
+func (a *ChatAdapter) EnsureChat(ctx context.Context, matchID, firstUserID, secondUserID int64, reason model.MatchCreationReason) (chatID int64, created bool, err error) {
 
 	response, err := a.client.EnsureChat(ctx, &chatpb.EnsureChatRequest{
 		MatchId:      matchID,
 		FirstUserId:  firstUserID,
 		SecondUserId: secondUserID,
+		Reason:       string(reason),
 	})
 
 	if err != nil {

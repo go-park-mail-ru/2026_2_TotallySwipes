@@ -50,7 +50,9 @@ func TestOpenMinIOStorage(t *testing.T) {
 						}
 						w.Header().Set("Content-Type", "application/xml")
 						w.WriteHeader(responseStatus)
-						fmt.Fprintf(w, "<Error><Code>%s</Code><BucketName>chat-media</BucketName></Error>", code)
+						if _, err := fmt.Fprintf(w, "<Error><Code>%s</Code><BucketName>chat-media</BucketName></Error>", code); err != nil {
+							t.Errorf("write test response: %v", err)
+						}
 					}
 				default:
 					t.Errorf("method = %s", r.Method)
@@ -180,7 +182,9 @@ func TestStorageErrors(t *testing.T) {
 		}
 		w.Header().Set("Content-Type", "application/xml")
 		w.WriteHeader(http.StatusForbidden)
-		fmt.Fprint(w, "<Error><Code>AccessDenied</Code></Error>")
+		if _, err := fmt.Fprint(w, "<Error><Code>AccessDenied</Code></Error>"); err != nil {
+			t.Errorf("write test response: %v", err)
+		}
 	}))
 	defer server.Close()
 	storage, err := s3.OpenMinIOStorage(context.Background(), storageConfig(server))

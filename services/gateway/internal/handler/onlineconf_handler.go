@@ -70,7 +70,7 @@ func (h *OnlineConfHandler) Me(w http.ResponseWriter, r *http.Request, userID in
 
 // Scopes - GET /admin/scopes
 func (h *OnlineConfHandler) Scopes(w http.ResponseWriter, r *http.Request, _ int64) {
-	writeJSON(r.Context(), w, http.StatusOK, dto.OCItems[dto.OCScope]{Items: onlineConfScopes})
+	writeJSON(r.Context(), w, http.StatusOK, dto.OCScopesResponse{Items: onlineConfScopes})
 }
 
 // ListConfigs - GET /admin/configs?scope=&kind=&q=

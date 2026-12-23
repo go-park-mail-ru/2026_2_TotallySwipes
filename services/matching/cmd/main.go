@@ -22,6 +22,7 @@ import (
 	"dating-app/services/matching/internal/grpcserver"
 	"dating-app/services/matching/internal/logging"
 	"dating-app/services/matching/internal/provider/timepad"
+	"dating-app/services/matching/internal/provider/yookassa"
 	"dating-app/services/matching/internal/repository/postgres"
 	redisrepo "dating-app/services/matching/internal/repository/redis"
 	"dating-app/services/matching/internal/service"
@@ -180,13 +181,21 @@ func run(ctx context.Context, cfg *config.Config) error {
 	swipeRepo := postgres.NewSwipeRepository(db)
 	feedRepo := postgres.NewFeedRepository(db)
 	eventRepo := redisrepo.NewEventRepository(redisClient, cfg.Redis.EventRepositoryTTL)
+	superlikesRepo := postgres.NewSuperlikesRepository(db)
+	paymentProvider := yookassa.NewPaymentProvider(
+		&http.Client{Timeout: cfg.YooKassaTimeout},
+		cfg.YooKassaBaseURL,
+		cfg.YooKassaShopID,
+		cfg.YooKassaSecretKey,
+	)
 
 	compatibility := service.NewCompatibilityService()
 	matches := service.NewMatchService(matchRepo, profiles, compatibility, eventRepo)
 	feed := service.NewFeedService(profiles, feedRepo, compatibility)
-	swipes := service.NewSwipeService(swipeRepo, profiles, chat)
+	swipes := service.NewSwipeService(swipeRepo, profiles, chat, chat)
 	events := service.NewEventService(timepadProvider, matchRepo, eventRepo, client.NewOnlineConfAdapter(runtimeConfig))
-	matchHandler := delivery.NewMatchHandler(matches, feed, swipes, events)
+	superlikes := service.NewSuperlikesService(superlikesRepo, paymentProvider, cfg.YooKassaReturnURL, chat)
+	matchHandler := delivery.NewMatchHandler(matches, feed, swipes, events, superlikes)
 
 	server := grpc.NewServer(
 		grpc.StatsHandler(otelgrpc.NewServerHandler(
@@ -222,6 +231,20 @@ func run(ctx context.Context, cfg *config.Config) error {
 		Handler:           metricsRouter,
 		ReadHeaderTimeout: cfg.MetricsReadHeaderTimeout,
 	}
+
+	pollCtx, stopPolling := context.WithCancel(ctx)
+	pollingDone := make(chan struct{})
+
+	go func() {
+		defer close(pollingDone)
+		superlikes.RunPaymentPolling(pollCtx, cfg.YooKassaPollInterval)
+	}()
+
+	// Дожидаемся опроса до закрытия соединений с PostgreSQL и Chat.
+	defer func() {
+		stopPolling()
+		<-pollingDone
+	}()
 
 	return serveGRPC(ctx, server, metricsServer, listener, cfg.ShutdownTimeout, healthServer.Shutdown)
 }

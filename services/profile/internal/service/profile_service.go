@@ -41,7 +41,6 @@ type ProfileRepository interface {
 	GetByUserIDs(ctx context.Context, userIDs []int64, filter *model.ProfilesFilter) ([]model.Profile, error)
 }
 
-// PhotoLimits отдаёт лимит фото в анкете (profile.max_photos из OnlineConf).
 type PhotoLimits interface {
 	MaxPhotos(ctx context.Context) (int, error)
 }
@@ -51,11 +50,12 @@ type ProfileService struct {
 	photoURLs   PhotoURLProvider
 	photos      PhotoStorage
 	photoLimits PhotoLimits
+	moderator   PhotoModerator
 }
 
 // NewProfileService создаёт сервис; без photoLimits действует model.MaxPhotos.
-func NewProfileService(repo ProfileRepository, photoURLs PhotoURLProvider, photos PhotoStorage, photoLimits PhotoLimits) *ProfileService {
-	return &ProfileService{profileRepo: repo, photoURLs: photoURLs, photos: photos, photoLimits: photoLimits}
+func NewProfileService(repo ProfileRepository, photoURLs PhotoURLProvider, photos PhotoStorage, photoLimits PhotoLimits, moderator PhotoModerator) *ProfileService {
+	return &ProfileService{profileRepo: repo, photoURLs: photoURLs, photos: photos, photoLimits: photoLimits, moderator: moderator}
 }
 
 func (s *ProfileService) maxPhotos(ctx context.Context) (int, error) {
@@ -87,9 +87,31 @@ func (s *ProfileService) UpdateProfile(ctx context.Context, userID int64, patch 
 
 // AddPhoto сохраняет файл и добавляет фото в конец списка анкеты.
 func (s *ProfileService) AddPhoto(ctx context.Context, userID int64, upload model.PhotoUpload) ([]model.Photo, error) {
+	if s.moderator == nil {
+		return nil, model.ErrPhotoModerationUnavailable
+	}
+
 	limit, err := s.maxPhotos(ctx)
 	if err != nil {
 		return nil, err
+	}
+
+	result, err := s.moderator.Analyze(ctx, upload.Data)
+
+	if err != nil {
+		return nil, fmt.Errorf("add photo user id=%d: moderate: %w", userID, err)
+	}
+
+	if result == nil {
+		return nil, model.ErrInvalidPhotoModerationResponse
+	}
+
+	if result.AnimalDetected {
+		return nil, model.ErrPhotoAnimalRejected
+	}
+
+	if !result.Allowed {
+		return nil, model.ErrPhotoRejected
 	}
 
 	key, err := s.photos.Save(ctx, upload.Data, upload.Ext)

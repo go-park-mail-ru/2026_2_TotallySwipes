@@ -14,6 +14,7 @@ import (
 
 	"dating-app/services/matching/internal/model"
 	"dating-app/services/matching/internal/repository/postgres"
+	"github.com/google/uuid"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
@@ -42,7 +43,12 @@ func TestMatchRepository(t *testing.T) {
 			fmt.Sprintf("match-%s-%d@example.com", name, run)).Scan(&u.id); err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() { db.ExecContext(ctx, `DELETE FROM "user" WHERE id=$1`, u.id) })
+		t.Cleanup(func() {
+			db.ExecContext(ctx, `DELETE FROM superlike_operation WHERE swipe_operation_id IN (SELECT id FROM swipe_operation WHERE user_id=$1 OR target_user_id=$1)`, u.id)
+			db.ExecContext(ctx, `DELETE FROM swipe_operation WHERE user_id=$1 OR target_user_id=$1`, u.id)
+			db.ExecContext(ctx, `DELETE FROM superlike_wallet WHERE user_id=$1`, u.id)
+			db.ExecContext(ctx, `DELETE FROM "user" WHERE id=$1`, u.id)
+		})
 		if err := db.QueryRowContext(ctx, `INSERT INTO profile (user_id) VALUES ($1) RETURNING id`, u.id).Scan(&u.profileID); err != nil {
 			t.Fatal(err)
 		}
@@ -50,12 +56,41 @@ func TestMatchRepository(t *testing.T) {
 	}
 	swipe := func(author, target user, action model.SwipeAction) int64 {
 		t.Helper()
-		id, err := swipes.SaveSwipeAndMatch(ctx, &model.Swipe{AuthorID: author.id, TargetID: target.id, Action: action}, author.profileID, target.profileID)
+		if action == model.SwipeSuperLike {
+			if _, err := db.ExecContext(ctx, `INSERT INTO superlike_wallet (user_id,balance,version) VALUES ($1,5,1) ON CONFLICT DO NOTHING`, author.id); err != nil {
+				t.Fatal(err)
+			}
+		}
+
+		result, err := swipes.SaveSwipeAndMatch(ctx, &model.Swipe{AuthorID: author.id, TargetID: target.id, Action: action, IdempotencyKey: uuid.NewString()}, author.profileID, target.profileID)
+
 		if err != nil {
 			t.Fatal(err)
 		}
-		return id
+
+		if result.Match == nil {
+			return 0
+		}
+
+		return result.Match.MatchID
 	}
+	assertCreation := func(matchID int64, wantReason model.MatchCreationReason, wantInitiator int64) {
+		t.Helper()
+
+		var reason model.MatchCreationReason
+		var initiator int64
+
+		err := db.QueryRowContext(ctx, `SELECT creation_reason, initiator_user_id FROM match WHERE id = $1`, matchID).Scan(&reason, &initiator)
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if reason != wantReason || initiator != wantInitiator {
+			t.Fatalf("match %d creation = (%q, %d), want (%q, %d)", matchID, reason, initiator, wantReason, wantInitiator)
+		}
+	}
+
 	summary := func(u user, wantTotal, wantNew int) {
 		t.Helper()
 		s, err := matches.GetSummary(ctx, u.id)
@@ -78,11 +113,21 @@ func TestMatchRepository(t *testing.T) {
 	if firstMatch == 0 {
 		t.Fatal("mutual like did not create match")
 	}
+	assertCreation(firstMatch, model.MatchCreationReasonSuperLike, first.id)
+
+	if repeatedID := swipe(viewer, first, model.SwipeLike); repeatedID != firstMatch {
+		t.Fatalf("repeated swipe returned match %d, want %d", repeatedID, firstMatch)
+	}
+
+	assertCreation(firstMatch, model.MatchCreationReasonSuperLike, first.id)
+
 	swipe(second, viewer, model.SwipeLike)
 	secondMatch := swipe(viewer, second, model.SwipeLike)
 	if secondMatch == 0 || secondMatch <= firstMatch {
 		t.Fatalf("second match id = %d, first = %d", secondMatch, firstMatch)
 	}
+	assertCreation(secondMatch, model.MatchCreationReasonMutualLike, viewer.id)
+
 	if id := swipe(viewer, oneSided, model.SwipeLike); id != 0 {
 		t.Fatalf("one-sided like created match %d", id)
 	}

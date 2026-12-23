@@ -2,8 +2,7 @@ package handler
 
 import (
 	"context"
-	"dating-app/services/gateway/internal/handler/dto"
-	"encoding/json"
+	"dating-app/services/gateway/internal/httpresponse"
 	"fmt"
 	"io"
 	"log/slog"
@@ -27,23 +26,12 @@ const (
 )
 
 func writeJSON(ctx context.Context, w http.ResponseWriter, status int, payload any) {
-	body, err := json.Marshal(payload)
-	if err != nil {
-		slog.ErrorContext(ctx, "marshal response", "error", err)
-		status = http.StatusInternalServerError
-		body, _ = json.Marshal(dto.ErrorResponse{Error: dto.ErrorBody{Code: codeInternalError, Message: msgInternalError}})
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	if _, err := w.Write(body); err != nil {
-		slog.ErrorContext(ctx, "write response", "error", err)
-	}
+	httpresponse.WriteJSON(ctx, w, status, payload)
 }
 
 // writeError отдаёт ошибку; fields - ошибки по полям запроса или nil
 func writeError(ctx context.Context, w http.ResponseWriter, status int, code, message string, fields map[string]string) {
-	writeJSON(ctx, w, status, dto.ErrorResponse{Error: dto.ErrorBody{Code: code, Message: message, Fields: fields}})
+	httpresponse.WriteError(ctx, w, status, code, message, fields)
 }
 
 // writeChatMediaResponse передаёт медиа от хранилища или формирует ответ об ошибке.
@@ -51,25 +39,17 @@ func writeChatMediaResponse(ctx context.Context, w http.ResponseWriter, response
 
 	switch response.StatusCode {
 
-	case http.StatusOK, http.StatusPartialContent:
-		for _, header := range []string{"Content-Type", "Content-Length", "Content-Range"} {
+	case http.StatusOK:
+		for _, header := range []string{"Content-Type", "Content-Length"} {
 			if value := response.Header.Get(header); value != "" {
 				w.Header().Set(header, value)
 			}
 		}
-		w.Header().Set("Accept-Ranges", "bytes")
-		w.WriteHeader(response.StatusCode)
+		w.WriteHeader(http.StatusOK)
 
 		if _, err := io.Copy(w, response.Body); err != nil {
 			slog.ErrorContext(ctx, "copy chat media response", "error", err)
 		}
-
-	case http.StatusRequestedRangeNotSatisfiable:
-		w.Header().Set("Accept-Ranges", "bytes")
-		if value := response.Header.Get("Content-Range"); value != "" {
-			w.Header().Set("Content-Range", value)
-		}
-		w.WriteHeader(http.StatusRequestedRangeNotSatisfiable)
 
 	case http.StatusNotFound:
 		writeError(ctx, w, http.StatusNotFound, "MEDIA_NOT_FOUND", "Медиафайл не найден", nil)

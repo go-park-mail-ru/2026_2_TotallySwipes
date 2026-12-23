@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strconv"
 
 	"dating-app/pkg/onlineconf"
 	"dating-app/services/matching/internal/model"
@@ -34,6 +35,15 @@ func matchError(ctx context.Context, err error) error {
 		{model.ErrInvalidMatchesRequest, codes.InvalidArgument, "VALIDATION_ERROR"},
 		{model.ErrInvalidFeedRequest, codes.InvalidArgument, "VALIDATION_ERROR"},
 		{model.ErrInvalidSwipe, codes.InvalidArgument, "VALIDATION_ERROR"},
+		{model.ErrInsufficientSuperlikes, codes.FailedPrecondition, "INSUFFICIENT_SUPERLIKES"},
+		{model.ErrMatchAlreadyExists, codes.AlreadyExists, "MATCH_ALREADY_EXISTS"},
+		{model.ErrChatUnavailable, codes.Unavailable, "SUPERLIKES_UNAVAILABLE"},
+		{model.ErrInvalidAmountSuperlikes, codes.InvalidArgument, "VALIDATION_ERROR"},
+		{model.ErrInvalidPaymentRequest, codes.InvalidArgument, "VALIDATION_ERROR"},
+		{model.ErrInvalidPaymentNotification, codes.InvalidArgument, "INVALID_PAYMENT_NOTIFICATION"},
+		{model.ErrPaymentNotFound, codes.NotFound, "PAYMENT_NOT_FOUND"},
+		{model.ErrIdempotencyConflict, codes.AlreadyExists, "IDEMPOTENCY_CONFLICT"},
+		{model.ErrPaymentProviderUnavailable, codes.Unavailable, "PAYMENT_PROVIDER_UNAVAILABLE"},
 		{model.ErrInvalidEventResults, codes.InvalidArgument, "VALIDATION_ERROR"},
 		{model.ErrProfileRequired, codes.FailedPrecondition, "PROFILE_REQUIRED"},
 		{model.ErrProfileIncomplete, codes.PermissionDenied, "PROFILE_REQUIRED"},
@@ -48,7 +58,17 @@ func matchError(ctx context.Context, err error) error {
 		{model.ErrFeatureDisabled, codes.FailedPrecondition, "FEATURE_DISABLED"},
 	} {
 		if errors.Is(err, mapping.err) {
-			result, detailsErr := status.New(mapping.code, mapping.err.Error()).WithDetails(&errdetails.ErrorInfo{Reason: mapping.reason, Domain: "matching"})
+			info := &errdetails.ErrorInfo{Reason: mapping.reason, Domain: "matching"}
+			var insufficient *model.InsufficientSuperlikesError
+
+			if errors.As(err, &insufficient) {
+				info.Metadata = map[string]string{
+					"balance":         strconv.FormatInt(insufficient.Balance.Balance, 10),
+					"balance_version": strconv.FormatInt(insufficient.Balance.Version, 10),
+				}
+			}
+
+			result, detailsErr := status.New(mapping.code, mapping.err.Error()).WithDetails(info)
 
 			if detailsErr == nil {
 				return result.Err()

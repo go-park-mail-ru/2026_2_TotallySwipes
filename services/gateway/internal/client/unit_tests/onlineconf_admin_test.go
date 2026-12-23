@@ -12,7 +12,7 @@ import (
 )
 
 func TestOnlineConfListSettings(t *testing.T) {
-	for _, remote := range []error{nil, rpcFailure} {
+	for _, remote := range []error{nil, errRPCFailure} {
 		ctx := context.Background()
 		rpc := NewMockConfigAdminClient(gomock.NewController(t))
 		a := client.NewOnlineConfAdapter(rpc)
@@ -26,13 +26,13 @@ func TestOnlineConfListSettings(t *testing.T) {
 		if remote != nil {
 			continue
 		}
-		if !(len(got) == 1 && got[0].ID == 12 && got[0].UpdatedBy.UserID == 5) {
+		if len(got) != 1 || got[0].ID != 12 || got[0].UpdatedBy.UserID != 5 {
 			t.Fatalf("result=%+v", got)
 		}
 	}
 }
 func TestOnlineConfGetSetting(t *testing.T) {
-	for _, remote := range []error{nil, rpcFailure} {
+	for _, remote := range []error{nil, errRPCFailure} {
 		ctx := context.Background()
 		rpc := NewMockConfigAdminClient(gomock.NewController(t))
 		a := client.NewOnlineConfAdapter(rpc)
@@ -46,13 +46,13 @@ func TestOnlineConfGetSetting(t *testing.T) {
 		if remote != nil {
 			continue
 		}
-		if !(got.ID == 12 && len(got.Overrides) == 1 && got.Overrides[0].UserID == 7) {
+		if got.ID != 12 || len(got.Overrides) != 1 || got.Overrides[0].UserID != 7 {
 			t.Fatalf("result=%+v", got)
 		}
 	}
 }
 func TestOnlineConfCreateSetting(t *testing.T) {
-	for _, remote := range []error{nil, rpcFailure} {
+	for _, remote := range []error{nil, errRPCFailure} {
 		ctx := context.Background()
 		rpc := NewMockConfigAdminClient(gomock.NewController(t))
 		a := client.NewOnlineConfAdapter(rpc)
@@ -66,13 +66,13 @@ func TestOnlineConfCreateSetting(t *testing.T) {
 		if remote != nil {
 			continue
 		}
-		if !(got.ID == 12 && *got.RolloutPercent == 10 && got.Constraints.Integer) {
+		if got.ID != 12 || *got.RolloutPercent != 10 || !got.Constraints.Integer {
 			t.Fatalf("result=%+v", got)
 		}
 	}
 }
 func TestOnlineConfUpdateSetting(t *testing.T) {
-	for _, remote := range []error{nil, rpcFailure} {
+	for _, remote := range []error{nil, errRPCFailure} {
 		ctx := context.Background()
 		rpc := NewMockConfigAdminClient(gomock.NewController(t))
 		a := client.NewOnlineConfAdapter(rpc)
@@ -86,13 +86,13 @@ func TestOnlineConfUpdateSetting(t *testing.T) {
 		if remote != nil {
 			continue
 		}
-		if !(got.ID == 12 && got.Version == 3) {
+		if got.ID != 12 || got.Version != 3 {
 			t.Fatalf("result=%+v", got)
 		}
 	}
 }
 func TestOnlineConfEvaluate(t *testing.T) {
-	for _, remote := range []error{nil, rpcFailure} {
+	for _, remote := range []error{nil, errRPCFailure} {
 		ctx := context.Background()
 		rpc := NewMockConfigAdminClient(gomock.NewController(t))
 		a := client.NewOnlineConfAdapter(rpc)
@@ -106,13 +106,13 @@ func TestOnlineConfEvaluate(t *testing.T) {
 		if remote != nil {
 			continue
 		}
-		if !(got.UserID == 7 && got.Enabled && got.ConfigRevision == 9 && *got.Bucket == 2 && got.Source == "saved_configuration") {
+		if got.UserID != 7 || !got.Enabled || got.ConfigRevision != 9 || *got.Bucket != 2 || got.Source != "saved_configuration" {
 			t.Fatalf("result=%+v", got)
 		}
 	}
 }
 func TestOnlineConfSetOverride(t *testing.T) {
-	for _, remote := range []error{nil, rpcFailure} {
+	for _, remote := range []error{nil, errRPCFailure} {
 		ctx := context.Background()
 		rpc := NewMockConfigAdminClient(gomock.NewController(t))
 		a := client.NewOnlineConfAdapter(rpc)
@@ -126,13 +126,13 @@ func TestOnlineConfSetOverride(t *testing.T) {
 		if remote != nil {
 			continue
 		}
-		if !(got.UserID == 7 && got.Enabled && got.CreatedBy.UserID == 5) {
+		if got.UserID != 7 || !got.Enabled || got.CreatedBy.UserID != 5 {
 			t.Fatalf("result=%+v", got)
 		}
 	}
 }
 func TestOnlineConfHistory(t *testing.T) {
-	for _, remote := range []error{nil, rpcFailure} {
+	for _, remote := range []error{nil, errRPCFailure} {
 		ctx := context.Background()
 		rpc := NewMockConfigAdminClient(gomock.NewController(t))
 		a := client.NewOnlineConfAdapter(rpc)
@@ -146,13 +146,13 @@ func TestOnlineConfHistory(t *testing.T) {
 		if remote != nil {
 			continue
 		}
-		if !(len(got.Items) == 1 && got.Items[0].ID == 90 && *got.NextBeforeID == 90 && got.Items[0].Actor.UserID == 5) {
+		if len(got.Items) != 1 || got.Items[0].ID != 90 || *got.NextBeforeID != 90 || got.Items[0].Actor.UserID != 5 {
 			t.Fatalf("result=%+v", got)
 		}
 	}
 }
 func TestOnlineConfRevertHistory(t *testing.T) {
-	for _, remote := range []error{nil, rpcFailure} {
+	for _, remote := range []error{nil, errRPCFailure} {
 		ctx := context.Background()
 		rpc := NewMockConfigAdminClient(gomock.NewController(t))
 		a := client.NewOnlineConfAdapter(rpc)
@@ -166,13 +166,13 @@ func TestOnlineConfRevertHistory(t *testing.T) {
 		if remote != nil {
 			continue
 		}
-		if !(got.ID == 12) {
+		if got.ID != 12 {
 			t.Fatalf("result=%+v", got)
 		}
 	}
 }
 func TestOnlineConfListAdmins(t *testing.T) {
-	for _, remote := range []error{nil, rpcFailure} {
+	for _, remote := range []error{nil, errRPCFailure} {
 		ctx := context.Background()
 		rpc := NewMockConfigAdminClient(gomock.NewController(t))
 		a := client.NewOnlineConfAdapter(rpc)
@@ -186,13 +186,13 @@ func TestOnlineConfListAdmins(t *testing.T) {
 		if remote != nil {
 			continue
 		}
-		if !(len(got) == 2 && got[0].UserID == 7 && got[0].GrantedBy.UserID == 5 && got[1].GrantedBy == nil) {
+		if len(got) != 2 || got[0].UserID != 7 || got[0].GrantedBy.UserID != 5 || got[1].GrantedBy != nil {
 			t.Fatalf("result=%+v", got)
 		}
 	}
 }
 func TestOnlineConfAddAdmin(t *testing.T) {
-	for _, remote := range []error{nil, rpcFailure} {
+	for _, remote := range []error{nil, errRPCFailure} {
 		ctx := context.Background()
 		rpc := NewMockConfigAdminClient(gomock.NewController(t))
 		a := client.NewOnlineConfAdapter(rpc)
@@ -206,14 +206,14 @@ func TestOnlineConfAddAdmin(t *testing.T) {
 		if remote != nil {
 			continue
 		}
-		if !(got.UserID == 7 && got.Email == "user@example.com") {
+		if got.UserID != 7 || got.Email != "user@example.com" {
 			t.Fatalf("result=%+v", got)
 		}
 	}
 }
 
 func TestOnlineConfMeAndCommands(t *testing.T) {
-	for _, remote := range []error{nil, rpcFailure} {
+	for _, remote := range []error{nil, errRPCFailure} {
 		ctx := context.Background()
 		rpc := NewMockConfigAdminClient(gomock.NewController(t))
 		a := client.NewOnlineConfAdapter(rpc)

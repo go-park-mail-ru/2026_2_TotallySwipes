@@ -797,6 +797,21 @@ const createChatSequenceQuery = `
     INSERT INTO chat_sequence (chat_id, last_seq)
     VALUES ($1, 0)`
 
+const createSystemMessageQuery = `
+    WITH next_position AS (
+        UPDATE chat_sequence
+        SET last_seq = last_seq + 1
+        WHERE chat_id = $1
+        RETURNING last_seq
+    )
+    INSERT INTO message (chat_id, seq, type, body)
+    SELECT $1, last_seq, 'system', $2
+    FROM next_position
+    RETURNING
+        id, chat_id, client_message_id, seq, sender_id,
+        type, body, storage_key, duration_seconds,
+        created_at, updated_at, edited_at, deleted_at, version`
+
 const checkChatMembersQuery = `
     SELECT
         COUNT(*),
@@ -804,15 +819,17 @@ const checkChatMembersQuery = `
     FROM chat_member
     WHERE chat_id = $1`
 
-func (r *ChatRepository) CreateChat(ctx context.Context, matchID, firstUserID, secondUserID int64) (int64, bool, error) {
+// CreateChat создаёт чат мэтча или возвращает существующий. Непустой systemText сохраняется первым сообщением нового чата.
+func (r *ChatRepository) CreateChat(ctx context.Context, matchID, firstUserID, secondUserID int64, systemText string) (*model.CreatedChat, error) {
 
 	tx, err := r.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
 	if err != nil {
-		return 0, false, fmt.Errorf("create chat: begin transaction: %w", err)
+		return nil, fmt.Errorf("create chat: begin transaction: %w", err)
 	}
 	defer tx.Rollback()
 
 	var chatID int64
+	var systemMessage *model.StoredMessage
 
 	err = tx.QueryRowContext(ctx, createChatQuery, matchID).Scan(&chatID)
 	created := err == nil
@@ -821,11 +838,11 @@ func (r *ChatRepository) CreateChat(ctx context.Context, matchID, firstUserID, s
 		err = tx.QueryRowContext(ctx, getChatByMatchQuery, matchID).Scan(&chatID)
 
 		if err != nil {
-			return 0, false, fmt.Errorf("create chat: get existing chat: %w", err)
+			return nil, fmt.Errorf("create chat: get existing chat: %w", err)
 		}
 
 	} else if err != nil {
-		return 0, false, fmt.Errorf("create chat: insert chat: %w", err)
+		return nil, fmt.Errorf("create chat: insert chat: %w", err)
 	}
 
 	if created {
@@ -833,15 +850,24 @@ func (r *ChatRepository) CreateChat(ctx context.Context, matchID, firstUserID, s
 		_, err := tx.ExecContext(ctx, createChatMembersQuery, chatID, firstUserID, secondUserID)
 
 		if err != nil {
-			return 0, false, fmt.Errorf("create chat: insert members: %w", err)
+			return nil, fmt.Errorf("create chat: insert members: %w", err)
 		}
 
 		if _, err := tx.ExecContext(ctx, createChatSequenceQuery, chatID); err != nil {
-			return 0, false, fmt.Errorf("create chat: insert sequence: %w", err)
+			return nil, fmt.Errorf("create chat: insert sequence: %w", err)
+		}
+
+		if systemText != "" {
+
+			systemMessage, err = insertSystemMessage(ctx, tx, chatID, systemText)
+
+			if err != nil {
+				return nil, fmt.Errorf("create chat: insert system message: %w", err)
+			}
 		}
 
 		if _, err := tx.ExecContext(ctx, incrementChatSummaryVersionsQuery, chatID, nil); err != nil {
-			return 0, false, fmt.Errorf("create chat: increment summary versions: %w", err)
+			return nil, fmt.Errorf("create chat: increment summary versions: %w", err)
 		}
 
 	} else {
@@ -850,19 +876,37 @@ func (r *ChatRepository) CreateChat(ctx context.Context, matchID, firstUserID, s
 		err := tx.QueryRowContext(ctx, checkChatMembersQuery, chatID, firstUserID, secondUserID).Scan(&total, &matched)
 
 		if err != nil {
-			return 0, false, fmt.Errorf("create chat: check members: %w", err)
+			return nil, fmt.Errorf("create chat: check members: %w", err)
 		}
 
 		if total != 2 || matched != 2 || firstUserID == secondUserID {
-			return 0, false, model.ErrInvalidChatMembers
+			return nil, model.ErrInvalidChatMembers
 		}
 	}
 
 	if err := tx.Commit(); err != nil {
-		return 0, false, fmt.Errorf("create chat: commit: %w", err)
+		return nil, fmt.Errorf("create chat: commit: %w", err)
 	}
 
-	return chatID, created, nil
+	return &model.CreatedChat{ID: chatID, Created: created, SystemMessage: systemMessage}, nil
+}
+
+func insertSystemMessage(ctx context.Context, tx *sql.Tx, chatID int64, text string) (*model.StoredMessage, error) {
+
+	var message model.StoredMessage
+
+	err := tx.QueryRowContext(ctx, createSystemMessageQuery, chatID, text).Scan(
+		&message.ID, &message.ChatID, &message.ClientMessageID, &message.Seq,
+		&message.SenderID, &message.Type, &message.Text, &message.StorageKey,
+		&message.DurationSeconds, &message.CreatedAt, &message.UpdatedAt,
+		&message.EditedAt, &message.DeletedAt, &message.Version,
+	)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &message, nil
 }
 
 const getChatsQuery = `

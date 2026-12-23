@@ -5,14 +5,17 @@ import (
 	"time"
 )
 
+//easyjson:json
 type CreateSearchRequest struct {
 	City string `json:"city"`
 }
 
+//easyjson:json
 type SearchLikedEventsRequest struct {
 	LikedEventsIDs []int64 `json:"liked_event_ids"`
 }
 
+//easyjson:json
 type SearchStateResponse struct {
 	SearchID                 string             `json:"search_id"`
 	ExpiresAt                time.Time          `json:"expires_at"`
@@ -25,6 +28,7 @@ type SearchStateResponse struct {
 	Matches                  []EventResponse    `json:"matches"`
 }
 
+//easyjson:json
 type EventResponse struct {
 	ID         int64                   `json:"id"`
 	Name       string                  `json:"name"`
@@ -35,11 +39,13 @@ type EventResponse struct {
 	Categories []EventCategoryResponse `json:"categories"`
 }
 
+//easyjson:json
 type EventLocationResponse struct {
 	City    string  `json:"city"`
 	Address *string `json:"address"`
 }
 
+//easyjson:json
 type EventCategoryResponse struct {
 	ID   int64  `json:"id"`
 	Name string `json:"name"`

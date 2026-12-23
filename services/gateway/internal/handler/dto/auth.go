@@ -7,11 +7,14 @@ import (
 )
 
 // AuthResponse - ответ логина и регистрации; непустой Missing ведёт клиента на онбординг
+//
+//easyjson:json
 type AuthResponse struct {
 	UserID  int64    `json:"user_id"`
 	Missing []string `json:"missing"`
 }
 
+//easyjson:json
 type CSRFResponse struct {
 	CSRFToken string `json:"csrf_token"`
 }
@@ -24,6 +27,7 @@ func NewAuthResponse(res model.AuthResult) AuthResponse {
 	return AuthResponse{UserID: res.UserID, Missing: missing}
 }
 
+//easyjson:json
 type RegisterRequest struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
@@ -45,6 +49,7 @@ func (r RegisterRequest) ToModel() model.RegisterInput {
 	return model.RegisterInput{Email: r.Email, Password: r.Password}
 }
 
+//easyjson:json
 type LoginRequest struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`

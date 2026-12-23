@@ -9,6 +9,7 @@ import (
 	"time"
 )
 
+//easyjson:json
 type ProfileShortResponse struct {
 	UserID   int64    `json:"user_id"`
 	Name     *string  `json:"name"`
@@ -25,12 +26,15 @@ func NewProfileShortResponse(p *model.ProfileShort) ProfileShortResponse {
 	}
 }
 
+//easyjson:json
 type PhotoResponse struct {
 	ID  int64  `json:"id"`
 	URL string `json:"url"`
 }
 
 // PhotosResponse - актуальный список фото; photos[0] - главная
+//
+//easyjson:json
 type PhotosResponse struct {
 	Photos []PhotoResponse `json:"photos"`
 }
@@ -48,6 +52,8 @@ func newPhotoResponses(photos []model.Photo) []PhotoResponse {
 }
 
 // ReorderPhotosRequest - PUT /profile/me/photos/order: id всех фото в новом порядке, первое - главное
+//
+//easyjson:json
 type ReorderPhotosRequest struct {
 	PhotoIDs []int64 `json:"photo_ids"`
 }
@@ -59,6 +65,8 @@ func (r ReorderPhotosRequest) Validate() map[string]string {
 }
 
 // ProfileResponse - анкета текущего пользователя. Незаполненные поля - null
+//
+//easyjson:json
 type ProfileResponse struct {
 	UserID     int64             `json:"user_id"`
 	Name       *string           `json:"name"`
@@ -123,6 +131,8 @@ func (o *Optional[T]) UnmarshalJSON(data []byte) error {
 }
 
 // UpdateProfileRequest - PATCH /profile/me: отсутствующее поле не меняется, необязательные чистятся через null, tags заменяются целиком
+//
+//easyjson:skip
 type UpdateProfileRequest struct {
 	Name       *string          `json:"name"`
 	BirthDate  *string          `json:"birth_date"`

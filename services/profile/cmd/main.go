@@ -24,6 +24,7 @@ import (
 	"dating-app/services/profile/internal/grpcserver"
 	"dating-app/services/profile/internal/logging"
 	"dating-app/services/profile/internal/provider/geocoder"
+	"dating-app/services/profile/internal/provider/photomoderator"
 	"dating-app/services/profile/internal/psychotest"
 	"dating-app/services/profile/internal/repository/postgres"
 	redisrepo "dating-app/services/profile/internal/repository/redis"
@@ -142,9 +143,10 @@ func run(ctx context.Context, cfg *config.Config, logger *slog.Logger) error {
 	// Фото отдаёт gateway (/media/...), порт MinIO снаружи закрыт.
 	photoURLs := s3.NewProxyURLProvider(cfg.PublicURL)
 	reverseGeocoder := geocoder.NewDaData(&http.Client{Timeout: cfg.Geocoder.HTTPClientTimeout}, cfg.Geocoder.BaseURL, cfg.Geocoder.APIKey)
+	moderator := photomoderator.NewPhotoModerator(&http.Client{Timeout: cfg.PhotoModeration.HTTPClientTimeout}, cfg.PhotoModeration.Endpoint)
 
 	server := delivery.NewServer(
-		service.NewProfileService(profileRepo, photoURLs, photoStorage, client.NewOnlineConf(runtimeConfig)),
+		service.NewProfileService(profileRepo, photoURLs, photoStorage, client.NewOnlineConf(runtimeConfig), moderator),
 		photoStorage,
 		service.NewFilterService(postgres.NewFilterRepository(db)),
 		service.NewPsychoTestService(postgres.NewPsychoTestRepository(db), profileRepo, compatibilitySvc, test),

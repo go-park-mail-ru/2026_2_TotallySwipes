@@ -1,33 +1,5 @@
 package postgres_test
 
-const lockSwipeQuery = `
-    SELECT pg_advisory_xact_lock(hashtextextended(
-        'matching-pair:' || LEAST($1::bigint, $2::bigint)::text || ':' || GREATEST($1::bigint, $2::bigint)::text, 0
-    ))`
-
-const upsertSwipeQuery = `
-    INSERT INTO swipe (target_profile_id, author_id, action)
-    VALUES ($1, $2, $3)
-    ON CONFLICT (author_id, target_profile_id)
-    DO UPDATE SET action = EXCLUDED.action, updated_at = CURRENT_TIMESTAMP`
-
-const insertMutualMatchQuery = `
-    INSERT INTO match (first_user_id, second_user_id, access_to_message)
-    SELECT LEAST($1::bigint, $2::bigint), GREATEST($1::bigint, $2::bigint), TRUE
-    WHERE $3::text IN ('like', 'super_like')
-      AND EXISTS (
-          SELECT 1 FROM swipe
-          WHERE author_id = $2 AND target_profile_id = $4 AND action IN ('like', 'super_like')
-      )
-    ON CONFLICT (first_user_id, second_user_id) DO NOTHING`
-
-const selectMatchIDQuery = `
-    SELECT id
-    FROM match
-    WHERE first_user_id = LEAST($1::bigint, $2::bigint)
-      AND second_user_id = GREATEST($1::bigint, $2::bigint)
-      AND $3::text IN ('like', 'super_like')`
-
 const getParticipantsQuery = `
 							SELECT first_user_id, second_user_id
 							FROM match

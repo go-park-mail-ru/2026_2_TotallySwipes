@@ -14,7 +14,7 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 )
 
-var failure = errors.New("database failure")
+var errFailure = errors.New("database failure")
 var now = time.Date(2026, 11, 26, 12, 0, 0, 0, time.UTC)
 var messageColumns = []string{"id", "chat_id", "client_message_id", "seq", "sender_id", "type", "body", "storage_key", "duration_seconds", "created_at", "updated_at", "edited_at", "deleted_at", "version"}
 
@@ -68,7 +68,7 @@ func TestGetChat(t *testing.T) {
 	}{
 		{"успех", sqlmock.NewRows([]string{"id", "match_id", "created_at"}).AddRow(10, 20, now), nil, nil},
 		{"нет чата", sqlmock.NewRows([]string{"id", "match_id", "created_at"}), nil, model.ErrChatNotFound},
-		{"ошибка БД", nil, failure, failure},
+		{"ошибка БД", nil, errFailure, errFailure},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r, mock := newRepository(t)
@@ -95,8 +95,8 @@ func TestGetMembers(t *testing.T) {
 	}{
 		{"участники", sqlmock.NewRows([]string{"chat_id", "user_id", "seen_at", "last_read_seq"}).AddRow(10, 1, nil, 3).AddRow(10, 2, now, 4), nil, nil},
 		{"пустой результат", sqlmock.NewRows([]string{"chat_id", "user_id", "seen_at", "last_read_seq"}), nil, nil},
-		{"ошибка запроса", nil, failure, failure},
-		{"ошибка итерации", sqlmock.NewRows([]string{"chat_id", "user_id", "seen_at", "last_read_seq"}).AddRow(10, 1, nil, 0).RowError(0, failure), nil, failure},
+		{"ошибка запроса", nil, errFailure, errFailure},
+		{"ошибка итерации", sqlmock.NewRows([]string{"chat_id", "user_id", "seen_at", "last_read_seq"}).AddRow(10, 1, nil, 0).RowError(0, errFailure), nil, errFailure},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r, mock := newRepository(t)
@@ -122,7 +122,7 @@ func TestGetMembers(t *testing.T) {
 }
 
 func TestGetSummary(t *testing.T) {
-	for _, dbErr := range []error{nil, failure} {
+	for _, dbErr := range []error{nil, errFailure} {
 		t.Run("summary/"+errorName(dbErr), func(t *testing.T) {
 			r, mock := newRepository(t)
 			expect := mock.ExpectQuery(getSummaryQuery).WithArgs(int64(1))
@@ -161,7 +161,7 @@ func TestGetChatState(t *testing.T) {
 			}
 			expect := mock.ExpectQuery(getChatQueryState).WithArgs(int64(1), int64(10))
 			if name == "ошибка БД" {
-				expect.WillReturnError(failure)
+				expect.WillReturnError(errFailure)
 			} else {
 				expect.WillReturnRows(rows).RowsWillBeClosed()
 			}
@@ -171,7 +171,7 @@ func TestGetChatState(t *testing.T) {
 				return
 			}
 			if name == "ошибка БД" {
-				assertError(t, err, failure)
+				assertError(t, err, errFailure)
 				return
 			}
 			assertError(t, err, nil)
@@ -208,7 +208,7 @@ func TestGetMessage(t *testing.T) {
 			}
 			expect := mock.ExpectQuery(getMessageQuery).WithArgs(int64(10), int64(105))
 			if name == "ошибка БД" {
-				expect.WillReturnError(failure)
+				expect.WillReturnError(errFailure)
 			} else {
 				expect.WillReturnRows(rows).RowsWillBeClosed()
 			}
@@ -218,7 +218,7 @@ func TestGetMessage(t *testing.T) {
 				return
 			}
 			if name == "ошибка БД" {
-				assertError(t, err, failure)
+				assertError(t, err, errFailure)
 				return
 			}
 			if name == "ошибка сканирования" {
@@ -247,17 +247,18 @@ func TestCreateMessage(t *testing.T) {
 			wantErr := error(nil)
 			begin := mock.ExpectBegin()
 			if name == "ошибка начала" {
-				begin.WillReturnError(failure)
-				wantErr = failure
+				begin.WillReturnError(errFailure)
+				wantErr = errFailure
 			} else {
 				lock := mock.ExpectQuery(lockChatSequenceQuery).WithArgs(int64(1), int64(10))
-				if name == "чужой чат" {
+				switch name {
+				case "чужой чат":
 					lock.WillReturnError(sql.ErrNoRows)
 					wantErr = model.ErrChatNotFound
-				} else if name == "ошибка блокировки" {
-					lock.WillReturnError(failure)
-					wantErr = failure
-				} else {
+				case "ошибка блокировки":
+					lock.WillReturnError(errFailure)
+					wantErr = errFailure
+				default:
 					lock.WillReturnRows(sqlmock.NewRows([]string{"last_seq"}).AddRow(4))
 					find := mock.ExpectQuery(findClientMessageQuery).WithArgs(int64(10), int64(1), "key")
 					switch name {
@@ -269,14 +270,14 @@ func TestCreateMessage(t *testing.T) {
 						}
 						find.WillReturnRows(sqlmock.NewRows(messageColumns).AddRow(values...))
 					case "ошибка поиска":
-						find.WillReturnError(failure)
-						wantErr = failure
+						find.WillReturnError(errFailure)
+						wantErr = errFailure
 					default:
 						find.WillReturnRows(messageRows())
 						access := mock.ExpectQuery(canSendMessageQuery).WithArgs(int64(1), int64(10))
 						if name == "ошибка доступа" {
-							access.WillReturnError(failure)
-							wantErr = failure
+							access.WillReturnError(errFailure)
+							wantErr = errFailure
 						} else {
 							access.WillReturnRows(sqlmock.NewRows([]string{"allowed"}).AddRow(name != "запрещено"))
 							if name == "запрещено" {
@@ -284,8 +285,8 @@ func TestCreateMessage(t *testing.T) {
 							} else {
 								insert := mock.ExpectQuery(createMessageQuery).WithArgs(int64(10), int64(1), "key", "Привет")
 								if name == "ошибка вставки" {
-									insert.WillReturnError(failure)
-									wantErr = failure
+									insert.WillReturnError(errFailure)
+									wantErr = errFailure
 								} else {
 									insert.WillReturnRows(messageRows(5))
 									expectMessageVersionUpdates(mock)
@@ -299,8 +300,8 @@ func TestCreateMessage(t *testing.T) {
 				} else {
 					commit := mock.ExpectCommit()
 					if name == "ошибка commit" || name == "ошибка commit повтора" {
-						commit.WillReturnError(failure)
-						wantErr = failure
+						commit.WillReturnError(errFailure)
+						wantErr = errFailure
 					}
 				}
 			}
@@ -362,7 +363,7 @@ func TestGetMessagesErrors(t *testing.T) {
 			r, mock := newRepository(t)
 			expect := mock.ExpectQuery(getOlderMessagesQuery).WithArgs(int64(1), int64(10), nil, nil, 51)
 			if name == "запрос" {
-				expect.WillReturnError(failure)
+				expect.WillReturnError(errFailure)
 			} else {
 				values := messageValues(5)
 				if name == "сканирование" {
@@ -370,7 +371,7 @@ func TestGetMessagesErrors(t *testing.T) {
 				}
 				rows := sqlmock.NewRows(messageColumns).AddRow(values...)
 				if name == "итерация" {
-					rows.RowError(0, failure)
+					rows.RowError(0, errFailure)
 				}
 				expect.WillReturnRows(rows).RowsWillBeClosed()
 			}
@@ -379,7 +380,7 @@ func TestGetMessagesErrors(t *testing.T) {
 				t.Fatalf("page = %#v, error = %v", got, err)
 			}
 			if name != "сканирование" {
-				assertError(t, err, failure)
+				assertError(t, err, errFailure)
 			}
 		})
 	}

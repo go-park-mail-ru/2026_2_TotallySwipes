@@ -42,19 +42,18 @@ func (m *MockChatRepository) EXPECT() *MockChatRepositoryMockRecorder {
 }
 
 // CreateChat mocks base method.
-func (m *MockChatRepository) CreateChat(ctx context.Context, matchID, firstUserID, secondUserID int64) (int64, bool, error) {
+func (m *MockChatRepository) CreateChat(ctx context.Context, matchID, firstUserID, secondUserID int64, systemText string) (*model.CreatedChat, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CreateChat", ctx, matchID, firstUserID, secondUserID)
-	ret0, _ := ret[0].(int64)
-	ret1, _ := ret[1].(bool)
-	ret2, _ := ret[2].(error)
-	return ret0, ret1, ret2
+	ret := m.ctrl.Call(m, "CreateChat", ctx, matchID, firstUserID, secondUserID, systemText)
+	ret0, _ := ret[0].(*model.CreatedChat)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
 }
 
 // CreateChat indicates an expected call of CreateChat.
-func (mr *MockChatRepositoryMockRecorder) CreateChat(ctx, matchID, firstUserID, secondUserID any) *gomock.Call {
+func (mr *MockChatRepositoryMockRecorder) CreateChat(ctx, matchID, firstUserID, secondUserID, systemText any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateChat", reflect.TypeOf((*MockChatRepository)(nil).CreateChat), ctx, matchID, firstUserID, secondUserID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateChat", reflect.TypeOf((*MockChatRepository)(nil).CreateChat), ctx, matchID, firstUserID, secondUserID, systemText)
 }
 
 // CreateMediaMessage mocks base method.

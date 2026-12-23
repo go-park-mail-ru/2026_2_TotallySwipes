@@ -50,8 +50,15 @@ func TestRefreshTokens(t *testing.T) {
 	if a == b || len(a) < 40 {
 		t.Errorf("tokens must be random and long: %q %q", a, b)
 	}
-	if HashToken(a) == a || HashToken(a) != HashToken(a) || len(HashToken(a)) != 64 {
-		t.Errorf("hash must be deterministic sha256 hex")
+	firstHash := HashToken(a)
+	secondHash := HashToken(a)
+
+	if firstHash != secondHash {
+		t.Error("hash must be deterministic")
+	}
+
+	if firstHash == a || len(firstHash) != 64 {
+		t.Error("hash must be sha256 hex")
 	}
 	id, _ := NewSessionID()
 	if len(id) != 32 {

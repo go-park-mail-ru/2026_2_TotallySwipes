@@ -151,7 +151,6 @@ func (s *ChatService) SendMedia(ctx context.Context, userID int64, command model
 	message := s.chatMessageFromStored(*stored)
 
 	if created {
-
 		if err := s.publishMessageCreated(ctx, stored.ChatID, stored.ClientMessageID, message); err != nil {
 			slog.ErrorContext(ctx, "failed to publish media message created", "chat_id", command.ChatID, "error", err)
 		}

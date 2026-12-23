@@ -4,7 +4,6 @@ import (
 	"context"
 	"dating-app/services/profile/internal/model"
 	"dating-app/services/profile/internal/service"
-	. "dating-app/services/profile/internal/service"
 	"errors"
 	"fmt"
 	"reflect"
@@ -49,7 +48,7 @@ func TestProfileServicePropagatesURLProviderError(t *testing.T) {
 	repo.EXPECT().GetByUserIDCurrentProfile(ctx, int64(7)).Return(&viewer, nil).Times(1)
 	repo.EXPECT().GetCandidatesByCursorAndLimit(ctx, int64(7), 10, (*int64)(nil)).Return(feedCandidates(filledProfile(model.Profile{}, "Anna")), nil, nil).Times(1)
 	urls.EXPECT().GetPhotoURL(ctx, "main.jpg").Return("", failure).Times(1)
-	svc := NewProfileService(repo, urls, nil, nil)
+	svc := service.NewProfileService(repo, urls, nil, nil, nil)
 	// Act
 	got, _, err := svc.SearchCandidates(ctx, 7, 10, nil)
 	// Assert
@@ -121,7 +120,7 @@ func TestProfileServiceSearchCandidatesSkipsIncompleteProfiles(t *testing.T) {
 	repo.EXPECT().GetByUserIDCurrentProfile(ctx, int64(7)).Return(&viewer, nil).Times(1)
 	repo.EXPECT().GetCandidatesByCursorAndLimit(ctx, int64(7), 10, (*int64)(nil)).Return(feedCandidates(incomplete, filledProfile(model.Profile{UserID: 31}, "Anna")), nil, nil).Times(1)
 	urls.EXPECT().GetPhotoURL(ctx, "main.jpg").Return("https://media.example/cats/main.jpg", nil).Times(1)
-	svc := NewProfileService(repo, urls, nil, nil)
+	svc := service.NewProfileService(repo, urls, nil, nil, nil)
 	// Act
 	got, _, err := svc.SearchCandidates(ctx, 7, 10, nil)
 	// Assert
@@ -158,7 +157,7 @@ func TestProfileServiceGetMyProfilePhotoURLs(t *testing.T) {
 				providerErr = failure
 			}
 			provider.EXPECT().GetPhotoURL(ctx, "left.jpg").Return(url, providerErr).Times(1)
-			svc := NewProfileService(repo, provider, nil, nil)
+			svc := service.NewProfileService(repo, provider, nil, nil, nil)
 			// Act
 			profile, err := svc.GetMyProfile(ctx, 7)
 			// Assert
@@ -186,7 +185,7 @@ func TestProfileService_AddPhoto_SaveError(t *testing.T) {
 	photos := NewMockPhotoStorage(ctrl)
 	urls := NewMockPhotoURLProvider(ctrl)
 
-	service := service.NewProfileService(repo, urls, photos, nil)
+	service := service.NewProfileService(repo, urls, photos, nil, allowingModerator(ctrl))
 
 	ctx := context.Background()
 	userID := int64(42)
@@ -220,7 +219,7 @@ func TestProfileService_AddPhoto_RepositoryErrorDeleteFile(t *testing.T) {
 	photos := NewMockPhotoStorage(ctrl)
 	urls := NewMockPhotoURLProvider(ctrl)
 
-	service := service.NewProfileService(repo, urls, photos, nil)
+	service := service.NewProfileService(repo, urls, photos, nil, allowingModerator(ctrl))
 
 	ctx := context.Background()
 	userID := int64(42)
@@ -260,7 +259,7 @@ func TestProfileService_GetMyProfile_ProfilePhotoOK(t *testing.T) {
 	repo := NewMockProfileRepository(ctrl)
 	urls := NewMockPhotoURLProvider(ctrl)
 
-	profileService := service.NewProfileService(repo, urls, nil, nil)
+	profileService := service.NewProfileService(repo, urls, nil, nil, nil)
 	userID := int64(42)
 	ctx := context.Background()
 
@@ -327,7 +326,7 @@ func TestProfileServiceSearchCandidatesRequiresLocation(t *testing.T) {
 	viewer.City = nil
 	ctx := context.Background()
 	repo.EXPECT().GetByUserIDCurrentProfile(ctx, int64(7)).Return(&viewer, nil)
-	svc := NewProfileService(repo, NewMockPhotoURLProvider(ctrl), nil, nil)
+	svc := service.NewProfileService(repo, NewMockPhotoURLProvider(ctrl), nil, nil, nil)
 	got, _, err := svc.SearchCandidates(ctx, 7, 10, nil)
 	if got != nil || !errors.Is(err, model.ErrLocationRequired) {
 		t.Fatalf("candidates=%+v, err=%v; want LOCATION_REQUIRED", got, err)

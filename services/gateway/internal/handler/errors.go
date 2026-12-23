@@ -22,6 +22,14 @@ var domainErrors = []struct {
 	err error
 	api apiError
 }{
+	{model.ErrPhotoRejected, apiError{http.StatusUnprocessableEntity, "PHOTO_REJECTED", "Фотография не прошла модерацию", nil}},
+	{model.ErrPhotoAnimalRejected, apiError{http.StatusUnprocessableEntity, "PHOTO_ANIMAL_REJECTED", "На фотографии обнаружена кошка или собака. Загрузите фотографию без животных", nil}},
+	{model.ErrInvalidPhotoModerationInput, apiError{http.StatusBadRequest, codeValidationError, msgInvalidData, map[string]string{"photo": "Некорректное изображение"}}},
+	{model.ErrPhotoModerationUnavailable, apiError{http.StatusServiceUnavailable, "PHOTO_MODERATION_UNAVAILABLE", "Проверка фотографии временно недоступна. Попробуйте позже", nil}},
+	{model.ErrPhotoModerationQueueFull, apiError{http.StatusServiceUnavailable, "PHOTO_MODERATION_UNAVAILABLE", "Проверка фотографии временно недоступна. Попробуйте позже", nil}},
+	{model.ErrPhotoModerationTimeout, apiError{http.StatusServiceUnavailable, "PHOTO_MODERATION_UNAVAILABLE", "Проверка фотографии временно недоступна. Попробуйте позже", nil}},
+	{model.ErrInvalidPhotoModerationResponse, apiError{http.StatusServiceUnavailable, "PHOTO_MODERATION_UNAVAILABLE", "Проверка фотографии временно недоступна. Попробуйте позже", nil}},
+	{model.ErrSuperlikesUnavailable, apiError{http.StatusServiceUnavailable, "SUPERLIKES_UNAVAILABLE", "Операция временно недоступна", nil}},
 	{model.ErrInvalidEventResults, apiError{http.StatusBadRequest, codeValidationError, "Некорректный список понравившихся событий", nil}},
 	{model.ErrNoEvents, apiError{http.StatusConflict, "NO_EVENTS", "Нет подходящих событий", nil}},
 	{model.ErrResultAlreadySubmitted, apiError{http.StatusConflict, "RESULT_ALREADY_SUBMITTED", "Результат уже принят. Получите актуальное состояние подбора.", nil}},
@@ -68,6 +76,9 @@ var domainErrors = []struct {
 func writeServiceError(ctx context.Context, w http.ResponseWriter, op string, err error) {
 	if onlineconf.IsUnavailable(err) {
 		writeOnlineConfError(ctx, w, op, err)
+		return
+	}
+	if writeMatchingBalanceError(ctx, w, err) {
 		return
 	}
 	if api, ok := matchingAPIError(err); ok {

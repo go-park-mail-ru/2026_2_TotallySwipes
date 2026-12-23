@@ -19,28 +19,30 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ChatService_GetSummary_FullMethodName      = "/totallyswipes.chat.v1.ChatService/GetSummary"
-	ChatService_GetChat_FullMethodName         = "/totallyswipes.chat.v1.ChatService/GetChat"
-	ChatService_MarkSeen_FullMethodName        = "/totallyswipes.chat.v1.ChatService/MarkSeen"
-	ChatService_GetMessages_FullMethodName     = "/totallyswipes.chat.v1.ChatService/GetMessages"
-	ChatService_DeleteMessage_FullMethodName   = "/totallyswipes.chat.v1.ChatService/DeleteMessage"
-	ChatService_ReadChat_FullMethodName        = "/totallyswipes.chat.v1.ChatService/ReadChat"
-	ChatService_SendMessage_FullMethodName     = "/totallyswipes.chat.v1.ChatService/SendMessage"
-	ChatService_EditMessage_FullMethodName     = "/totallyswipes.chat.v1.ChatService/EditMessage"
-	ChatService_SubscribeEvents_FullMethodName = "/totallyswipes.chat.v1.ChatService/SubscribeEvents"
-	ChatService_GetMedia_FullMethodName        = "/totallyswipes.chat.v1.ChatService/GetMedia"
-	ChatService_EnsureChat_FullMethodName      = "/totallyswipes.chat.v1.ChatService/EnsureChat"
-	ChatService_SendMedia_FullMethodName       = "/totallyswipes.chat.v1.ChatService/SendMedia"
-	ChatService_GetChats_FullMethodName        = "/totallyswipes.chat.v1.ChatService/GetChats"
-	ChatService_ReviewReport_FullMethodName    = "/totallyswipes.chat.v1.ChatService/ReviewReport"
-	ChatService_GetReports_FullMethodName      = "/totallyswipes.chat.v1.ChatService/GetReports"
-	ChatService_CreateReport_FullMethodName    = "/totallyswipes.chat.v1.ChatService/CreateReport"
+	ChatService_PublishUserEvent_FullMethodName = "/totallyswipes.chat.v1.ChatService/PublishUserEvent"
+	ChatService_GetSummary_FullMethodName       = "/totallyswipes.chat.v1.ChatService/GetSummary"
+	ChatService_GetChat_FullMethodName          = "/totallyswipes.chat.v1.ChatService/GetChat"
+	ChatService_MarkSeen_FullMethodName         = "/totallyswipes.chat.v1.ChatService/MarkSeen"
+	ChatService_GetMessages_FullMethodName      = "/totallyswipes.chat.v1.ChatService/GetMessages"
+	ChatService_DeleteMessage_FullMethodName    = "/totallyswipes.chat.v1.ChatService/DeleteMessage"
+	ChatService_ReadChat_FullMethodName         = "/totallyswipes.chat.v1.ChatService/ReadChat"
+	ChatService_SendMessage_FullMethodName      = "/totallyswipes.chat.v1.ChatService/SendMessage"
+	ChatService_EditMessage_FullMethodName      = "/totallyswipes.chat.v1.ChatService/EditMessage"
+	ChatService_SubscribeEvents_FullMethodName  = "/totallyswipes.chat.v1.ChatService/SubscribeEvents"
+	ChatService_GetMedia_FullMethodName         = "/totallyswipes.chat.v1.ChatService/GetMedia"
+	ChatService_EnsureChat_FullMethodName       = "/totallyswipes.chat.v1.ChatService/EnsureChat"
+	ChatService_SendMedia_FullMethodName        = "/totallyswipes.chat.v1.ChatService/SendMedia"
+	ChatService_GetChats_FullMethodName         = "/totallyswipes.chat.v1.ChatService/GetChats"
+	ChatService_ReviewReport_FullMethodName     = "/totallyswipes.chat.v1.ChatService/ReviewReport"
+	ChatService_GetReports_FullMethodName       = "/totallyswipes.chat.v1.ChatService/GetReports"
+	ChatService_CreateReport_FullMethodName     = "/totallyswipes.chat.v1.ChatService/CreateReport"
 )
 
 // ChatServiceClient is the client API for ChatService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ChatServiceClient interface {
+	PublishUserEvent(ctx context.Context, in *PublishUserEventRequest, opts ...grpc.CallOption) (*PublishUserEventResponse, error)
 	GetSummary(ctx context.Context, in *GetSummaryRequest, opts ...grpc.CallOption) (*GetSummaryResponse, error)
 	GetChat(ctx context.Context, in *GetChatRequest, opts ...grpc.CallOption) (*GetChatResponse, error)
 	MarkSeen(ctx context.Context, in *MarkSeenRequest, opts ...grpc.CallOption) (*MarkSeenResponse, error)
@@ -65,6 +67,16 @@ type chatServiceClient struct {
 
 func NewChatServiceClient(cc grpc.ClientConnInterface) ChatServiceClient {
 	return &chatServiceClient{cc}
+}
+
+func (c *chatServiceClient) PublishUserEvent(ctx context.Context, in *PublishUserEventRequest, opts ...grpc.CallOption) (*PublishUserEventResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PublishUserEventResponse)
+	err := c.cc.Invoke(ctx, ChatService_PublishUserEvent_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *chatServiceClient) GetSummary(ctx context.Context, in *GetSummaryRequest, opts ...grpc.CallOption) (*GetSummaryResponse, error) {
@@ -240,6 +252,7 @@ func (c *chatServiceClient) CreateReport(ctx context.Context, in *CreateReportRe
 // All implementations must embed UnimplementedChatServiceServer
 // for forward compatibility.
 type ChatServiceServer interface {
+	PublishUserEvent(context.Context, *PublishUserEventRequest) (*PublishUserEventResponse, error)
 	GetSummary(context.Context, *GetSummaryRequest) (*GetSummaryResponse, error)
 	GetChat(context.Context, *GetChatRequest) (*GetChatResponse, error)
 	MarkSeen(context.Context, *MarkSeenRequest) (*MarkSeenResponse, error)
@@ -266,6 +279,9 @@ type ChatServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedChatServiceServer struct{}
 
+func (UnimplementedChatServiceServer) PublishUserEvent(context.Context, *PublishUserEventRequest) (*PublishUserEventResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PublishUserEvent not implemented")
+}
 func (UnimplementedChatServiceServer) GetSummary(context.Context, *GetSummaryRequest) (*GetSummaryResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetSummary not implemented")
 }
@@ -333,6 +349,24 @@ func RegisterChatServiceServer(s grpc.ServiceRegistrar, srv ChatServiceServer) {
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&ChatService_ServiceDesc, srv)
+}
+
+func _ChatService_PublishUserEvent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PublishUserEventRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ChatServiceServer).PublishUserEvent(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ChatService_PublishUserEvent_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ChatServiceServer).PublishUserEvent(ctx, req.(*PublishUserEventRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _ChatService_GetSummary_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -623,6 +657,10 @@ var ChatService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "totallyswipes.chat.v1.ChatService",
 	HandlerType: (*ChatServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "PublishUserEvent",
+			Handler:    _ChatService_PublishUserEvent_Handler,
+		},
 		{
 			MethodName: "GetSummary",
 			Handler:    _ChatService_GetSummary_Handler,

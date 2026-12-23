@@ -6,6 +6,7 @@ import (
 	"strings"
 )
 
+//easyjson:json
 type LocationPreviewRequest struct {
 	Latitude  *float64 `json:"latitude"`
 	Longitude *float64 `json:"longitude"`
@@ -29,6 +30,7 @@ func (r LocationPreviewRequest) ToModel() (*model.Coordinates, map[string]string
 	return &model.Coordinates{Latitude: *r.Latitude, Longitude: *r.Longitude}, errs
 }
 
+//easyjson:json
 type LocationPreviewResponse struct {
 	PreviewID string  `json:"preview_id"`
 	City      string  `json:"city"`
@@ -43,6 +45,7 @@ func NewLocationPreviewResponse(preview *model.UserLocationPreview) LocationPrev
 	}
 }
 
+//easyjson:json
 type LocationConfirmRequest struct {
 	PreviewID string `json:"preview_id"`
 }
@@ -57,17 +60,20 @@ func (r LocationConfirmRequest) Validate() map[string]string {
 	return errs
 }
 
+//easyjson:json
 type LocationCoordinates struct {
 	Latitude  float64 `json:"latitude"`
 	Longitude float64 `json:"longitude"`
 }
 
+//easyjson:json
 type Location struct {
 	City        string              `json:"city"`
 	District    *string             `json:"district"`
 	Coordinates LocationCoordinates `json:"coordinates"`
 }
 
+//easyjson:json
 type LocationResponse struct {
 	Location *Location `json:"location"`
 }

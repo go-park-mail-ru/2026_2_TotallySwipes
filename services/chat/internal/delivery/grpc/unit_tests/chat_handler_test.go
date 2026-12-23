@@ -77,8 +77,8 @@ func TestUnaryMappings(t *testing.T) {
 	ctx := context.Background()
 	now := time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
 
-	svc.EXPECT().EnsureChat(ctx, int64(20), int64(1), int64(2)).Return(int64(10), true, nil)
-	ensured, err := h.EnsureChat(ctx, &chatpb.EnsureChatRequest{MatchId: 20, FirstUserId: 1, SecondUserId: 2})
+	svc.EXPECT().EnsureChat(ctx, int64(20), int64(1), int64(2), model.MatchCreationReasonSuperLike).Return(int64(10), true, nil)
+	ensured, err := h.EnsureChat(ctx, &chatpb.EnsureChatRequest{MatchId: 20, FirstUserId: 1, SecondUserId: 2, Reason: "super_like"})
 	if err != nil || ensured.ChatId != "10" || !ensured.Created {
 		t.Fatalf("ensure = %v, error = %v", ensured, err)
 	}

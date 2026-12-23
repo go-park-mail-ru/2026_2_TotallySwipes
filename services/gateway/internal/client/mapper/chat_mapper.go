@@ -172,6 +172,39 @@ func ChatEventFromProto(event *chatpb.ChatEvent) (*model.ChatEvent, error) {
 	}
 
 	switch payload := event.GetPayload().(type) {
+	case *chatpb.ChatEvent_SuperlikesBalanceUpdated:
+
+		if payload == nil || payload.SuperlikesBalanceUpdated == nil {
+			return nil, fmt.Errorf("proto: missing superlikes_balance_updated")
+		}
+
+		balance := payload.SuperlikesBalanceUpdated
+
+		if balance.GetBalance() < 0 {
+			return nil, fmt.Errorf("proto: superlikes_balance_updated.balance must not be negative")
+		}
+
+		if balance.GetVersion() <= 0 {
+			return nil, fmt.Errorf("proto: superlikes_balance_updated.version must be positive")
+		}
+
+		result.Payload = model.SuperlikesBalanceUpdated{
+			Balance: balance.GetBalance(),
+			Version: balance.GetVersion(),
+		}
+
+	case *chatpb.ChatEvent_MatchCreated:
+
+		if payload == nil || payload.MatchCreated == nil {
+			return nil, fmt.Errorf("proto: missing match_created")
+		}
+
+		if payload.MatchCreated.GetMatchId() <= 0 {
+			return nil, fmt.Errorf("proto: match_created.match_id must be positive")
+		}
+
+		result.Payload = model.MatchCreated{MatchID: payload.MatchCreated.GetMatchId()}
+
 	case *chatpb.ChatEvent_MessageCreated:
 		created := payload.MessageCreated
 

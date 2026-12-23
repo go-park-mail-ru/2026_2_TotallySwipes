@@ -22,8 +22,8 @@ func TestMarkSeen(t *testing.T) {
 			wantErr := error(nil)
 			begin := mock.ExpectBegin()
 			if stage == "begin" {
-				begin.WillReturnError(failure)
-				wantErr = failure
+				begin.WillReturnError(errFailure)
+				wantErr = errFailure
 			} else {
 				lock := mock.ExpectQuery(lockChatSequenceQuery).WithArgs(int64(1), int64(10))
 				switch stage {
@@ -31,8 +31,8 @@ func TestMarkSeen(t *testing.T) {
 					lock.WillReturnError(sql.ErrNoRows)
 					wantErr = model.ErrChatNotFound
 				case "lock":
-					lock.WillReturnError(failure)
-					wantErr = failure
+					lock.WillReturnError(errFailure)
+					wantErr = errFailure
 				default:
 					lock.WillReturnRows(sqlmock.NewRows([]string{"last_seq"}).AddRow(5))
 				}
@@ -40,11 +40,11 @@ func TestMarkSeen(t *testing.T) {
 					update := mock.ExpectExec(markSeenQuery).WithArgs(int64(1), int64(10))
 					switch stage {
 					case "update":
-						update.WillReturnError(failure)
-						wantErr = failure
+						update.WillReturnError(errFailure)
+						wantErr = errFailure
 					case "rows":
-						update.WillReturnResult(sqlmock.NewErrorResult(failure))
-						wantErr = failure
+						update.WillReturnResult(sqlmock.NewErrorResult(errFailure))
+						wantErr = errFailure
 					case "повтор":
 						update.WillReturnResult(sqlmock.NewResult(0, 0))
 					default:
@@ -53,8 +53,8 @@ func TestMarkSeen(t *testing.T) {
 					if wantErr == nil && stage != "повтор" {
 						version := mock.ExpectExec(incrementUserSummaryVersionQuery).WithArgs(int64(1))
 						if stage == "summary" {
-							version.WillReturnError(failure)
-							wantErr = failure
+							version.WillReturnError(errFailure)
+							wantErr = errFailure
 						} else {
 							version.WillReturnResult(sqlmock.NewResult(0, 1))
 						}
@@ -65,8 +65,8 @@ func TestMarkSeen(t *testing.T) {
 				} else {
 					commit := mock.ExpectCommit()
 					if stage == "commit" {
-						commit.WillReturnError(failure)
-						wantErr = failure
+						commit.WillReturnError(errFailure)
+						wantErr = errFailure
 					}
 				}
 			}
@@ -95,8 +95,8 @@ func TestReadChat(t *testing.T) {
 			wantErr := error(nil)
 			begin := mock.ExpectBegin()
 			if stage == "begin" {
-				begin.WillReturnError(failure)
-				wantErr = failure
+				begin.WillReturnError(errFailure)
+				wantErr = errFailure
 			} else {
 				lock := mock.ExpectQuery(lockChatSequenceQuery).WithArgs(int64(1), int64(10))
 				switch stage {
@@ -104,16 +104,16 @@ func TestReadChat(t *testing.T) {
 					lock.WillReturnError(sql.ErrNoRows)
 					wantErr = model.ErrChatNotFound
 				case "lock":
-					lock.WillReturnError(failure)
-					wantErr = failure
+					lock.WillReturnError(errFailure)
+					wantErr = errFailure
 				default:
 					lock.WillReturnRows(sqlmock.NewRows([]string{"last_seq"}).AddRow(5))
 				}
 				if wantErr == nil {
 					position := mock.ExpectQuery(getReadPositionQuery).WithArgs(int64(1), int64(10))
 					if stage == "read" {
-						position.WillReturnError(failure)
-						wantErr = failure
+						position.WillReturnError(errFailure)
+						wantErr = errFailure
 					} else {
 						position.WillReturnRows(sqlmock.NewRows([]string{"last_read_seq", "disabled"}).AddRow(3, stage == "отключён"))
 					}
@@ -127,20 +127,20 @@ func TestReadChat(t *testing.T) {
 				if wantErr == nil && command.LastReadSeq > 3 {
 					update := mock.ExpectQuery(readChatQuery).WithArgs(int64(1), int64(10), command.LastReadSeq)
 					if stage == "update" {
-						update.WillReturnError(failure)
-						wantErr = failure
+						update.WillReturnError(errFailure)
+						wantErr = errFailure
 					} else {
 						update.WillReturnRows(sqlmock.NewRows([]string{"last_read_seq"}).AddRow(5))
 						cards := mock.ExpectExec(incrementChatCardVersionsQuery).WithArgs(int64(10))
 						if stage == "карточки" {
-							cards.WillReturnError(failure)
-							wantErr = failure
+							cards.WillReturnError(errFailure)
+							wantErr = errFailure
 						} else {
 							cards.WillReturnResult(sqlmock.NewResult(0, 2))
 							summary := mock.ExpectExec(incrementUserSummaryVersionQuery).WithArgs(int64(1))
 							if stage == "summary" {
-								summary.WillReturnError(failure)
-								wantErr = failure
+								summary.WillReturnError(errFailure)
+								wantErr = errFailure
 							} else {
 								summary.WillReturnResult(sqlmock.NewResult(0, 1))
 							}
@@ -152,8 +152,8 @@ func TestReadChat(t *testing.T) {
 				} else {
 					commit := mock.ExpectCommit()
 					if stage == "commit" {
-						commit.WillReturnError(failure)
-						wantErr = failure
+						commit.WillReturnError(errFailure)
+						wantErr = errFailure
 					}
 				}
 			}
@@ -181,14 +181,14 @@ func TestMessageVersionFailureRollsBack(t *testing.T) {
 			mock.ExpectQuery(createMessageQuery).WithArgs(int64(10), int64(1), "key", "Привет").WillReturnRows(messageRows(5))
 			cards := mock.ExpectExec(incrementChatCardVersionsQuery).WithArgs(int64(10))
 			if stage == "карточки" {
-				cards.WillReturnError(failure)
+				cards.WillReturnError(errFailure)
 			} else {
 				cards.WillReturnResult(sqlmock.NewResult(0, 2))
-				mock.ExpectExec(incrementChatSummaryVersionsQuery).WithArgs(int64(10), int64(1)).WillReturnError(failure)
+				mock.ExpectExec(incrementChatSummaryVersionsQuery).WithArgs(int64(10), int64(1)).WillReturnError(errFailure)
 			}
 			mock.ExpectRollback()
 			got, created, err := r.CreateMessage(context.Background(), 1, model.ChatSendMessage{ChatID: 10, ClientMessageID: "key", Text: "Привет"})
-			assertError(t, err, failure)
+			assertError(t, err, errFailure)
 			if got != nil || created {
 				t.Fatalf("message = %#v, created = %v", got, created)
 			}

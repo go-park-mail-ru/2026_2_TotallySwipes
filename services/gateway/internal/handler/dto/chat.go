@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"github.com/mailru/easyjson"
 	"strconv"
 	"strings"
 	"time"
@@ -11,18 +12,26 @@ import (
 	"dating-app/services/gateway/internal/model"
 )
 
+//easyjson:json
 type ChatEvent struct {
 	Type    string `json:"type"`
 	EventID string `json:"event_id"`
 	Data    any    `json:"data"`
 }
 
+//easyjson:json
+type MatchCreatedData struct {
+	MatchID int64 `json:"match_id"`
+}
+
+//easyjson:json
 type ChatReadUpdated struct {
 	ChatID      string `json:"chat_id"`
 	UserID      int64  `json:"user_id"`
 	LastReadSeq int64  `json:"last_read_seq"`
 }
 
+//easyjson:json
 type ChatMessageResponse struct {
 	MessageID  string                  `json:"message_id"`
 	Seq        int64                   `json:"seq"`
@@ -36,11 +45,13 @@ type ChatMessageResponse struct {
 	Version    int64                   `json:"version"`
 }
 
+//easyjson:json
 type ChatAttachmentResponse struct {
 	URL             string  `json:"url"`
 	DurationSeconds float64 `json:"duration_seconds"`
 }
 
+//easyjson:json
 type ChatPeerResponse struct {
 	UserID    int64   `json:"user_id"`
 	Name      *string `json:"name"`
@@ -48,6 +59,7 @@ type ChatPeerResponse struct {
 	AvatarURL *string `json:"avatar_url"`
 }
 
+//easyjson:json
 type ChatLastMessageResponse struct {
 	MessageID       string                `json:"message_id"`
 	Seq             int64                 `json:"seq"`
@@ -59,6 +71,7 @@ type ChatLastMessageResponse struct {
 	IsReadByPeer    *bool                 `json:"is_read_by_peer"`
 }
 
+//easyjson:json
 type ChatCardResponse struct {
 	ChatID         string                   `json:"chat_id"`
 	MatchID        int64                    `json:"match_id"`
@@ -71,6 +84,7 @@ type ChatCardResponse struct {
 	Version        int64                    `json:"version"`
 }
 
+//easyjson:json
 type ChatSummaryResponse struct {
 	NewChatsCount       int64 `json:"new_chats_count"`
 	UnreadChatsCount    int64 `json:"unread_chats_count"`
@@ -78,12 +92,14 @@ type ChatSummaryResponse struct {
 	Version             int64 `json:"version"`
 }
 
+//easyjson:json
 type MessageCreatedData struct {
 	ChatID          string              `json:"chat_id"`
 	ClientMessageID *string             `json:"client_message_id"`
 	Message         ChatMessageResponse `json:"message"`
 }
 
+//easyjson:json
 type MessageChangedData struct {
 	ChatID  string              `json:"chat_id"`
 	Message ChatMessageResponse `json:"message"`
@@ -98,6 +114,14 @@ func NewChatEvent(event *model.ChatEvent) (ChatEvent, error) {
 	result := ChatEvent{EventID: event.EventID}
 
 	switch payload := event.Payload.(type) {
+
+	case model.SuperlikesBalanceUpdated:
+		result.Type = "superlikes.balance.updated"
+		result.Data = SuperlikesBalanceResponse{Balance: payload.Balance, Version: payload.Version}
+
+	case model.MatchCreated:
+		result.Type = "match.created"
+		result.Data = MatchCreatedData{MatchID: payload.MatchID}
 
 	case model.ChatReadUpdated:
 		result.Type = "chat.read.updated"
@@ -194,29 +218,34 @@ func NewChatCardResponse(card model.ChatCard) ChatCardResponse {
 	return result
 }
 
+//easyjson:json
 type ChatCommand struct {
 	Type      string          `json:"type"`
 	RequestID string          `json:"request_id"`
 	Data      json.RawMessage `json:"data"`
 }
 
+//easyjson:json
 type SendMessageCommand struct {
 	ChatID          string `json:"chat_id"`
 	ClientMessageID string `json:"client_message_id"`
 	Text            string `json:"text"`
 }
 
+//easyjson:json
 type EditMessageCommand struct {
 	ChatID    string `json:"chat_id"`
 	MessageID string `json:"message_id"`
 	Text      string `json:"text"`
 }
 
+//easyjson:json
 type DeleteMessageCommand struct {
 	ChatID    string `json:"chat_id"`
 	MessageID string `json:"message_id"`
 }
 
+//easyjson:json
 type ReadChatCommand struct {
 	ChatID      string `json:"chat_id"`
 	LastReadSeq *int64 `json:"last_read_seq"`
@@ -235,7 +264,7 @@ func ParseChatCommandData(command ChatCommand) (any, error) {
 	case "message.send":
 		var data SendMessageCommand
 
-		if err := json.Unmarshal(raw, &data); err != nil {
+		if err := easyjson.Unmarshal(raw, &data); err != nil {
 			return nil, fmt.Errorf("invalid message.send data: %w", err)
 		}
 
@@ -254,7 +283,7 @@ func ParseChatCommandData(command ChatCommand) (any, error) {
 	case "message.edit":
 		var data EditMessageCommand
 
-		if err := json.Unmarshal(raw, &data); err != nil {
+		if err := easyjson.Unmarshal(raw, &data); err != nil {
 			return nil, fmt.Errorf("invalid message.edit data: %w", err)
 		}
 
@@ -277,7 +306,7 @@ func ParseChatCommandData(command ChatCommand) (any, error) {
 	case "message.delete":
 		var data DeleteMessageCommand
 
-		if err := json.Unmarshal(raw, &data); err != nil {
+		if err := easyjson.Unmarshal(raw, &data); err != nil {
 			return nil, fmt.Errorf("invalid message.delete data: %w", err)
 		}
 
@@ -298,7 +327,7 @@ func ParseChatCommandData(command ChatCommand) (any, error) {
 	case "chat.read":
 		var data ReadChatCommand
 
-		if err := json.Unmarshal(raw, &data); err != nil {
+		if err := easyjson.Unmarshal(raw, &data); err != nil {
 			return nil, fmt.Errorf("invalid chat.read data: %w", err)
 		}
 
@@ -334,6 +363,7 @@ func parseChatCommandID(value, field string) (int64, error) {
 	return id, nil
 }
 
+//easyjson:json
 type ChatCommandError struct {
 	Type      string    `json:"type"`
 	RequestID *string   `json:"request_id"`
@@ -352,6 +382,7 @@ func NewChatCommandError(requestID *string, code, message string) ChatCommandErr
 	}
 }
 
+//easyjson:json
 type ChatCommandResult struct {
 	Type      string `json:"type"`
 	RequestID string `json:"request_id"`

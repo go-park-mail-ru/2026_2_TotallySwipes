@@ -9,6 +9,7 @@ import (
 	"time"
 )
 
+//easyjson:json
 type MatchesSummaryResponse struct {
 	Total    int  `json:"total"`
 	NewCount int  `json:"new_count"`
@@ -19,12 +20,14 @@ func NewMatchesSummaryResponse(s *model.MatchSummary) MatchesSummaryResponse {
 	return MatchesSummaryResponse{Total: s.Total, NewCount: s.New, HasNew: s.New > 0}
 }
 
+//easyjson:json
 type MatchesResponse struct {
 	Items      []MatchItem `json:"items"`
 	Total      int         `json:"total"`
 	NextCursor *int64      `json:"next_cursor"`
 }
 
+//easyjson:json
 type MatchItem struct {
 	MatchID         int64     `json:"match_id"`
 	ChatID          *string   `json:"chat_id"`

@@ -2,6 +2,7 @@ package service_test
 
 import (
 	"context"
+	"fmt"
 	"reflect"
 	"testing"
 
@@ -55,7 +56,7 @@ func TestEnsureChatValidation(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newFixture(t)
-			id, created, err := f.svc.EnsureChat(context.Background(), tc.matchID, tc.firstID, tc.secondID)
+			id, created, err := f.svc.EnsureChat(context.Background(), tc.matchID, tc.firstID, tc.secondID, "")
 			assertError(t, err, tc.want)
 			if id != 0 || created {
 				t.Fatalf("id = %d, created = %v", id, created)
@@ -72,16 +73,21 @@ func TestEnsureChat(t *testing.T) {
 	}{
 		{name: "новый чат", created: true},
 		{name: "существующий чат"},
-		{name: "ошибка репозитория", repoErr: dependencyErr},
-		{name: "ошибка публикации первому не мешает второму", created: true, publishErr: dependencyErr},
+		{name: "ошибка репозитория", repoErr: errDependency},
+		{name: "ошибка публикации первому не мешает второму", created: true, publishErr: errDependency},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newFixture(t)
 			var saveFinished bool
-			f.repo.EXPECT().CreateChat(gomock.Any(), int64(20), int64(1), int64(2)).DoAndReturn(
-				func(context.Context, int64, int64, int64) (int64, bool, error) {
+			f.repo.EXPECT().CreateChat(gomock.Any(), int64(20), int64(1), int64(2), "").DoAndReturn(
+				func(context.Context, int64, int64, int64, string) (*model.CreatedChat, error) {
 					saveFinished = true
-					return 10, tc.created, tc.repoErr
+
+					if tc.repoErr != nil {
+						return nil, tc.repoErr
+					}
+
+					return &model.CreatedChat{ID: 10, Created: tc.created}, nil
 				},
 			)
 			if tc.created && tc.repoErr == nil {
@@ -119,7 +125,7 @@ func TestEnsureChat(t *testing.T) {
 					)
 				}
 			}
-			id, created, err := f.svc.EnsureChat(context.Background(), 20, 1, 2)
+			id, created, err := f.svc.EnsureChat(context.Background(), 20, 1, 2, "mutial_like")
 			assertError(t, err, tc.repoErr)
 			if err != nil {
 				if id != 0 || created {
@@ -134,21 +140,84 @@ func TestEnsureChat(t *testing.T) {
 	}
 }
 
+func TestEnsureChatSuperLikeMessage(t *testing.T) {
+
+	const text = "Чат создан благодаря суперлайку"
+
+	for _, created := range []bool{true, false} {
+
+		t.Run(fmt.Sprintf("created=%v", created), func(t *testing.T) {
+
+			f := newFixture(t)
+			chat := &model.CreatedChat{ID: 10, Created: created}
+			received := map[int64][]string{}
+
+			if created {
+				body := text
+				chat.SystemMessage = &model.StoredMessage{ID: 100, ChatID: 10, Seq: 1, Type: model.ChatMessageTypeSystem, Text: &body, Version: 1}
+				expectMembers(f, 3)
+
+				for _, userID := range []int64{1, 2} {
+					expectCard(f, userID)
+					expectSummary(f, userID)
+				}
+
+				f.broker.EXPECT().Publish(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+					func(_ context.Context, recipient int64, event model.ChatEvent) error {
+						checkEvent(t, event)
+						received[recipient] = append(received[recipient], fmt.Sprintf("%T", event.Payload))
+
+						if payload, ok := event.Payload.(model.MessageCreated); ok {
+							message := payload.Message
+
+							if payload.ChatID != 10 || payload.ClientMessageID != nil || message.SenderID != nil ||
+								message.Type != model.ChatMessageTypeSystem || message.Text == nil || *message.Text != text {
+								t.Errorf("unexpected system message: %+v", payload)
+							}
+						}
+
+						return nil
+					}).Times(6)
+			}
+
+			f.repo.EXPECT().CreateChat(gomock.Any(), int64(20), int64(1), int64(2), text).Return(chat, nil)
+			id, got, err := f.svc.EnsureChat(context.Background(), 20, 1, 2, model.MatchCreationReasonSuperLike)
+			assertError(t, err, nil)
+
+			if id != 10 || got != created {
+				t.Fatalf("id = %d, created = %v", id, got)
+			}
+
+			if !created {
+				return
+			}
+
+			want := []string{"model.ChatCreated", "model.MessageCreated", "model.ChatsSummaryUpdated"}
+
+			for _, userID := range []int64{1, 2} {
+				if !reflect.DeepEqual(received[userID], want) {
+					t.Fatalf("user %d received %v, want %v", userID, received[userID], want)
+				}
+			}
+		})
+	}
+}
+
 func TestEnsureChatPublicationErrors(t *testing.T) {
 	for _, stage := range []string{"участники", "карточка", "профиль", "summary", "брокер summary"} {
 		t.Run(stage, func(t *testing.T) {
 			f := newFixture(t)
-			f.repo.EXPECT().CreateChat(gomock.Any(), int64(20), int64(1), int64(2)).Return(int64(10), true, nil)
+			f.repo.EXPECT().CreateChat(gomock.Any(), int64(20), int64(1), int64(2), "").Return(&model.CreatedChat{ID: 10, Created: true}, nil)
 			if stage == "участники" {
-				f.repo.EXPECT().GeyMembers(gomock.Any(), int64(10)).Return(nil, dependencyErr).Times(2)
+				f.repo.EXPECT().GeyMembers(gomock.Any(), int64(10)).Return(nil, errDependency).Times(2)
 			} else {
 				expectMembers(f, 2)
 				for _, userID := range []int64{1, 2} {
 					if userID == 1 && stage == "карточка" {
-						f.repo.EXPECT().GetChatState(gomock.Any(), userID, int64(10)).Return(nil, dependencyErr)
+						f.repo.EXPECT().GetChatState(gomock.Any(), userID, int64(10)).Return(nil, errDependency)
 					} else if userID == 1 && stage == "профиль" {
 						f.repo.EXPECT().GetChatState(gomock.Any(), userID, int64(10)).Return(&model.ChatState{Viewer: model.ChatMember{UserID: 1}, Peer: model.ChatMember{UserID: 2}}, nil)
-						f.profile.EXPECT().GetChatProfiles(gomock.Any(), []int64{1, 2}).Return(nil, dependencyErr)
+						f.profile.EXPECT().GetChatProfiles(gomock.Any(), []int64{1, 2}).Return(nil, errDependency)
 					} else {
 						expectCard(f, userID)
 						f.broker.EXPECT().Publish(gomock.Any(), userID, gomock.Any()).Return(nil)
@@ -156,18 +225,18 @@ func TestEnsureChatPublicationErrors(t *testing.T) {
 				}
 				for _, userID := range []int64{1, 2} {
 					if userID == 1 && stage == "summary" {
-						f.repo.EXPECT().GetSummary(gomock.Any(), userID).Return(nil, dependencyErr)
+						f.repo.EXPECT().GetSummary(gomock.Any(), userID).Return(nil, errDependency)
 					} else {
 						expectSummary(f, userID)
 						publishErr := error(nil)
 						if userID == 1 && stage == "брокер summary" {
-							publishErr = dependencyErr
+							publishErr = errDependency
 						}
 						f.broker.EXPECT().Publish(gomock.Any(), userID, gomock.Any()).Return(publishErr)
 					}
 				}
 			}
-			id, created, err := f.svc.EnsureChat(context.Background(), 20, 1, 2)
+			id, created, err := f.svc.EnsureChat(context.Background(), 20, 1, 2, "mutial_like")
 			assertError(t, err, nil)
 			if id != 10 || !created {
 				t.Fatalf("id = %d, created = %v", id, created)
@@ -184,7 +253,7 @@ func TestSubscribeEvents(t *testing.T) {
 	}{
 		{"успех", 1, nil, nil},
 		{"неверный пользователь", 0, nil, model.ErrInvalidUserID},
-		{"ошибка брокера", 1, dependencyErr, dependencyErr},
+		{"ошибка брокера", 1, errDependency, errDependency},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newFixture(t)
@@ -215,7 +284,7 @@ func TestSendMessageEvents(t *testing.T) {
 				t.Fatalf("payload = %#v", event.Payload)
 			}
 			if recipient == 1 {
-				return dependencyErr
+				return errDependency
 			}
 			return nil
 		})
@@ -259,7 +328,7 @@ func TestReadChatEvents(t *testing.T) {
 				t.Fatalf("payload = %#v, want %#v", event.Payload, updated)
 			}
 			if recipient == 1 {
-				return dependencyErr
+				return errDependency
 			}
 			return nil
 		})

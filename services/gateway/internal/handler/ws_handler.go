@@ -5,12 +5,13 @@ import (
 	"dating-app/services/gateway/internal/auth"
 	"dating-app/services/gateway/internal/config"
 	"dating-app/services/gateway/internal/handler/dto"
+	"dating-app/services/gateway/internal/httpresponse"
 	"dating-app/services/gateway/internal/middleware"
 	"dating-app/services/gateway/internal/model"
 	"dating-app/services/gateway/internal/port"
-	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/mailru/easyjson"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -188,7 +189,7 @@ func (h *WSHandler) eventLoop(ctx context.Context, connection *wsConnection) err
 			return err
 		}
 
-		payload, err := json.Marshal(response)
+		payload, err := httpresponse.Marshal(response)
 
 		if err != nil {
 			return err
@@ -213,9 +214,8 @@ func (c *wsConnection) enqueue(ctx context.Context, payload []byte) error {
 }
 
 func (h *WSHandler) writeLoop(ctx context.Context, connection *wsConnection) error {
-
-	tiсker := time.NewTicker(h.cfg.PingInterval)
-	defer tiсker.Stop()
+	ticker := time.NewTicker(h.cfg.PingInterval)
+	defer ticker.Stop()
 
 	for {
 		select {
@@ -230,7 +230,7 @@ func (h *WSHandler) writeLoop(ctx context.Context, connection *wsConnection) err
 			if err := connection.conn.WriteMessage(websocket.TextMessage, payload); err != nil {
 				return err
 			}
-		case <-tiсker.C:
+		case <-ticker.C:
 			if err := connection.conn.WriteControl(websocket.PingMessage, nil, time.Now().Add(h.cfg.WriteTimeout)); err != nil {
 				return err
 			}
@@ -334,7 +334,7 @@ func (h *WSHandler) checkConnectionAccess(ctx context.Context, connection *wsCon
 func (h *WSHandler) handleCommand(ctx context.Context, connection *wsConnection, payload []byte) error {
 	var command dto.ChatCommand
 
-	if err := json.Unmarshal(payload, &command); err != nil {
+	if err := easyjson.Unmarshal(payload, &command); err != nil {
 		return connection.sendCommandError(ctx, nil, "VALIDATION_ERROR", "Некорректный JSON команды")
 	}
 
@@ -420,7 +420,7 @@ func (h *WSHandler) executeCommand(ctx context.Context, userID int64, command an
 
 func (c *wsConnection) sendJSON(ctx context.Context, response any) error {
 
-	payload, err := json.Marshal(response)
+	payload, err := httpresponse.Marshal(response)
 
 	if err != nil {
 		return err

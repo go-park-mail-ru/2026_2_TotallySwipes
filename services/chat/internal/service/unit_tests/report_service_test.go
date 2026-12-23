@@ -33,7 +33,7 @@ func TestCreateReport(t *testing.T) {
 		{name: "invalid utf8", userID: 1, input: model.ReportInput{Reason: model.ReportReasonOther, TargetUserID: 2, Text: string([]byte{0xff})}, wantErr: model.ErrInvalidReportText},
 		{name: "too long", userID: 1, input: model.ReportInput{Reason: model.ReportReasonOther, TargetUserID: 2, Text: strings.Repeat("я", model.MaxReportTextLength+1)}, wantErr: model.ErrInvalidReportText},
 		{name: "missing target", userID: 1, input: model.ReportInput{Reason: model.ReportReasonOther, TargetUserID: 2, Text: "Жалоба"}, repoErr: model.ErrReportTargetNotFound, wantErr: model.ErrReportTargetNotFound, callRepo: true},
-		{name: "repository error", userID: 1, input: model.ReportInput{Reason: model.ReportReasonOther, TargetUserID: 2, Text: "Жалоба"}, repoErr: dependencyErr, wantErr: dependencyErr, callRepo: true},
+		{name: "repository error", userID: 1, input: model.ReportInput{Reason: model.ReportReasonOther, TargetUserID: 2, Text: "Жалоба"}, repoErr: errDependency, wantErr: errDependency, callRepo: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 

@@ -17,6 +17,7 @@ const (
 	defaultChatsLimit        = 100
 	maxChatsLimit            = 100
 	firstChatsCursor         = "0"
+	superLikeChatText        = "Чат создан благодаря суперлайку"
 )
 
 type ChatRepository interface {
@@ -30,7 +31,7 @@ type ChatRepository interface {
 	GetSummary(ctx context.Context, userID int64) (*model.ChatSummary, error)
 	GetChatState(ctx context.Context, userID, chatID int64) (*model.ChatState, error)
 	CreateMessage(ctx context.Context, userID int64, command model.ChatSendMessage) (*model.StoredMessage, bool, error)
-	CreateChat(ctx context.Context, matchID, firstUserID, secondUserID int64) (int64, bool, error)
+	CreateChat(ctx context.Context, matchID, firstUserID, secondUserID int64, systemText string) (*model.CreatedChat, error)
 	GetMessages(ctx context.Context, userID, chatID int64, query model.ChatMessagesQuery) (*model.StoredMessagesPage, error)
 
 	GetMessage(ctx context.Context, chatID, messageID int64) (*model.StoredMessage, error)
@@ -428,7 +429,8 @@ func (s *ChatService) chatMessageFromStored(stored model.StoredMessage) model.Ch
 	return message
 }
 
-func (s *ChatService) EnsureChat(ctx context.Context, matchID, firstUserID, secondUserID int64) (int64, bool, error) {
+// EnsureChat создаёт чат мэтча или возвращает существующий; новый чат по суперлайку начинается с системного сообщения.
+func (s *ChatService) EnsureChat(ctx context.Context, matchID, firstUserID, secondUserID int64, reason model.MatchCreationReason) (int64, bool, error) {
 
 	if matchID <= 0 {
 		return 0, false, model.ErrInvalidMatchID
@@ -442,24 +444,37 @@ func (s *ChatService) EnsureChat(ctx context.Context, matchID, firstUserID, seco
 		return 0, false, model.ErrInvalidChatMembers
 	}
 
-	chatID, created, err := s.repo.CreateChat(ctx, matchID, firstUserID, secondUserID)
+	var systemText string
+
+	if reason == model.MatchCreationReasonSuperLike {
+		systemText = superLikeChatText
+	}
+
+	chat, err := s.repo.CreateChat(ctx, matchID, firstUserID, secondUserID, systemText)
 
 	if err != nil {
 		return 0, false, err
 	}
 
-	if created {
+	if chat.Created {
 
-		if err := s.publishChatCreated(ctx, chatID); err != nil {
-			slog.ErrorContext(ctx, "failed to publish chat created", "match_id", matchID, "chat_id", chatID, "error", err)
+		if err := s.publishChatCreated(ctx, chat.ID); err != nil {
+			slog.ErrorContext(ctx, "failed to publish chat created", "match_id", matchID, "chat_id", chat.ID, "error", err)
 		}
 
-		if err := s.publishChatMembersSummaryUpdated(ctx, chatID); err != nil {
-			slog.ErrorContext(ctx, "failed to publish summary updated", "chat_id", chatID, "error", err)
+		if chat.SystemMessage != nil {
+
+			if err := s.publishMessageCreated(ctx, chat.ID, nil, s.chatMessageFromStored(*chat.SystemMessage)); err != nil {
+				slog.ErrorContext(ctx, "failed to publish system message created", "chat_id", chat.ID, "error", err)
+			}
+		}
+
+		if err := s.publishChatMembersSummaryUpdated(ctx, chat.ID); err != nil {
+			slog.ErrorContext(ctx, "failed to publish summary updated", "chat_id", chat.ID, "error", err)
 		}
 	}
 
-	return chatID, created, nil
+	return chat.ID, chat.Created, nil
 }
 
 func (s *ChatService) GetChats(ctx context.Context, userID int64, query model.ChatListQuery) (*model.ChatPage, error) {

@@ -10,145 +10,145 @@ import (
 	"testing"
 )
 
-var repoFailure = errors.New("repository unavailable")
+var errRepoFailure = errors.New("repository unavailable")
 
 func TestMeAdminLookupFailure(t *testing.T) {
 	ctx := context.Background()
 	repo := NewMockRepository(gomock.NewController(t))
-	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, repoFailure)
+	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, errRepoFailure)
 	svc := service.New(repo, nil)
 	_, _, err := svc.Me(ctx, 5)
-	if !errors.Is(err, repoFailure) {
+	if !errors.Is(err, errRepoFailure) {
 		t.Fatal(err)
 	}
 }
 func TestListConfigsAdminLookupFailure(t *testing.T) {
 	ctx := context.Background()
 	repo := NewMockRepository(gomock.NewController(t))
-	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, repoFailure)
+	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, errRepoFailure)
 	svc := service.New(repo, nil)
 	_, err := svc.ListConfigs(ctx, 5, model.ListFilter{})
-	if !errors.Is(err, repoFailure) {
+	if !errors.Is(err, errRepoFailure) {
 		t.Fatal(err)
 	}
 }
 func TestGetConfigAdminLookupFailure(t *testing.T) {
 	ctx := context.Background()
 	repo := NewMockRepository(gomock.NewController(t))
-	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, repoFailure)
+	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, errRepoFailure)
 	svc := service.New(repo, nil)
 	_, _, err := svc.GetConfig(ctx, 5, 12)
-	if !errors.Is(err, repoFailure) {
+	if !errors.Is(err, errRepoFailure) {
 		t.Fatal(err)
 	}
 }
 func TestCreateConfigAdminLookupFailure(t *testing.T) {
 	ctx := context.Background()
 	repo := NewMockRepository(gomock.NewController(t))
-	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, repoFailure)
+	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, errRepoFailure)
 	svc := service.New(repo, nil)
 	_, err := svc.CreateConfig(ctx, 5, model.NewConfig{})
-	if !errors.Is(err, repoFailure) {
+	if !errors.Is(err, errRepoFailure) {
 		t.Fatal(err)
 	}
 }
 func TestUpdateConfigAdminLookupFailure(t *testing.T) {
 	ctx := context.Background()
 	repo := NewMockRepository(gomock.NewController(t))
-	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, repoFailure)
+	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, errRepoFailure)
 	svc := service.New(repo, nil)
 	_, err := svc.UpdateConfig(ctx, 5, 12, model.ConfigUpdate{})
-	if !errors.Is(err, repoFailure) {
+	if !errors.Is(err, errRepoFailure) {
 		t.Fatal(err)
 	}
 }
 func TestDeleteConfigAdminLookupFailure(t *testing.T) {
 	ctx := context.Background()
 	repo := NewMockRepository(gomock.NewController(t))
-	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, repoFailure)
+	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, errRepoFailure)
 	svc := service.New(repo, nil)
 	err := svc.DeleteConfig(ctx, 5, 12, 3)
-	if !errors.Is(err, repoFailure) {
+	if !errors.Is(err, errRepoFailure) {
 		t.Fatal(err)
 	}
 }
 func TestSetOverrideAdminLookupFailure(t *testing.T) {
 	ctx := context.Background()
 	repo := NewMockRepository(gomock.NewController(t))
-	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, repoFailure)
+	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, errRepoFailure)
 	svc := service.New(repo, nil)
 	_, err := svc.SetOverride(ctx, 5, 12, 7, "", true)
-	if !errors.Is(err, repoFailure) {
+	if !errors.Is(err, errRepoFailure) {
 		t.Fatal(err)
 	}
 }
 func TestDeleteOverrideAdminLookupFailure(t *testing.T) {
 	ctx := context.Background()
 	repo := NewMockRepository(gomock.NewController(t))
-	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, repoFailure)
+	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, errRepoFailure)
 	svc := service.New(repo, nil)
 	err := svc.DeleteOverride(ctx, 5, 12, 7)
-	if !errors.Is(err, repoFailure) {
+	if !errors.Is(err, errRepoFailure) {
 		t.Fatal(err)
 	}
 }
 func TestEvaluateAdminLookupFailure(t *testing.T) {
 	ctx := context.Background()
 	repo := NewMockRepository(gomock.NewController(t))
-	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, repoFailure)
+	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, errRepoFailure)
 	svc := service.New(repo, nil)
 	_, err := svc.Evaluate(ctx, 5, 12, 7)
-	if !errors.Is(err, repoFailure) {
+	if !errors.Is(err, errRepoFailure) {
 		t.Fatal(err)
 	}
 }
 func TestListHistoryAdminLookupFailure(t *testing.T) {
 	ctx := context.Background()
 	repo := NewMockRepository(gomock.NewController(t))
-	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, repoFailure)
+	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, errRepoFailure)
 	svc := service.New(repo, nil)
 	_, _, err := svc.ListHistory(ctx, 5, nil, nil, 2)
-	if !errors.Is(err, repoFailure) {
+	if !errors.Is(err, errRepoFailure) {
 		t.Fatal(err)
 	}
 }
 func TestRevertHistoryAdminLookupFailure(t *testing.T) {
 	ctx := context.Background()
 	repo := NewMockRepository(gomock.NewController(t))
-	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, repoFailure)
+	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, errRepoFailure)
 	svc := service.New(repo, nil)
 	_, err := svc.RevertHistory(ctx, 5, 90, 3)
-	if !errors.Is(err, repoFailure) {
+	if !errors.Is(err, errRepoFailure) {
 		t.Fatal(err)
 	}
 }
 func TestListAdminsAdminLookupFailure(t *testing.T) {
 	ctx := context.Background()
 	repo := NewMockRepository(gomock.NewController(t))
-	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, repoFailure)
+	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, errRepoFailure)
 	svc := service.New(repo, nil)
 	_, err := svc.ListAdmins(ctx, 5)
-	if !errors.Is(err, repoFailure) {
+	if !errors.Is(err, errRepoFailure) {
 		t.Fatal(err)
 	}
 }
 func TestAddAdminAdminLookupFailure(t *testing.T) {
 	ctx := context.Background()
 	repo := NewMockRepository(gomock.NewController(t))
-	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, repoFailure)
+	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, errRepoFailure)
 	svc := service.New(repo, nil)
 	_, err := svc.AddAdmin(ctx, 5, "user@example.com")
-	if !errors.Is(err, repoFailure) {
+	if !errors.Is(err, errRepoFailure) {
 		t.Fatal(err)
 	}
 }
 func TestRemoveAdminAdminLookupFailure(t *testing.T) {
 	ctx := context.Background()
 	repo := NewMockRepository(gomock.NewController(t))
-	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, repoFailure)
+	repo.EXPECT().IsAdmin(ctx, int64(5)).Return(false, errRepoFailure)
 	svc := service.New(repo, nil)
 	err := svc.RemoveAdmin(ctx, 5, 7)
-	if !errors.Is(err, repoFailure) {
+	if !errors.Is(err, errRepoFailure) {
 		t.Fatal(err)
 	}
 }
@@ -164,14 +164,14 @@ func TestSnapshotDelegatesFilter(t *testing.T) {
 	}
 }
 func TestMeMissingUserAndFailures(t *testing.T) {
-	for _, remote := range []error{nil, model.ErrUserNotFound, repoFailure} {
+	for _, remote := range []error{nil, model.ErrUserNotFound, errRepoFailure} {
 		ctx := context.Background()
 		repo := NewMockRepository(gomock.NewController(t))
 		repo.EXPECT().IsAdmin(ctx, int64(5)).Return(true, nil)
 		user := model.UserRef{UserID: 5, Email: "admin@example.com"}
 		repo.EXPECT().UserByID(ctx, int64(5)).Return(user, remote)
 		admin, got, err := service.New(repo, nil).Me(ctx, 5)
-		if remote == repoFailure {
+		if remote == errRepoFailure {
 			if !errors.Is(err, remote) || admin {
 				t.Fatalf("%v %v", admin, err)
 			}
@@ -189,12 +189,12 @@ func TestGetConfigRepositoryFailures(t *testing.T) {
 			config := &model.Config{ID: 12}
 			var remote error
 			if name == "config" {
-				remote = repoFailure
+				remote = errRepoFailure
 			}
 			repo.EXPECT().GetConfig(ctx, int64(12)).Return(config, remote)
 			if remote == nil {
 				if name == "overrides" {
-					remote = repoFailure
+					remote = errRepoFailure
 				}
 				repo.EXPECT().ListOverrides(ctx, int64(12)).Return([]model.Override{{UserID: 7}}, remote)
 			}
@@ -231,7 +231,7 @@ func TestOverrideUserResolution(t *testing.T) {
 			invalid := name == "both identifiers" || name == "no identifier"
 			if !invalid {
 				if name == "user failure" {
-					want = repoFailure
+					want = errRepoFailure
 				}
 				if id > 0 {
 					repo.EXPECT().UserByID(ctx, id).Return(user, want)
@@ -240,7 +240,7 @@ func TestOverrideUserResolution(t *testing.T) {
 				}
 				if want == nil {
 					if name == "write failure" {
-						want = repoFailure
+						want = errRepoFailure
 					}
 					repo.EXPECT().SetOverride(ctx, int64(5), int64(12), user, true).Return(&model.Override{UserID: 7, Enabled: true}, want)
 				}
@@ -279,7 +279,7 @@ func TestHistoryPaginationAndFailure(t *testing.T) {
 			}
 			var want error
 			if name == "database error" {
-				want = repoFailure
+				want = errRepoFailure
 			}
 			repo.EXPECT().ListHistory(ctx, (*int64)(nil), (*int64)(nil), wantLimit).Return(items, want)
 			got, next, err := service.New(repo, nil).ListHistory(ctx, 5, nil, nil, limit)
@@ -311,12 +311,12 @@ func TestAdminManagement(t *testing.T) {
 			user := model.UserRef{UserID: 7, Email: "user@example.com"}
 			var want error
 			if name == "lookup failure" {
-				want = repoFailure
+				want = errRepoFailure
 			}
 			repo.EXPECT().UserByEmail(ctx, user.Email).Return(user, want)
 			if want == nil {
 				if name == "write failure" {
-					want = repoFailure
+					want = errRepoFailure
 				}
 				repo.EXPECT().AddAdmin(ctx, int64(5), int64(7), user.Email).Return(want)
 				if want == nil {
@@ -354,12 +354,12 @@ func TestEvaluateReadFailures(t *testing.T) {
 			repo.EXPECT().IsAdmin(ctx, int64(5)).Return(true, nil)
 			var remote error
 			if name == "revision" {
-				remote = repoFailure
+				remote = errRepoFailure
 			}
 			repo.EXPECT().Revision(ctx).Return(int64(9), remote)
 			if remote == nil {
 				if name == "config" {
-					remote = repoFailure
+					remote = errRepoFailure
 				}
 				kind := model.KindFlag
 				if name == "not flag" {
@@ -367,11 +367,11 @@ func TestEvaluateReadFailures(t *testing.T) {
 				}
 				repo.EXPECT().GetConfig(ctx, int64(12)).Return(&model.Config{ID: 12, Kind: kind}, remote)
 				if remote == nil && kind == model.KindFlag {
-					repo.EXPECT().ListOverrides(ctx, int64(12)).Return(nil, repoFailure)
+					repo.EXPECT().ListOverrides(ctx, int64(12)).Return(nil, errRepoFailure)
 				}
 			}
 			_, err := service.New(repo, nil).Evaluate(ctx, 5, 12, 7)
-			want := repoFailure
+			want := errRepoFailure
 			if name == "not flag" {
 				want = model.ErrNotAFlag
 			}

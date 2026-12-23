@@ -10,6 +10,7 @@ var (
 	ErrMediaCommitUnknown = errors.New("media commit result is unknown")
 
 	ErrInvalidUserID     = errors.New("invalid user id")
+	ErrInvalidUserEvent  = errors.New("invalid user event")
 	ErrInvalidMatchID    = errors.New("invalid match id")
 	ErrChatMemberBlocked = errors.New("chat member blocked")
 

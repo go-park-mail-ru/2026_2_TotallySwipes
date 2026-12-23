@@ -80,10 +80,10 @@ func TestGetChatsDependencyErrors(t *testing.T) {
 
 	t.Run("repository", func(t *testing.T) {
 		f := newFixture(t)
-		f.repo.EXPECT().GetChats(gomock.Any(), int64(1), gomock.Any()).Return(nil, dependencyErr)
+		f.repo.EXPECT().GetChats(gomock.Any(), int64(1), gomock.Any()).Return(nil, errDependency)
 
 		page, err := f.svc.GetChats(context.Background(), 1, model.ChatListQuery{})
-		assertError(t, err, dependencyErr)
+		assertError(t, err, errDependency)
 		if page != nil {
 			t.Fatal("unexpected page on error")
 		}
@@ -93,10 +93,10 @@ func TestGetChatsDependencyErrors(t *testing.T) {
 		f := newFixture(t)
 		stored := &model.ChatPage{Items: []model.ChatCard{{Peer: model.ChatPeer{UserID: 2}}}}
 		f.repo.EXPECT().GetChats(gomock.Any(), int64(1), gomock.Any()).Return(stored, nil)
-		f.profile.EXPECT().GetChatProfiles(gomock.Any(), []int64{2}).Return(nil, dependencyErr)
+		f.profile.EXPECT().GetChatProfiles(gomock.Any(), []int64{2}).Return(nil, errDependency)
 
 		page, err := f.svc.GetChats(context.Background(), 1, model.ChatListQuery{})
-		assertError(t, err, dependencyErr)
+		assertError(t, err, errDependency)
 		if page != nil {
 			t.Fatal("unexpected page on error")
 		}

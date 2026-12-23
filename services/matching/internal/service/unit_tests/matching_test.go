@@ -17,7 +17,7 @@ func ptr[T any](v T) *T {
 	return &v
 }
 
-var failure = errors.New("dependency failure")
+var errFailure = errors.New("dependency failure")
 
 func profileFixture(userID int64) model.Profile {
 
@@ -79,12 +79,12 @@ func TestFeedErrors(t *testing.T) {
 				viewer := profileFixture(1)
 				available := map[int64]model.Profile{1: viewer}
 				profileErr := error(nil)
-				wantErr = failure
+				wantErr = errFailure
 
 				switch name {
 				case "ошибка профиля":
 
-					profileErr = failure
+					profileErr = errFailure
 
 				case "нет анкеты":
 
@@ -107,12 +107,12 @@ func TestFeedErrors(t *testing.T) {
 				profiles.EXPECT().GetProfilesBatch(gomock.Any(), []int64{1}, model.MatchFilter{}).Return(available, profileErr)
 
 				if name == "ошибка кандидатов" {
-					profiles.EXPECT().SearchCandidates(gomock.Any(), userID, limit, cursor).Return(nil, nil, failure)
+					profiles.EXPECT().SearchCandidates(gomock.Any(), userID, limit, cursor).Return(nil, nil, errFailure)
 				}
 
 				if name == "ошибка свайпов" {
 					profiles.EXPECT().SearchCandidates(gomock.Any(), userID, limit, cursor).Return([]model.Profile{}, nil, nil)
-					swipes.EXPECT().GetSwipeStates(gomock.Any(), userID, viewer.ID, []model.Profile{}).Return(nil, failure)
+					swipes.EXPECT().GetSwipeStates(gomock.Any(), userID, viewer.ID, []model.Profile{}).Return(nil, errFailure)
 				}
 			}
 

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"slices"
 	"strconv"
@@ -193,7 +194,11 @@ func readPhotoUpload(w http.ResponseWriter, r *http.Request) (model.PhotoUpload,
 		writeError(r.Context(), w, http.StatusBadRequest, codeValidationError, "Ожидается multipart/form-data", nil)
 		return model.PhotoUpload{}, false
 	}
-	defer r.MultipartForm.RemoveAll()
+	defer func() {
+		if err := r.MultipartForm.RemoveAll(); err != nil {
+			slog.ErrorContext(r.Context(), "remove photo upload files", "error", err)
+		}
+	}()
 
 	files := r.MultipartForm.File["photo"]
 	if len(files) != 1 {

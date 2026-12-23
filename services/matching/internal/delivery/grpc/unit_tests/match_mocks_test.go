@@ -165,11 +165,12 @@ func (m *MockSwipeService) EXPECT() *MockSwipeServiceMockRecorder {
 }
 
 // Swipe mocks base method.
-func (m *MockSwipeService) Swipe(ctx context.Context, swipe *model.Swipe) error {
+func (m *MockSwipeService) Swipe(ctx context.Context, swipe *model.Swipe) (*model.SwipeResult, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Swipe", ctx, swipe)
-	ret0, _ := ret[0].(error)
-	return ret0
+	ret0, _ := ret[0].(*model.SwipeResult)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
 }
 
 // Swipe indicates an expected call of Swipe.
@@ -246,4 +247,103 @@ func (m *MockEventService) SubmitResults(ctx context.Context, userID, matchID in
 func (mr *MockEventServiceMockRecorder) SubmitResults(ctx, userID, matchID, searchID, likedEventIDs any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SubmitResults", reflect.TypeOf((*MockEventService)(nil).SubmitResults), ctx, userID, matchID, searchID, likedEventIDs)
+}
+
+// MockSuperlikesService is a mock of SuperlikesService interface.
+type MockSuperlikesService struct {
+	ctrl     *gomock.Controller
+	recorder *MockSuperlikesServiceMockRecorder
+	isgomock struct{}
+}
+
+// MockSuperlikesServiceMockRecorder is the mock recorder for MockSuperlikesService.
+type MockSuperlikesServiceMockRecorder struct {
+	mock *MockSuperlikesService
+}
+
+// NewMockSuperlikesService creates a new mock instance.
+func NewMockSuperlikesService(ctrl *gomock.Controller) *MockSuperlikesService {
+	mock := &MockSuperlikesService{ctrl: ctrl}
+	mock.recorder = &MockSuperlikesServiceMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockSuperlikesService) EXPECT() *MockSuperlikesServiceMockRecorder {
+	return m.recorder
+}
+
+// CalculatePrice mocks base method.
+func (m *MockSuperlikesService) CalculatePrice(ctx context.Context, quantity int) (*model.SuperlikesPrice, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CalculatePrice", ctx, quantity)
+	ret0, _ := ret[0].(*model.SuperlikesPrice)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CalculatePrice indicates an expected call of CalculatePrice.
+func (mr *MockSuperlikesServiceMockRecorder) CalculatePrice(ctx, quantity any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CalculatePrice", reflect.TypeOf((*MockSuperlikesService)(nil).CalculatePrice), ctx, quantity)
+}
+
+// CreatePayment mocks base method.
+func (m *MockSuperlikesService) CreatePayment(ctx context.Context, userID int64, input model.CreateSuperlikesPaymentInput) (*model.SuperlikesPaymentResult, bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreatePayment", ctx, userID, input)
+	ret0, _ := ret[0].(*model.SuperlikesPaymentResult)
+	ret1, _ := ret[1].(bool)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// CreatePayment indicates an expected call of CreatePayment.
+func (mr *MockSuperlikesServiceMockRecorder) CreatePayment(ctx, userID, input any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreatePayment", reflect.TypeOf((*MockSuperlikesService)(nil).CreatePayment), ctx, userID, input)
+}
+
+// GetBalance mocks base method.
+func (m *MockSuperlikesService) GetBalance(ctx context.Context, userID int64) (*model.SuperlikesBalance, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetBalance", ctx, userID)
+	ret0, _ := ret[0].(*model.SuperlikesBalance)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetBalance indicates an expected call of GetBalance.
+func (mr *MockSuperlikesServiceMockRecorder) GetBalance(ctx, userID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetBalance", reflect.TypeOf((*MockSuperlikesService)(nil).GetBalance), ctx, userID)
+}
+
+// GetPayment mocks base method.
+func (m *MockSuperlikesService) GetPayment(ctx context.Context, userID, paymentID int64) (*model.SuperlikesPaymentResult, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetPayment", ctx, userID, paymentID)
+	ret0, _ := ret[0].(*model.SuperlikesPaymentResult)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetPayment indicates an expected call of GetPayment.
+func (mr *MockSuperlikesServiceMockRecorder) GetPayment(ctx, userID, paymentID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetPayment", reflect.TypeOf((*MockSuperlikesService)(nil).GetPayment), ctx, userID, paymentID)
+}
+
+// HandlePaymentNotification mocks base method.
+func (m *MockSuperlikesService) HandlePaymentNotification(ctx context.Context, notification model.PaymentNotification) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "HandlePaymentNotification", ctx, notification)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// HandlePaymentNotification indicates an expected call of HandlePaymentNotification.
+func (mr *MockSuperlikesServiceMockRecorder) HandlePaymentNotification(ctx, notification any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "HandlePaymentNotification", reflect.TypeOf((*MockSuperlikesService)(nil).HandlePaymentNotification), ctx, notification)
 }

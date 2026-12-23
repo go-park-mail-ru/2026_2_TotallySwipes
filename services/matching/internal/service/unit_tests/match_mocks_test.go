@@ -42,9 +42,9 @@ func (m *MockChatProvider) EXPECT() *MockChatProviderMockRecorder {
 }
 
 // EnsureChat mocks base method.
-func (m *MockChatProvider) EnsureChat(ctx context.Context, matchID, firstUserID, secondUserID int64) (int64, bool, error) {
+func (m *MockChatProvider) EnsureChat(ctx context.Context, matchID, firstUserID, secondUserID int64, reason model.MatchCreationReason) (int64, bool, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "EnsureChat", ctx, matchID, firstUserID, secondUserID)
+	ret := m.ctrl.Call(m, "EnsureChat", ctx, matchID, firstUserID, secondUserID, reason)
 	ret0, _ := ret[0].(int64)
 	ret1, _ := ret[1].(bool)
 	ret2, _ := ret[2].(error)
@@ -52,9 +52,9 @@ func (m *MockChatProvider) EnsureChat(ctx context.Context, matchID, firstUserID,
 }
 
 // EnsureChat indicates an expected call of EnsureChat.
-func (mr *MockChatProviderMockRecorder) EnsureChat(ctx, matchID, firstUserID, secondUserID any) *gomock.Call {
+func (mr *MockChatProviderMockRecorder) EnsureChat(ctx, matchID, firstUserID, secondUserID, reason any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "EnsureChat", reflect.TypeOf((*MockChatProvider)(nil).EnsureChat), ctx, matchID, firstUserID, secondUserID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "EnsureChat", reflect.TypeOf((*MockChatProvider)(nil).EnsureChat), ctx, matchID, firstUserID, secondUserID, reason)
 }
 
 // MockProfileProvider is a mock of ProfileProvider interface.

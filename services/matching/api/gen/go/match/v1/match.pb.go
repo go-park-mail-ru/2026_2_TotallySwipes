@@ -130,6 +130,61 @@ func (SearchStatus) EnumDescriptor() ([]byte, []int) {
 	return file_match_v1_match_proto_rawDescGZIP(), []int{1}
 }
 
+type SuperlikesPaymentStatus int32
+
+const (
+	SuperlikesPaymentStatus_SUPERLIKES_PAYMENT_STATUS_UNSPECIFIED SuperlikesPaymentStatus = 0
+	SuperlikesPaymentStatus_SUPERLIKES_PAYMENT_STATUS_CREATING    SuperlikesPaymentStatus = 1
+	SuperlikesPaymentStatus_SUPERLIKES_PAYMENT_STATUS_PENDING     SuperlikesPaymentStatus = 2
+	SuperlikesPaymentStatus_SUPERLIKES_PAYMENT_STATUS_SUCCEEDED   SuperlikesPaymentStatus = 3
+	SuperlikesPaymentStatus_SUPERLIKES_PAYMENT_STATUS_CANCELED    SuperlikesPaymentStatus = 4
+)
+
+// Enum value maps for SuperlikesPaymentStatus.
+var (
+	SuperlikesPaymentStatus_name = map[int32]string{
+		0: "SUPERLIKES_PAYMENT_STATUS_UNSPECIFIED",
+		1: "SUPERLIKES_PAYMENT_STATUS_CREATING",
+		2: "SUPERLIKES_PAYMENT_STATUS_PENDING",
+		3: "SUPERLIKES_PAYMENT_STATUS_SUCCEEDED",
+		4: "SUPERLIKES_PAYMENT_STATUS_CANCELED",
+	}
+	SuperlikesPaymentStatus_value = map[string]int32{
+		"SUPERLIKES_PAYMENT_STATUS_UNSPECIFIED": 0,
+		"SUPERLIKES_PAYMENT_STATUS_CREATING":    1,
+		"SUPERLIKES_PAYMENT_STATUS_PENDING":     2,
+		"SUPERLIKES_PAYMENT_STATUS_SUCCEEDED":   3,
+		"SUPERLIKES_PAYMENT_STATUS_CANCELED":    4,
+	}
+)
+
+func (x SuperlikesPaymentStatus) Enum() *SuperlikesPaymentStatus {
+	p := new(SuperlikesPaymentStatus)
+	*p = x
+	return p
+}
+
+func (x SuperlikesPaymentStatus) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SuperlikesPaymentStatus) Descriptor() protoreflect.EnumDescriptor {
+	return file_match_v1_match_proto_enumTypes[2].Descriptor()
+}
+
+func (SuperlikesPaymentStatus) Type() protoreflect.EnumType {
+	return &file_match_v1_match_proto_enumTypes[2]
+}
+
+func (x SuperlikesPaymentStatus) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SuperlikesPaymentStatus.Descriptor instead.
+func (SuperlikesPaymentStatus) EnumDescriptor() ([]byte, []int) {
+	return file_match_v1_match_proto_rawDescGZIP(), []int{2}
+}
+
 type GetMatchesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
@@ -844,12 +899,13 @@ func (x *FeedItem) GetCity() string {
 }
 
 type SwipeRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	TargetUserId  int64                  `protobuf:"varint,2,opt,name=target_user_id,json=targetUserId,proto3" json:"target_user_id,omitempty"`
-	Action        SwipeAction            `protobuf:"varint,3,opt,name=action,proto3,enum=totallyswipes.match.v1.SwipeAction" json:"action,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	UserId         int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	TargetUserId   int64                  `protobuf:"varint,2,opt,name=target_user_id,json=targetUserId,proto3" json:"target_user_id,omitempty"`
+	Action         SwipeAction            `protobuf:"varint,3,opt,name=action,proto3,enum=totallyswipes.match.v1.SwipeAction" json:"action,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,4,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *SwipeRequest) Reset() {
@@ -903,8 +959,19 @@ func (x *SwipeRequest) GetAction() SwipeAction {
 	return SwipeAction_SWIPE_ACTION_UNSPECIFIED
 }
 
+func (x *SwipeRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
 type SwipeResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	TargetUserId  int64                  `protobuf:"varint,1,opt,name=target_user_id,json=targetUserId,proto3" json:"target_user_id,omitempty"`
+	Action        SwipeAction            `protobuf:"varint,2,opt,name=action,proto3,enum=totallyswipes.match.v1.SwipeAction" json:"action,omitempty"`
+	Superlikes    *SuperlikesBalance     `protobuf:"bytes,3,opt,name=superlikes,proto3" json:"superlikes,omitempty"`
+	Match         *SwipeMatch            `protobuf:"bytes,4,opt,name=match,proto3" json:"match,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -939,6 +1006,146 @@ func (*SwipeResponse) Descriptor() ([]byte, []int) {
 	return file_match_v1_match_proto_rawDescGZIP(), []int{11}
 }
 
+func (x *SwipeResponse) GetTargetUserId() int64 {
+	if x != nil {
+		return x.TargetUserId
+	}
+	return 0
+}
+
+func (x *SwipeResponse) GetAction() SwipeAction {
+	if x != nil {
+		return x.Action
+	}
+	return SwipeAction_SWIPE_ACTION_UNSPECIFIED
+}
+
+func (x *SwipeResponse) GetSuperlikes() *SuperlikesBalance {
+	if x != nil {
+		return x.Superlikes
+	}
+	return nil
+}
+
+func (x *SwipeResponse) GetMatch() *SwipeMatch {
+	if x != nil {
+		return x.Match
+	}
+	return nil
+}
+
+type SuperlikesBalance struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Balance       int64                  `protobuf:"varint,1,opt,name=balance,proto3" json:"balance,omitempty"`
+	Version       int64                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SuperlikesBalance) Reset() {
+	*x = SuperlikesBalance{}
+	mi := &file_match_v1_match_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SuperlikesBalance) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SuperlikesBalance) ProtoMessage() {}
+
+func (x *SuperlikesBalance) ProtoReflect() protoreflect.Message {
+	mi := &file_match_v1_match_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SuperlikesBalance.ProtoReflect.Descriptor instead.
+func (*SuperlikesBalance) Descriptor() ([]byte, []int) {
+	return file_match_v1_match_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *SuperlikesBalance) GetBalance() int64 {
+	if x != nil {
+		return x.Balance
+	}
+	return 0
+}
+
+func (x *SuperlikesBalance) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+type SwipeMatch struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MatchId       int64                  `protobuf:"varint,1,opt,name=match_id,json=matchId,proto3" json:"match_id,omitempty"`
+	Created       bool                   `protobuf:"varint,2,opt,name=created,proto3" json:"created,omitempty"`
+	Reason        string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SwipeMatch) Reset() {
+	*x = SwipeMatch{}
+	mi := &file_match_v1_match_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SwipeMatch) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SwipeMatch) ProtoMessage() {}
+
+func (x *SwipeMatch) ProtoReflect() protoreflect.Message {
+	mi := &file_match_v1_match_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SwipeMatch.ProtoReflect.Descriptor instead.
+func (*SwipeMatch) Descriptor() ([]byte, []int) {
+	return file_match_v1_match_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *SwipeMatch) GetMatchId() int64 {
+	if x != nil {
+		return x.MatchId
+	}
+	return 0
+}
+
+func (x *SwipeMatch) GetCreated() bool {
+	if x != nil {
+		return x.Created
+	}
+	return false
+}
+
+func (x *SwipeMatch) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
 type GetMatchedProfileRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
@@ -949,7 +1156,7 @@ type GetMatchedProfileRequest struct {
 
 func (x *GetMatchedProfileRequest) Reset() {
 	*x = GetMatchedProfileRequest{}
-	mi := &file_match_v1_match_proto_msgTypes[12]
+	mi := &file_match_v1_match_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -961,7 +1168,7 @@ func (x *GetMatchedProfileRequest) String() string {
 func (*GetMatchedProfileRequest) ProtoMessage() {}
 
 func (x *GetMatchedProfileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_v1_match_proto_msgTypes[12]
+	mi := &file_match_v1_match_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -974,7 +1181,7 @@ func (x *GetMatchedProfileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMatchedProfileRequest.ProtoReflect.Descriptor instead.
 func (*GetMatchedProfileRequest) Descriptor() ([]byte, []int) {
-	return file_match_v1_match_proto_rawDescGZIP(), []int{12}
+	return file_match_v1_match_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *GetMatchedProfileRequest) GetUserId() int64 {
@@ -1001,7 +1208,7 @@ type GetMatchedProfileResponse struct {
 
 func (x *GetMatchedProfileResponse) Reset() {
 	*x = GetMatchedProfileResponse{}
-	mi := &file_match_v1_match_proto_msgTypes[13]
+	mi := &file_match_v1_match_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1013,7 +1220,7 @@ func (x *GetMatchedProfileResponse) String() string {
 func (*GetMatchedProfileResponse) ProtoMessage() {}
 
 func (x *GetMatchedProfileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_match_v1_match_proto_msgTypes[13]
+	mi := &file_match_v1_match_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1026,7 +1233,7 @@ func (x *GetMatchedProfileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMatchedProfileResponse.ProtoReflect.Descriptor instead.
 func (*GetMatchedProfileResponse) Descriptor() ([]byte, []int) {
-	return file_match_v1_match_proto_rawDescGZIP(), []int{13}
+	return file_match_v1_match_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *GetMatchedProfileResponse) GetMatchId() int64 {
@@ -1054,7 +1261,7 @@ type SearchEventsByCityRequest struct {
 
 func (x *SearchEventsByCityRequest) Reset() {
 	*x = SearchEventsByCityRequest{}
-	mi := &file_match_v1_match_proto_msgTypes[14]
+	mi := &file_match_v1_match_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1066,7 +1273,7 @@ func (x *SearchEventsByCityRequest) String() string {
 func (*SearchEventsByCityRequest) ProtoMessage() {}
 
 func (x *SearchEventsByCityRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_v1_match_proto_msgTypes[14]
+	mi := &file_match_v1_match_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1079,7 +1286,7 @@ func (x *SearchEventsByCityRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchEventsByCityRequest.ProtoReflect.Descriptor instead.
 func (*SearchEventsByCityRequest) Descriptor() ([]byte, []int) {
-	return file_match_v1_match_proto_rawDescGZIP(), []int{14}
+	return file_match_v1_match_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *SearchEventsByCityRequest) GetUserId() int64 {
@@ -1113,7 +1320,7 @@ type SearchEventsByCityResponse struct {
 
 func (x *SearchEventsByCityResponse) Reset() {
 	*x = SearchEventsByCityResponse{}
-	mi := &file_match_v1_match_proto_msgTypes[15]
+	mi := &file_match_v1_match_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1125,7 +1332,7 @@ func (x *SearchEventsByCityResponse) String() string {
 func (*SearchEventsByCityResponse) ProtoMessage() {}
 
 func (x *SearchEventsByCityResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_match_v1_match_proto_msgTypes[15]
+	mi := &file_match_v1_match_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1138,7 +1345,7 @@ func (x *SearchEventsByCityResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchEventsByCityResponse.ProtoReflect.Descriptor instead.
 func (*SearchEventsByCityResponse) Descriptor() ([]byte, []int) {
-	return file_match_v1_match_proto_rawDescGZIP(), []int{15}
+	return file_match_v1_match_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *SearchEventsByCityResponse) GetState() *SearchEventsState {
@@ -1166,7 +1373,7 @@ type GetSearchEventsRequest struct {
 
 func (x *GetSearchEventsRequest) Reset() {
 	*x = GetSearchEventsRequest{}
-	mi := &file_match_v1_match_proto_msgTypes[16]
+	mi := &file_match_v1_match_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1178,7 +1385,7 @@ func (x *GetSearchEventsRequest) String() string {
 func (*GetSearchEventsRequest) ProtoMessage() {}
 
 func (x *GetSearchEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_v1_match_proto_msgTypes[16]
+	mi := &file_match_v1_match_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1191,7 +1398,7 @@ func (x *GetSearchEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSearchEventsRequest.ProtoReflect.Descriptor instead.
 func (*GetSearchEventsRequest) Descriptor() ([]byte, []int) {
-	return file_match_v1_match_proto_rawDescGZIP(), []int{16}
+	return file_match_v1_match_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *GetSearchEventsRequest) GetUserId() int64 {
@@ -1224,7 +1431,7 @@ type GetSearchEventsResponse struct {
 
 func (x *GetSearchEventsResponse) Reset() {
 	*x = GetSearchEventsResponse{}
-	mi := &file_match_v1_match_proto_msgTypes[17]
+	mi := &file_match_v1_match_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1236,7 +1443,7 @@ func (x *GetSearchEventsResponse) String() string {
 func (*GetSearchEventsResponse) ProtoMessage() {}
 
 func (x *GetSearchEventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_match_v1_match_proto_msgTypes[17]
+	mi := &file_match_v1_match_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1249,7 +1456,7 @@ func (x *GetSearchEventsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSearchEventsResponse.ProtoReflect.Descriptor instead.
 func (*GetSearchEventsResponse) Descriptor() ([]byte, []int) {
-	return file_match_v1_match_proto_rawDescGZIP(), []int{17}
+	return file_match_v1_match_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *GetSearchEventsResponse) GetState() *SearchEventsState {
@@ -1271,7 +1478,7 @@ type SubmitResultsRequest struct {
 
 func (x *SubmitResultsRequest) Reset() {
 	*x = SubmitResultsRequest{}
-	mi := &file_match_v1_match_proto_msgTypes[18]
+	mi := &file_match_v1_match_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1283,7 +1490,7 @@ func (x *SubmitResultsRequest) String() string {
 func (*SubmitResultsRequest) ProtoMessage() {}
 
 func (x *SubmitResultsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_v1_match_proto_msgTypes[18]
+	mi := &file_match_v1_match_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1296,7 +1503,7 @@ func (x *SubmitResultsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitResultsRequest.ProtoReflect.Descriptor instead.
 func (*SubmitResultsRequest) Descriptor() ([]byte, []int) {
-	return file_match_v1_match_proto_rawDescGZIP(), []int{18}
+	return file_match_v1_match_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *SubmitResultsRequest) GetUserId() int64 {
@@ -1336,7 +1543,7 @@ type SubmitResultsResponse struct {
 
 func (x *SubmitResultsResponse) Reset() {
 	*x = SubmitResultsResponse{}
-	mi := &file_match_v1_match_proto_msgTypes[19]
+	mi := &file_match_v1_match_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1348,7 +1555,7 @@ func (x *SubmitResultsResponse) String() string {
 func (*SubmitResultsResponse) ProtoMessage() {}
 
 func (x *SubmitResultsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_match_v1_match_proto_msgTypes[19]
+	mi := &file_match_v1_match_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1361,7 +1568,7 @@ func (x *SubmitResultsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitResultsResponse.ProtoReflect.Descriptor instead.
 func (*SubmitResultsResponse) Descriptor() ([]byte, []int) {
-	return file_match_v1_match_proto_rawDescGZIP(), []int{19}
+	return file_match_v1_match_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *SubmitResultsResponse) GetState() *SearchEventsState {
@@ -1388,7 +1595,7 @@ type SearchEventsState struct {
 
 func (x *SearchEventsState) Reset() {
 	*x = SearchEventsState{}
-	mi := &file_match_v1_match_proto_msgTypes[20]
+	mi := &file_match_v1_match_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1400,7 +1607,7 @@ func (x *SearchEventsState) String() string {
 func (*SearchEventsState) ProtoMessage() {}
 
 func (x *SearchEventsState) ProtoReflect() protoreflect.Message {
-	mi := &file_match_v1_match_proto_msgTypes[20]
+	mi := &file_match_v1_match_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1413,7 +1620,7 @@ func (x *SearchEventsState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchEventsState.ProtoReflect.Descriptor instead.
 func (*SearchEventsState) Descriptor() ([]byte, []int) {
-	return file_match_v1_match_proto_rawDescGZIP(), []int{20}
+	return file_match_v1_match_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *SearchEventsState) GetSearchId() string {
@@ -1494,7 +1701,7 @@ type Event struct {
 
 func (x *Event) Reset() {
 	*x = Event{}
-	mi := &file_match_v1_match_proto_msgTypes[21]
+	mi := &file_match_v1_match_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1506,7 +1713,7 @@ func (x *Event) String() string {
 func (*Event) ProtoMessage() {}
 
 func (x *Event) ProtoReflect() protoreflect.Message {
-	mi := &file_match_v1_match_proto_msgTypes[21]
+	mi := &file_match_v1_match_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1519,7 +1726,7 @@ func (x *Event) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Event.ProtoReflect.Descriptor instead.
 func (*Event) Descriptor() ([]byte, []int) {
-	return file_match_v1_match_proto_rawDescGZIP(), []int{21}
+	return file_match_v1_match_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *Event) GetId() int64 {
@@ -1581,7 +1788,7 @@ type EventLocation struct {
 
 func (x *EventLocation) Reset() {
 	*x = EventLocation{}
-	mi := &file_match_v1_match_proto_msgTypes[22]
+	mi := &file_match_v1_match_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1593,7 +1800,7 @@ func (x *EventLocation) String() string {
 func (*EventLocation) ProtoMessage() {}
 
 func (x *EventLocation) ProtoReflect() protoreflect.Message {
-	mi := &file_match_v1_match_proto_msgTypes[22]
+	mi := &file_match_v1_match_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1606,7 +1813,7 @@ func (x *EventLocation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EventLocation.ProtoReflect.Descriptor instead.
 func (*EventLocation) Descriptor() ([]byte, []int) {
-	return file_match_v1_match_proto_rawDescGZIP(), []int{22}
+	return file_match_v1_match_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *EventLocation) GetCity() string {
@@ -1633,7 +1840,7 @@ type EventCategory struct {
 
 func (x *EventCategory) Reset() {
 	*x = EventCategory{}
-	mi := &file_match_v1_match_proto_msgTypes[23]
+	mi := &file_match_v1_match_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1645,7 +1852,7 @@ func (x *EventCategory) String() string {
 func (*EventCategory) ProtoMessage() {}
 
 func (x *EventCategory) ProtoReflect() protoreflect.Message {
-	mi := &file_match_v1_match_proto_msgTypes[23]
+	mi := &file_match_v1_match_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1658,7 +1865,7 @@ func (x *EventCategory) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EventCategory.ProtoReflect.Descriptor instead.
 func (*EventCategory) Descriptor() ([]byte, []int) {
-	return file_match_v1_match_proto_rawDescGZIP(), []int{23}
+	return file_match_v1_match_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *EventCategory) GetId() int64 {
@@ -1673,6 +1880,663 @@ func (x *EventCategory) GetName() string {
 		return x.Name
 	}
 	return ""
+}
+
+type GetSuperlikesPriceRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Quantity      int32                  `protobuf:"varint,1,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSuperlikesPriceRequest) Reset() {
+	*x = GetSuperlikesPriceRequest{}
+	mi := &file_match_v1_match_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSuperlikesPriceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSuperlikesPriceRequest) ProtoMessage() {}
+
+func (x *GetSuperlikesPriceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_match_v1_match_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSuperlikesPriceRequest.ProtoReflect.Descriptor instead.
+func (*GetSuperlikesPriceRequest) Descriptor() ([]byte, []int) {
+	return file_match_v1_match_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *GetSuperlikesPriceRequest) GetQuantity() int32 {
+	if x != nil {
+		return x.Quantity
+	}
+	return 0
+}
+
+type GetSuperlikesPriceResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Quantity      int32                  `protobuf:"varint,1,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	UnitPrice     string                 `protobuf:"bytes,2,opt,name=unit_price,json=unitPrice,proto3" json:"unit_price,omitempty"`
+	Amount        *SuperlikesMoney       `protobuf:"bytes,3,opt,name=amount,proto3" json:"amount,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSuperlikesPriceResponse) Reset() {
+	*x = GetSuperlikesPriceResponse{}
+	mi := &file_match_v1_match_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSuperlikesPriceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSuperlikesPriceResponse) ProtoMessage() {}
+
+func (x *GetSuperlikesPriceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_match_v1_match_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSuperlikesPriceResponse.ProtoReflect.Descriptor instead.
+func (*GetSuperlikesPriceResponse) Descriptor() ([]byte, []int) {
+	return file_match_v1_match_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *GetSuperlikesPriceResponse) GetQuantity() int32 {
+	if x != nil {
+		return x.Quantity
+	}
+	return 0
+}
+
+func (x *GetSuperlikesPriceResponse) GetUnitPrice() string {
+	if x != nil {
+		return x.UnitPrice
+	}
+	return ""
+}
+
+func (x *GetSuperlikesPriceResponse) GetAmount() *SuperlikesMoney {
+	if x != nil {
+		return x.Amount
+	}
+	return nil
+}
+
+type CreateSuperlikesPaymentRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	UserId         int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Quantity       int32                  `protobuf:"varint,2,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,3,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *CreateSuperlikesPaymentRequest) Reset() {
+	*x = CreateSuperlikesPaymentRequest{}
+	mi := &file_match_v1_match_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateSuperlikesPaymentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateSuperlikesPaymentRequest) ProtoMessage() {}
+
+func (x *CreateSuperlikesPaymentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_match_v1_match_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateSuperlikesPaymentRequest.ProtoReflect.Descriptor instead.
+func (*CreateSuperlikesPaymentRequest) Descriptor() ([]byte, []int) {
+	return file_match_v1_match_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *CreateSuperlikesPaymentRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *CreateSuperlikesPaymentRequest) GetQuantity() int32 {
+	if x != nil {
+		return x.Quantity
+	}
+	return 0
+}
+
+func (x *CreateSuperlikesPaymentRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+type CreateSuperlikesPaymentResponse struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Payment *SuperlikesPayment     `protobuf:"bytes,1,opt,name=payment,proto3" json:"payment,omitempty"`
+	// Отличает новую покупку от повторного запроса.
+	Created       bool `protobuf:"varint,2,opt,name=created,proto3" json:"created,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateSuperlikesPaymentResponse) Reset() {
+	*x = CreateSuperlikesPaymentResponse{}
+	mi := &file_match_v1_match_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateSuperlikesPaymentResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateSuperlikesPaymentResponse) ProtoMessage() {}
+
+func (x *CreateSuperlikesPaymentResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_match_v1_match_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateSuperlikesPaymentResponse.ProtoReflect.Descriptor instead.
+func (*CreateSuperlikesPaymentResponse) Descriptor() ([]byte, []int) {
+	return file_match_v1_match_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *CreateSuperlikesPaymentResponse) GetPayment() *SuperlikesPayment {
+	if x != nil {
+		return x.Payment
+	}
+	return nil
+}
+
+func (x *CreateSuperlikesPaymentResponse) GetCreated() bool {
+	if x != nil {
+		return x.Created
+	}
+	return false
+}
+
+type GetSuperlikesPaymentRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	PaymentId     int64                  `protobuf:"varint,2,opt,name=payment_id,json=paymentId,proto3" json:"payment_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSuperlikesPaymentRequest) Reset() {
+	*x = GetSuperlikesPaymentRequest{}
+	mi := &file_match_v1_match_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSuperlikesPaymentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSuperlikesPaymentRequest) ProtoMessage() {}
+
+func (x *GetSuperlikesPaymentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_match_v1_match_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSuperlikesPaymentRequest.ProtoReflect.Descriptor instead.
+func (*GetSuperlikesPaymentRequest) Descriptor() ([]byte, []int) {
+	return file_match_v1_match_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *GetSuperlikesPaymentRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *GetSuperlikesPaymentRequest) GetPaymentId() int64 {
+	if x != nil {
+		return x.PaymentId
+	}
+	return 0
+}
+
+type GetSuperlikesPaymentResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Payment       *SuperlikesPayment     `protobuf:"bytes,1,opt,name=payment,proto3" json:"payment,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSuperlikesPaymentResponse) Reset() {
+	*x = GetSuperlikesPaymentResponse{}
+	mi := &file_match_v1_match_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSuperlikesPaymentResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSuperlikesPaymentResponse) ProtoMessage() {}
+
+func (x *GetSuperlikesPaymentResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_match_v1_match_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSuperlikesPaymentResponse.ProtoReflect.Descriptor instead.
+func (*GetSuperlikesPaymentResponse) Descriptor() ([]byte, []int) {
+	return file_match_v1_match_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *GetSuperlikesPaymentResponse) GetPayment() *SuperlikesPayment {
+	if x != nil {
+		return x.Payment
+	}
+	return nil
+}
+
+type SuperlikesMoney struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Value         string                 `protobuf:"bytes,1,opt,name=value,proto3" json:"value,omitempty"`
+	Currency      string                 `protobuf:"bytes,2,opt,name=currency,proto3" json:"currency,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SuperlikesMoney) Reset() {
+	*x = SuperlikesMoney{}
+	mi := &file_match_v1_match_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SuperlikesMoney) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SuperlikesMoney) ProtoMessage() {}
+
+func (x *SuperlikesMoney) ProtoReflect() protoreflect.Message {
+	mi := &file_match_v1_match_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SuperlikesMoney.ProtoReflect.Descriptor instead.
+func (*SuperlikesMoney) Descriptor() ([]byte, []int) {
+	return file_match_v1_match_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *SuperlikesMoney) GetValue() string {
+	if x != nil {
+		return x.Value
+	}
+	return ""
+}
+
+func (x *SuperlikesMoney) GetCurrency() string {
+	if x != nil {
+		return x.Currency
+	}
+	return ""
+}
+
+type SuperlikesPayment struct {
+	state           protoimpl.MessageState  `protogen:"open.v1"`
+	PaymentId       int64                   `protobuf:"varint,1,opt,name=payment_id,json=paymentId,proto3" json:"payment_id,omitempty"`
+	Status          SuperlikesPaymentStatus `protobuf:"varint,2,opt,name=status,proto3,enum=totallyswipes.match.v1.SuperlikesPaymentStatus" json:"status,omitempty"`
+	Quantity        int32                   `protobuf:"varint,3,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	Amount          *SuperlikesMoney        `protobuf:"bytes,4,opt,name=amount,proto3" json:"amount,omitempty"`
+	ConfirmationUrl *string                 `protobuf:"bytes,5,opt,name=confirmation_url,json=confirmationUrl,proto3,oneof" json:"confirmation_url,omitempty"`
+	Credited        bool                    `protobuf:"varint,6,opt,name=credited,proto3" json:"credited,omitempty"`
+	Balance         int64                   `protobuf:"varint,7,opt,name=balance,proto3" json:"balance,omitempty"`
+	BalanceVersion  int64                   `protobuf:"varint,8,opt,name=balance_version,json=balanceVersion,proto3" json:"balance_version,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *SuperlikesPayment) Reset() {
+	*x = SuperlikesPayment{}
+	mi := &file_match_v1_match_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SuperlikesPayment) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SuperlikesPayment) ProtoMessage() {}
+
+func (x *SuperlikesPayment) ProtoReflect() protoreflect.Message {
+	mi := &file_match_v1_match_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SuperlikesPayment.ProtoReflect.Descriptor instead.
+func (*SuperlikesPayment) Descriptor() ([]byte, []int) {
+	return file_match_v1_match_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *SuperlikesPayment) GetPaymentId() int64 {
+	if x != nil {
+		return x.PaymentId
+	}
+	return 0
+}
+
+func (x *SuperlikesPayment) GetStatus() SuperlikesPaymentStatus {
+	if x != nil {
+		return x.Status
+	}
+	return SuperlikesPaymentStatus_SUPERLIKES_PAYMENT_STATUS_UNSPECIFIED
+}
+
+func (x *SuperlikesPayment) GetQuantity() int32 {
+	if x != nil {
+		return x.Quantity
+	}
+	return 0
+}
+
+func (x *SuperlikesPayment) GetAmount() *SuperlikesMoney {
+	if x != nil {
+		return x.Amount
+	}
+	return nil
+}
+
+func (x *SuperlikesPayment) GetConfirmationUrl() string {
+	if x != nil && x.ConfirmationUrl != nil {
+		return *x.ConfirmationUrl
+	}
+	return ""
+}
+
+func (x *SuperlikesPayment) GetCredited() bool {
+	if x != nil {
+		return x.Credited
+	}
+	return false
+}
+
+func (x *SuperlikesPayment) GetBalance() int64 {
+	if x != nil {
+		return x.Balance
+	}
+	return 0
+}
+
+func (x *SuperlikesPayment) GetBalanceVersion() int64 {
+	if x != nil {
+		return x.BalanceVersion
+	}
+	return 0
+}
+
+type HandlePaymentNotificationRequest struct {
+	state             protoimpl.MessageState  `protogen:"open.v1"`
+	Event             string                  `protobuf:"bytes,1,opt,name=event,proto3" json:"event,omitempty"`
+	ProviderPaymentId string                  `protobuf:"bytes,2,opt,name=provider_payment_id,json=providerPaymentId,proto3" json:"provider_payment_id,omitempty"`
+	Status            SuperlikesPaymentStatus `protobuf:"varint,3,opt,name=status,proto3,enum=totallyswipes.match.v1.SuperlikesPaymentStatus" json:"status,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *HandlePaymentNotificationRequest) Reset() {
+	*x = HandlePaymentNotificationRequest{}
+	mi := &file_match_v1_match_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HandlePaymentNotificationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HandlePaymentNotificationRequest) ProtoMessage() {}
+
+func (x *HandlePaymentNotificationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_match_v1_match_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HandlePaymentNotificationRequest.ProtoReflect.Descriptor instead.
+func (*HandlePaymentNotificationRequest) Descriptor() ([]byte, []int) {
+	return file_match_v1_match_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *HandlePaymentNotificationRequest) GetEvent() string {
+	if x != nil {
+		return x.Event
+	}
+	return ""
+}
+
+func (x *HandlePaymentNotificationRequest) GetProviderPaymentId() string {
+	if x != nil {
+		return x.ProviderPaymentId
+	}
+	return ""
+}
+
+func (x *HandlePaymentNotificationRequest) GetStatus() SuperlikesPaymentStatus {
+	if x != nil {
+		return x.Status
+	}
+	return SuperlikesPaymentStatus_SUPERLIKES_PAYMENT_STATUS_UNSPECIFIED
+}
+
+type HandlePaymentNotificationResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HandlePaymentNotificationResponse) Reset() {
+	*x = HandlePaymentNotificationResponse{}
+	mi := &file_match_v1_match_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HandlePaymentNotificationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HandlePaymentNotificationResponse) ProtoMessage() {}
+
+func (x *HandlePaymentNotificationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_match_v1_match_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HandlePaymentNotificationResponse.ProtoReflect.Descriptor instead.
+func (*HandlePaymentNotificationResponse) Descriptor() ([]byte, []int) {
+	return file_match_v1_match_proto_rawDescGZIP(), []int{35}
+}
+
+type GetSuperlikesBalanceRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSuperlikesBalanceRequest) Reset() {
+	*x = GetSuperlikesBalanceRequest{}
+	mi := &file_match_v1_match_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSuperlikesBalanceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSuperlikesBalanceRequest) ProtoMessage() {}
+
+func (x *GetSuperlikesBalanceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_match_v1_match_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSuperlikesBalanceRequest.ProtoReflect.Descriptor instead.
+func (*GetSuperlikesBalanceRequest) Descriptor() ([]byte, []int) {
+	return file_match_v1_match_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *GetSuperlikesBalanceRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+type GetSuperlikesBalanceResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Balance       int64                  `protobuf:"varint,1,opt,name=balance,proto3" json:"balance,omitempty"`
+	Version       int64                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSuperlikesBalanceResponse) Reset() {
+	*x = GetSuperlikesBalanceResponse{}
+	mi := &file_match_v1_match_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSuperlikesBalanceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSuperlikesBalanceResponse) ProtoMessage() {}
+
+func (x *GetSuperlikesBalanceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_match_v1_match_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSuperlikesBalanceResponse.ProtoReflect.Descriptor instead.
+func (*GetSuperlikesBalanceResponse) Descriptor() ([]byte, []int) {
+	return file_match_v1_match_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *GetSuperlikesBalanceResponse) GetBalance() int64 {
+	if x != nil {
+		return x.Balance
+	}
+	return 0
+}
+
+func (x *GetSuperlikesBalanceResponse) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
 }
 
 var File_match_v1_match_proto protoreflect.FileDescriptor
@@ -1764,12 +2628,27 @@ const file_match_v1_match_proto_rawDesc = "" +
 	"\n" +
 	"\b_alcoholB\t\n" +
 	"\a_heightB\a\n" +
-	"\x05_city\"\x8a\x01\n" +
+	"\x05_city\"\xb3\x01\n" +
 	"\fSwipeRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12$\n" +
 	"\x0etarget_user_id\x18\x02 \x01(\x03R\ftargetUserId\x12;\n" +
-	"\x06action\x18\x03 \x01(\x0e2#.totallyswipes.match.v1.SwipeActionR\x06action\"\x0f\n" +
-	"\rSwipeResponse\"Y\n" +
+	"\x06action\x18\x03 \x01(\x0e2#.totallyswipes.match.v1.SwipeActionR\x06action\x12'\n" +
+	"\x0fidempotency_key\x18\x04 \x01(\tR\x0eidempotencyKey\"\xf7\x01\n" +
+	"\rSwipeResponse\x12$\n" +
+	"\x0etarget_user_id\x18\x01 \x01(\x03R\ftargetUserId\x12;\n" +
+	"\x06action\x18\x02 \x01(\x0e2#.totallyswipes.match.v1.SwipeActionR\x06action\x12I\n" +
+	"\n" +
+	"superlikes\x18\x03 \x01(\v2).totallyswipes.match.v1.SuperlikesBalanceR\n" +
+	"superlikes\x128\n" +
+	"\x05match\x18\x04 \x01(\v2\".totallyswipes.match.v1.SwipeMatchR\x05match\"G\n" +
+	"\x11SuperlikesBalance\x12\x18\n" +
+	"\abalance\x18\x01 \x01(\x03R\abalance\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x03R\aversion\"Y\n" +
+	"\n" +
+	"SwipeMatch\x12\x19\n" +
+	"\bmatch_id\x18\x01 \x01(\x03R\amatchId\x12\x18\n" +
+	"\acreated\x18\x02 \x01(\bR\acreated\x12\x16\n" +
+	"\x06reason\x18\x03 \x01(\tR\x06reason\"Y\n" +
 	"\x18GetMatchedProfileRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12$\n" +
 	"\x0etarget_user_id\x18\x02 \x01(\x03R\ftargetUserId\"l\n" +
@@ -1826,7 +2705,51 @@ const file_match_v1_match_proto_rawDesc = "" +
 	"\b_address\"3\n" +
 	"\rEventCategory\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name*y\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"7\n" +
+	"\x19GetSuperlikesPriceRequest\x12\x1a\n" +
+	"\bquantity\x18\x01 \x01(\x05R\bquantity\"\x98\x01\n" +
+	"\x1aGetSuperlikesPriceResponse\x12\x1a\n" +
+	"\bquantity\x18\x01 \x01(\x05R\bquantity\x12\x1d\n" +
+	"\n" +
+	"unit_price\x18\x02 \x01(\tR\tunitPrice\x12?\n" +
+	"\x06amount\x18\x03 \x01(\v2'.totallyswipes.match.v1.SuperlikesMoneyR\x06amount\"~\n" +
+	"\x1eCreateSuperlikesPaymentRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x1a\n" +
+	"\bquantity\x18\x02 \x01(\x05R\bquantity\x12'\n" +
+	"\x0fidempotency_key\x18\x03 \x01(\tR\x0eidempotencyKey\"\x80\x01\n" +
+	"\x1fCreateSuperlikesPaymentResponse\x12C\n" +
+	"\apayment\x18\x01 \x01(\v2).totallyswipes.match.v1.SuperlikesPaymentR\apayment\x12\x18\n" +
+	"\acreated\x18\x02 \x01(\bR\acreated\"U\n" +
+	"\x1bGetSuperlikesPaymentRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x1d\n" +
+	"\n" +
+	"payment_id\x18\x02 \x01(\x03R\tpaymentId\"c\n" +
+	"\x1cGetSuperlikesPaymentResponse\x12C\n" +
+	"\apayment\x18\x01 \x01(\v2).totallyswipes.match.v1.SuperlikesPaymentR\apayment\"C\n" +
+	"\x0fSuperlikesMoney\x12\x14\n" +
+	"\x05value\x18\x01 \x01(\tR\x05value\x12\x1a\n" +
+	"\bcurrency\x18\x02 \x01(\tR\bcurrency\"\xfc\x02\n" +
+	"\x11SuperlikesPayment\x12\x1d\n" +
+	"\n" +
+	"payment_id\x18\x01 \x01(\x03R\tpaymentId\x12G\n" +
+	"\x06status\x18\x02 \x01(\x0e2/.totallyswipes.match.v1.SuperlikesPaymentStatusR\x06status\x12\x1a\n" +
+	"\bquantity\x18\x03 \x01(\x05R\bquantity\x12?\n" +
+	"\x06amount\x18\x04 \x01(\v2'.totallyswipes.match.v1.SuperlikesMoneyR\x06amount\x12.\n" +
+	"\x10confirmation_url\x18\x05 \x01(\tH\x00R\x0fconfirmationUrl\x88\x01\x01\x12\x1a\n" +
+	"\bcredited\x18\x06 \x01(\bR\bcredited\x12\x18\n" +
+	"\abalance\x18\a \x01(\x03R\abalance\x12'\n" +
+	"\x0fbalance_version\x18\b \x01(\x03R\x0ebalanceVersionB\x13\n" +
+	"\x11_confirmation_url\"\xb1\x01\n" +
+	" HandlePaymentNotificationRequest\x12\x14\n" +
+	"\x05event\x18\x01 \x01(\tR\x05event\x12.\n" +
+	"\x13provider_payment_id\x18\x02 \x01(\tR\x11providerPaymentId\x12G\n" +
+	"\x06status\x18\x03 \x01(\x0e2/.totallyswipes.match.v1.SuperlikesPaymentStatusR\x06status\"#\n" +
+	"!HandlePaymentNotificationResponse\"6\n" +
+	"\x1bGetSuperlikesBalanceRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\"R\n" +
+	"\x1cGetSuperlikesBalanceResponse\x12\x18\n" +
+	"\abalance\x18\x01 \x01(\x03R\abalance\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x03R\aversion*y\n" +
 	"\vSwipeAction\x12\x1c\n" +
 	"\x18SWIPE_ACTION_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11SWIPE_ACTION_LIKE\x10\x01\x12\x18\n" +
@@ -1837,7 +2760,13 @@ const file_match_v1_match_proto_rawDesc = "" +
 	"\x14SEARCH_STATUS_VOTING\x10\x01\x12!\n" +
 	"\x1dSEARCH_STATUS_WAITING_PARTNER\x10\x02\x12\x1b\n" +
 	"\x17SEARCH_STATUS_COMPLETED\x10\x03\x12\x1b\n" +
-	"\x17SEARCH_STATUS_CANCELLED\x10\x042\xce\a\n" +
+	"\x17SEARCH_STATUS_CANCELLED\x10\x04*\xe4\x01\n" +
+	"\x17SuperlikesPaymentStatus\x12)\n" +
+	"%SUPERLIKES_PAYMENT_STATUS_UNSPECIFIED\x10\x00\x12&\n" +
+	"\"SUPERLIKES_PAYMENT_STATUS_CREATING\x10\x01\x12%\n" +
+	"!SUPERLIKES_PAYMENT_STATUS_PENDING\x10\x02\x12'\n" +
+	"#SUPERLIKES_PAYMENT_STATUS_SUCCEEDED\x10\x03\x12&\n" +
+	"\"SUPERLIKES_PAYMENT_STATUS_CANCELED\x10\x042\xf3\f\n" +
 	"\fMatchService\x12c\n" +
 	"\n" +
 	"GetMatches\x12).totallyswipes.match.v1.GetMatchesRequest\x1a*.totallyswipes.match.v1.GetMatchesResponse\x12c\n" +
@@ -1849,7 +2778,12 @@ const file_match_v1_match_proto_rawDesc = "" +
 	"\x11GetMatchedProfile\x120.totallyswipes.match.v1.GetMatchedProfileRequest\x1a1.totallyswipes.match.v1.GetMatchedProfileResponse\x12{\n" +
 	"\x12SearchEventsByCity\x121.totallyswipes.match.v1.SearchEventsByCityRequest\x1a2.totallyswipes.match.v1.SearchEventsByCityResponse\x12r\n" +
 	"\x0fGetSearchEvents\x12..totallyswipes.match.v1.GetSearchEventsRequest\x1a/.totallyswipes.match.v1.GetSearchEventsResponse\x12l\n" +
-	"\rSubmitResults\x12,.totallyswipes.match.v1.SubmitResultsRequest\x1a-.totallyswipes.match.v1.SubmitResultsResponseB:Z8dating-app/services/matching/api/gen/go/match/v1;matchpbb\x06proto3"
+	"\rSubmitResults\x12,.totallyswipes.match.v1.SubmitResultsRequest\x1a-.totallyswipes.match.v1.SubmitResultsResponse\x12{\n" +
+	"\x12GetSuperlikesPrice\x121.totallyswipes.match.v1.GetSuperlikesPriceRequest\x1a2.totallyswipes.match.v1.GetSuperlikesPriceResponse\x12\x8a\x01\n" +
+	"\x17CreateSuperlikesPayment\x126.totallyswipes.match.v1.CreateSuperlikesPaymentRequest\x1a7.totallyswipes.match.v1.CreateSuperlikesPaymentResponse\x12\x81\x01\n" +
+	"\x14GetSuperlikesPayment\x123.totallyswipes.match.v1.GetSuperlikesPaymentRequest\x1a4.totallyswipes.match.v1.GetSuperlikesPaymentResponse\x12\x90\x01\n" +
+	"\x19HandlePaymentNotification\x128.totallyswipes.match.v1.HandlePaymentNotificationRequest\x1a9.totallyswipes.match.v1.HandlePaymentNotificationResponse\x12\x81\x01\n" +
+	"\x14GetSuperlikesBalance\x123.totallyswipes.match.v1.GetSuperlikesBalanceRequest\x1a4.totallyswipes.match.v1.GetSuperlikesBalanceResponseB:Z8dating-app/services/matching/api/gen/go/match/v1;matchpbb\x06proto3"
 
 var (
 	file_match_v1_match_proto_rawDescOnce sync.Once
@@ -1863,80 +2797,114 @@ func file_match_v1_match_proto_rawDescGZIP() []byte {
 	return file_match_v1_match_proto_rawDescData
 }
 
-var file_match_v1_match_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_match_v1_match_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
+var file_match_v1_match_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_match_v1_match_proto_msgTypes = make([]protoimpl.MessageInfo, 38)
 var file_match_v1_match_proto_goTypes = []any{
-	(SwipeAction)(0),                   // 0: totallyswipes.match.v1.SwipeAction
-	(SearchStatus)(0),                  // 1: totallyswipes.match.v1.SearchStatus
-	(*GetMatchesRequest)(nil),          // 2: totallyswipes.match.v1.GetMatchesRequest
-	(*GetMatchesResponse)(nil),         // 3: totallyswipes.match.v1.GetMatchesResponse
-	(*MatchItem)(nil),                  // 4: totallyswipes.match.v1.MatchItem
-	(*GetSummaryRequest)(nil),          // 5: totallyswipes.match.v1.GetSummaryRequest
-	(*GetSummaryResponse)(nil),         // 6: totallyswipes.match.v1.GetSummaryResponse
-	(*MarkSeenRequest)(nil),            // 7: totallyswipes.match.v1.MarkSeenRequest
-	(*MarkSeenResponse)(nil),           // 8: totallyswipes.match.v1.MarkSeenResponse
-	(*GetNextFeedRequest)(nil),         // 9: totallyswipes.match.v1.GetNextFeedRequest
-	(*GetNextFeedResponse)(nil),        // 10: totallyswipes.match.v1.GetNextFeedResponse
-	(*FeedItem)(nil),                   // 11: totallyswipes.match.v1.FeedItem
-	(*SwipeRequest)(nil),               // 12: totallyswipes.match.v1.SwipeRequest
-	(*SwipeResponse)(nil),              // 13: totallyswipes.match.v1.SwipeResponse
-	(*GetMatchedProfileRequest)(nil),   // 14: totallyswipes.match.v1.GetMatchedProfileRequest
-	(*GetMatchedProfileResponse)(nil),  // 15: totallyswipes.match.v1.GetMatchedProfileResponse
-	(*SearchEventsByCityRequest)(nil),  // 16: totallyswipes.match.v1.SearchEventsByCityRequest
-	(*SearchEventsByCityResponse)(nil), // 17: totallyswipes.match.v1.SearchEventsByCityResponse
-	(*GetSearchEventsRequest)(nil),     // 18: totallyswipes.match.v1.GetSearchEventsRequest
-	(*GetSearchEventsResponse)(nil),    // 19: totallyswipes.match.v1.GetSearchEventsResponse
-	(*SubmitResultsRequest)(nil),       // 20: totallyswipes.match.v1.SubmitResultsRequest
-	(*SubmitResultsResponse)(nil),      // 21: totallyswipes.match.v1.SubmitResultsResponse
-	(*SearchEventsState)(nil),          // 22: totallyswipes.match.v1.SearchEventsState
-	(*Event)(nil),                      // 23: totallyswipes.match.v1.Event
-	(*EventLocation)(nil),              // 24: totallyswipes.match.v1.EventLocation
-	(*EventCategory)(nil),              // 25: totallyswipes.match.v1.EventCategory
-	(*v1.MatchFilter)(nil),             // 26: totallyswipes.profile.v1.MatchFilter
-	(*timestamppb.Timestamp)(nil),      // 27: google.protobuf.Timestamp
-	(*v1.Photo)(nil),                   // 28: totallyswipes.profile.v1.Photo
+	(SwipeAction)(0),                          // 0: totallyswipes.match.v1.SwipeAction
+	(SearchStatus)(0),                         // 1: totallyswipes.match.v1.SearchStatus
+	(SuperlikesPaymentStatus)(0),              // 2: totallyswipes.match.v1.SuperlikesPaymentStatus
+	(*GetMatchesRequest)(nil),                 // 3: totallyswipes.match.v1.GetMatchesRequest
+	(*GetMatchesResponse)(nil),                // 4: totallyswipes.match.v1.GetMatchesResponse
+	(*MatchItem)(nil),                         // 5: totallyswipes.match.v1.MatchItem
+	(*GetSummaryRequest)(nil),                 // 6: totallyswipes.match.v1.GetSummaryRequest
+	(*GetSummaryResponse)(nil),                // 7: totallyswipes.match.v1.GetSummaryResponse
+	(*MarkSeenRequest)(nil),                   // 8: totallyswipes.match.v1.MarkSeenRequest
+	(*MarkSeenResponse)(nil),                  // 9: totallyswipes.match.v1.MarkSeenResponse
+	(*GetNextFeedRequest)(nil),                // 10: totallyswipes.match.v1.GetNextFeedRequest
+	(*GetNextFeedResponse)(nil),               // 11: totallyswipes.match.v1.GetNextFeedResponse
+	(*FeedItem)(nil),                          // 12: totallyswipes.match.v1.FeedItem
+	(*SwipeRequest)(nil),                      // 13: totallyswipes.match.v1.SwipeRequest
+	(*SwipeResponse)(nil),                     // 14: totallyswipes.match.v1.SwipeResponse
+	(*SuperlikesBalance)(nil),                 // 15: totallyswipes.match.v1.SuperlikesBalance
+	(*SwipeMatch)(nil),                        // 16: totallyswipes.match.v1.SwipeMatch
+	(*GetMatchedProfileRequest)(nil),          // 17: totallyswipes.match.v1.GetMatchedProfileRequest
+	(*GetMatchedProfileResponse)(nil),         // 18: totallyswipes.match.v1.GetMatchedProfileResponse
+	(*SearchEventsByCityRequest)(nil),         // 19: totallyswipes.match.v1.SearchEventsByCityRequest
+	(*SearchEventsByCityResponse)(nil),        // 20: totallyswipes.match.v1.SearchEventsByCityResponse
+	(*GetSearchEventsRequest)(nil),            // 21: totallyswipes.match.v1.GetSearchEventsRequest
+	(*GetSearchEventsResponse)(nil),           // 22: totallyswipes.match.v1.GetSearchEventsResponse
+	(*SubmitResultsRequest)(nil),              // 23: totallyswipes.match.v1.SubmitResultsRequest
+	(*SubmitResultsResponse)(nil),             // 24: totallyswipes.match.v1.SubmitResultsResponse
+	(*SearchEventsState)(nil),                 // 25: totallyswipes.match.v1.SearchEventsState
+	(*Event)(nil),                             // 26: totallyswipes.match.v1.Event
+	(*EventLocation)(nil),                     // 27: totallyswipes.match.v1.EventLocation
+	(*EventCategory)(nil),                     // 28: totallyswipes.match.v1.EventCategory
+	(*GetSuperlikesPriceRequest)(nil),         // 29: totallyswipes.match.v1.GetSuperlikesPriceRequest
+	(*GetSuperlikesPriceResponse)(nil),        // 30: totallyswipes.match.v1.GetSuperlikesPriceResponse
+	(*CreateSuperlikesPaymentRequest)(nil),    // 31: totallyswipes.match.v1.CreateSuperlikesPaymentRequest
+	(*CreateSuperlikesPaymentResponse)(nil),   // 32: totallyswipes.match.v1.CreateSuperlikesPaymentResponse
+	(*GetSuperlikesPaymentRequest)(nil),       // 33: totallyswipes.match.v1.GetSuperlikesPaymentRequest
+	(*GetSuperlikesPaymentResponse)(nil),      // 34: totallyswipes.match.v1.GetSuperlikesPaymentResponse
+	(*SuperlikesMoney)(nil),                   // 35: totallyswipes.match.v1.SuperlikesMoney
+	(*SuperlikesPayment)(nil),                 // 36: totallyswipes.match.v1.SuperlikesPayment
+	(*HandlePaymentNotificationRequest)(nil),  // 37: totallyswipes.match.v1.HandlePaymentNotificationRequest
+	(*HandlePaymentNotificationResponse)(nil), // 38: totallyswipes.match.v1.HandlePaymentNotificationResponse
+	(*GetSuperlikesBalanceRequest)(nil),       // 39: totallyswipes.match.v1.GetSuperlikesBalanceRequest
+	(*GetSuperlikesBalanceResponse)(nil),      // 40: totallyswipes.match.v1.GetSuperlikesBalanceResponse
+	(*v1.MatchFilter)(nil),                    // 41: totallyswipes.profile.v1.MatchFilter
+	(*timestamppb.Timestamp)(nil),             // 42: google.protobuf.Timestamp
+	(*v1.Photo)(nil),                          // 43: totallyswipes.profile.v1.Photo
 }
 var file_match_v1_match_proto_depIdxs = []int32{
-	26, // 0: totallyswipes.match.v1.GetMatchesRequest.filter:type_name -> totallyswipes.profile.v1.MatchFilter
-	4,  // 1: totallyswipes.match.v1.GetMatchesResponse.items:type_name -> totallyswipes.match.v1.MatchItem
-	27, // 2: totallyswipes.match.v1.MatchItem.created_at:type_name -> google.protobuf.Timestamp
-	11, // 3: totallyswipes.match.v1.GetNextFeedResponse.items:type_name -> totallyswipes.match.v1.FeedItem
-	28, // 4: totallyswipes.match.v1.FeedItem.photos:type_name -> totallyswipes.profile.v1.Photo
+	41, // 0: totallyswipes.match.v1.GetMatchesRequest.filter:type_name -> totallyswipes.profile.v1.MatchFilter
+	5,  // 1: totallyswipes.match.v1.GetMatchesResponse.items:type_name -> totallyswipes.match.v1.MatchItem
+	42, // 2: totallyswipes.match.v1.MatchItem.created_at:type_name -> google.protobuf.Timestamp
+	12, // 3: totallyswipes.match.v1.GetNextFeedResponse.items:type_name -> totallyswipes.match.v1.FeedItem
+	43, // 4: totallyswipes.match.v1.FeedItem.photos:type_name -> totallyswipes.profile.v1.Photo
 	0,  // 5: totallyswipes.match.v1.SwipeRequest.action:type_name -> totallyswipes.match.v1.SwipeAction
-	11, // 6: totallyswipes.match.v1.GetMatchedProfileResponse.item:type_name -> totallyswipes.match.v1.FeedItem
-	22, // 7: totallyswipes.match.v1.SearchEventsByCityResponse.state:type_name -> totallyswipes.match.v1.SearchEventsState
-	22, // 8: totallyswipes.match.v1.GetSearchEventsResponse.state:type_name -> totallyswipes.match.v1.SearchEventsState
-	22, // 9: totallyswipes.match.v1.SubmitResultsResponse.state:type_name -> totallyswipes.match.v1.SearchEventsState
-	27, // 10: totallyswipes.match.v1.SearchEventsState.expires_at:type_name -> google.protobuf.Timestamp
-	1,  // 11: totallyswipes.match.v1.SearchEventsState.status:type_name -> totallyswipes.match.v1.SearchStatus
-	23, // 12: totallyswipes.match.v1.SearchEventsState.events:type_name -> totallyswipes.match.v1.Event
-	23, // 13: totallyswipes.match.v1.SearchEventsState.matches:type_name -> totallyswipes.match.v1.Event
-	27, // 14: totallyswipes.match.v1.Event.starts_at:type_name -> google.protobuf.Timestamp
-	24, // 15: totallyswipes.match.v1.Event.location:type_name -> totallyswipes.match.v1.EventLocation
-	25, // 16: totallyswipes.match.v1.Event.categories:type_name -> totallyswipes.match.v1.EventCategory
-	2,  // 17: totallyswipes.match.v1.MatchService.GetMatches:input_type -> totallyswipes.match.v1.GetMatchesRequest
-	5,  // 18: totallyswipes.match.v1.MatchService.GetSummary:input_type -> totallyswipes.match.v1.GetSummaryRequest
-	7,  // 19: totallyswipes.match.v1.MatchService.MarkSeen:input_type -> totallyswipes.match.v1.MarkSeenRequest
-	9,  // 20: totallyswipes.match.v1.MatchService.GetNextFeed:input_type -> totallyswipes.match.v1.GetNextFeedRequest
-	12, // 21: totallyswipes.match.v1.MatchService.Swipe:input_type -> totallyswipes.match.v1.SwipeRequest
-	14, // 22: totallyswipes.match.v1.MatchService.GetMatchedProfile:input_type -> totallyswipes.match.v1.GetMatchedProfileRequest
-	16, // 23: totallyswipes.match.v1.MatchService.SearchEventsByCity:input_type -> totallyswipes.match.v1.SearchEventsByCityRequest
-	18, // 24: totallyswipes.match.v1.MatchService.GetSearchEvents:input_type -> totallyswipes.match.v1.GetSearchEventsRequest
-	20, // 25: totallyswipes.match.v1.MatchService.SubmitResults:input_type -> totallyswipes.match.v1.SubmitResultsRequest
-	3,  // 26: totallyswipes.match.v1.MatchService.GetMatches:output_type -> totallyswipes.match.v1.GetMatchesResponse
-	6,  // 27: totallyswipes.match.v1.MatchService.GetSummary:output_type -> totallyswipes.match.v1.GetSummaryResponse
-	8,  // 28: totallyswipes.match.v1.MatchService.MarkSeen:output_type -> totallyswipes.match.v1.MarkSeenResponse
-	10, // 29: totallyswipes.match.v1.MatchService.GetNextFeed:output_type -> totallyswipes.match.v1.GetNextFeedResponse
-	13, // 30: totallyswipes.match.v1.MatchService.Swipe:output_type -> totallyswipes.match.v1.SwipeResponse
-	15, // 31: totallyswipes.match.v1.MatchService.GetMatchedProfile:output_type -> totallyswipes.match.v1.GetMatchedProfileResponse
-	17, // 32: totallyswipes.match.v1.MatchService.SearchEventsByCity:output_type -> totallyswipes.match.v1.SearchEventsByCityResponse
-	19, // 33: totallyswipes.match.v1.MatchService.GetSearchEvents:output_type -> totallyswipes.match.v1.GetSearchEventsResponse
-	21, // 34: totallyswipes.match.v1.MatchService.SubmitResults:output_type -> totallyswipes.match.v1.SubmitResultsResponse
-	26, // [26:35] is the sub-list for method output_type
-	17, // [17:26] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	0,  // 6: totallyswipes.match.v1.SwipeResponse.action:type_name -> totallyswipes.match.v1.SwipeAction
+	15, // 7: totallyswipes.match.v1.SwipeResponse.superlikes:type_name -> totallyswipes.match.v1.SuperlikesBalance
+	16, // 8: totallyswipes.match.v1.SwipeResponse.match:type_name -> totallyswipes.match.v1.SwipeMatch
+	12, // 9: totallyswipes.match.v1.GetMatchedProfileResponse.item:type_name -> totallyswipes.match.v1.FeedItem
+	25, // 10: totallyswipes.match.v1.SearchEventsByCityResponse.state:type_name -> totallyswipes.match.v1.SearchEventsState
+	25, // 11: totallyswipes.match.v1.GetSearchEventsResponse.state:type_name -> totallyswipes.match.v1.SearchEventsState
+	25, // 12: totallyswipes.match.v1.SubmitResultsResponse.state:type_name -> totallyswipes.match.v1.SearchEventsState
+	42, // 13: totallyswipes.match.v1.SearchEventsState.expires_at:type_name -> google.protobuf.Timestamp
+	1,  // 14: totallyswipes.match.v1.SearchEventsState.status:type_name -> totallyswipes.match.v1.SearchStatus
+	26, // 15: totallyswipes.match.v1.SearchEventsState.events:type_name -> totallyswipes.match.v1.Event
+	26, // 16: totallyswipes.match.v1.SearchEventsState.matches:type_name -> totallyswipes.match.v1.Event
+	42, // 17: totallyswipes.match.v1.Event.starts_at:type_name -> google.protobuf.Timestamp
+	27, // 18: totallyswipes.match.v1.Event.location:type_name -> totallyswipes.match.v1.EventLocation
+	28, // 19: totallyswipes.match.v1.Event.categories:type_name -> totallyswipes.match.v1.EventCategory
+	35, // 20: totallyswipes.match.v1.GetSuperlikesPriceResponse.amount:type_name -> totallyswipes.match.v1.SuperlikesMoney
+	36, // 21: totallyswipes.match.v1.CreateSuperlikesPaymentResponse.payment:type_name -> totallyswipes.match.v1.SuperlikesPayment
+	36, // 22: totallyswipes.match.v1.GetSuperlikesPaymentResponse.payment:type_name -> totallyswipes.match.v1.SuperlikesPayment
+	2,  // 23: totallyswipes.match.v1.SuperlikesPayment.status:type_name -> totallyswipes.match.v1.SuperlikesPaymentStatus
+	35, // 24: totallyswipes.match.v1.SuperlikesPayment.amount:type_name -> totallyswipes.match.v1.SuperlikesMoney
+	2,  // 25: totallyswipes.match.v1.HandlePaymentNotificationRequest.status:type_name -> totallyswipes.match.v1.SuperlikesPaymentStatus
+	3,  // 26: totallyswipes.match.v1.MatchService.GetMatches:input_type -> totallyswipes.match.v1.GetMatchesRequest
+	6,  // 27: totallyswipes.match.v1.MatchService.GetSummary:input_type -> totallyswipes.match.v1.GetSummaryRequest
+	8,  // 28: totallyswipes.match.v1.MatchService.MarkSeen:input_type -> totallyswipes.match.v1.MarkSeenRequest
+	10, // 29: totallyswipes.match.v1.MatchService.GetNextFeed:input_type -> totallyswipes.match.v1.GetNextFeedRequest
+	13, // 30: totallyswipes.match.v1.MatchService.Swipe:input_type -> totallyswipes.match.v1.SwipeRequest
+	17, // 31: totallyswipes.match.v1.MatchService.GetMatchedProfile:input_type -> totallyswipes.match.v1.GetMatchedProfileRequest
+	19, // 32: totallyswipes.match.v1.MatchService.SearchEventsByCity:input_type -> totallyswipes.match.v1.SearchEventsByCityRequest
+	21, // 33: totallyswipes.match.v1.MatchService.GetSearchEvents:input_type -> totallyswipes.match.v1.GetSearchEventsRequest
+	23, // 34: totallyswipes.match.v1.MatchService.SubmitResults:input_type -> totallyswipes.match.v1.SubmitResultsRequest
+	29, // 35: totallyswipes.match.v1.MatchService.GetSuperlikesPrice:input_type -> totallyswipes.match.v1.GetSuperlikesPriceRequest
+	31, // 36: totallyswipes.match.v1.MatchService.CreateSuperlikesPayment:input_type -> totallyswipes.match.v1.CreateSuperlikesPaymentRequest
+	33, // 37: totallyswipes.match.v1.MatchService.GetSuperlikesPayment:input_type -> totallyswipes.match.v1.GetSuperlikesPaymentRequest
+	37, // 38: totallyswipes.match.v1.MatchService.HandlePaymentNotification:input_type -> totallyswipes.match.v1.HandlePaymentNotificationRequest
+	39, // 39: totallyswipes.match.v1.MatchService.GetSuperlikesBalance:input_type -> totallyswipes.match.v1.GetSuperlikesBalanceRequest
+	4,  // 40: totallyswipes.match.v1.MatchService.GetMatches:output_type -> totallyswipes.match.v1.GetMatchesResponse
+	7,  // 41: totallyswipes.match.v1.MatchService.GetSummary:output_type -> totallyswipes.match.v1.GetSummaryResponse
+	9,  // 42: totallyswipes.match.v1.MatchService.MarkSeen:output_type -> totallyswipes.match.v1.MarkSeenResponse
+	11, // 43: totallyswipes.match.v1.MatchService.GetNextFeed:output_type -> totallyswipes.match.v1.GetNextFeedResponse
+	14, // 44: totallyswipes.match.v1.MatchService.Swipe:output_type -> totallyswipes.match.v1.SwipeResponse
+	18, // 45: totallyswipes.match.v1.MatchService.GetMatchedProfile:output_type -> totallyswipes.match.v1.GetMatchedProfileResponse
+	20, // 46: totallyswipes.match.v1.MatchService.SearchEventsByCity:output_type -> totallyswipes.match.v1.SearchEventsByCityResponse
+	22, // 47: totallyswipes.match.v1.MatchService.GetSearchEvents:output_type -> totallyswipes.match.v1.GetSearchEventsResponse
+	24, // 48: totallyswipes.match.v1.MatchService.SubmitResults:output_type -> totallyswipes.match.v1.SubmitResultsResponse
+	30, // 49: totallyswipes.match.v1.MatchService.GetSuperlikesPrice:output_type -> totallyswipes.match.v1.GetSuperlikesPriceResponse
+	32, // 50: totallyswipes.match.v1.MatchService.CreateSuperlikesPayment:output_type -> totallyswipes.match.v1.CreateSuperlikesPaymentResponse
+	34, // 51: totallyswipes.match.v1.MatchService.GetSuperlikesPayment:output_type -> totallyswipes.match.v1.GetSuperlikesPaymentResponse
+	38, // 52: totallyswipes.match.v1.MatchService.HandlePaymentNotification:output_type -> totallyswipes.match.v1.HandlePaymentNotificationResponse
+	40, // 53: totallyswipes.match.v1.MatchService.GetSuperlikesBalance:output_type -> totallyswipes.match.v1.GetSuperlikesBalanceResponse
+	40, // [40:54] is the sub-list for method output_type
+	26, // [26:40] is the sub-list for method input_type
+	26, // [26:26] is the sub-list for extension type_name
+	26, // [26:26] is the sub-list for extension extendee
+	0,  // [0:26] is the sub-list for field type_name
 }
 
 func init() { file_match_v1_match_proto_init() }
@@ -1950,15 +2918,16 @@ func file_match_v1_match_proto_init() {
 	file_match_v1_match_proto_msgTypes[7].OneofWrappers = []any{}
 	file_match_v1_match_proto_msgTypes[8].OneofWrappers = []any{}
 	file_match_v1_match_proto_msgTypes[9].OneofWrappers = []any{}
-	file_match_v1_match_proto_msgTypes[21].OneofWrappers = []any{}
-	file_match_v1_match_proto_msgTypes[22].OneofWrappers = []any{}
+	file_match_v1_match_proto_msgTypes[23].OneofWrappers = []any{}
+	file_match_v1_match_proto_msgTypes[24].OneofWrappers = []any{}
+	file_match_v1_match_proto_msgTypes[33].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_match_v1_match_proto_rawDesc), len(file_match_v1_match_proto_rawDesc)),
-			NumEnums:      2,
-			NumMessages:   24,
+			NumEnums:      3,
+			NumMessages:   38,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

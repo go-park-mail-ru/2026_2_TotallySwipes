@@ -12,10 +12,12 @@ var (
 	ErrAnswerInvalid   = errors.New("некорректный ID вопроса или отсутствует ответ")
 )
 
+//easyjson:json
 type SubmitTestAnswersRequest struct {
 	Answers []TestAnswerRequest `json:"answers"`
 }
 
+//easyjson:json
 type TestAnswerRequest struct {
 	QuestionID string `json:"question_id"`
 	Value      *int   `json:"value"`
@@ -37,6 +39,7 @@ func (r SubmitTestAnswersRequest) ToModel(testID int64) (*model.TestAnswers, err
 	return answers, nil
 }
 
+//easyjson:json
 type TestResultResponse struct {
 	ResultID             string                `json:"result_id"`
 	TestID               string                `json:"test_id"`
@@ -47,6 +50,7 @@ type TestResultResponse struct {
 	AboutPersonalityType string                `json:"about_personality_type"`
 }
 
+//easyjson:json
 type TestBigFive struct {
 	Openness          *float64 `json:"openness"`
 	Conscientiousness *float64 `json:"conscientiousness"`
