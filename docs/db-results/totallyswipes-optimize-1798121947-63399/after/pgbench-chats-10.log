@@ -1,0 +1,15 @@
+pgbench: setting random seed to 42
+pgbench (16.15 (Debian 16.15-1.pgdg13+2))
+transaction type: /dev/stdin
+scaling factor: 1
+query mode: prepared
+number of clients: 10
+number of threads: 10
+maximum number of tries: 1
+duration: 30 s
+number of transactions actually processed: 903875
+number of failed transactions: 0 (0.000%)
+latency average = 0.332 ms
+initial connection time = 37.314 ms
+tps = 30160.845608 (without initial connection time)
+p50_ms=0.328 p95_ms=0.486 p99_ms=0.578

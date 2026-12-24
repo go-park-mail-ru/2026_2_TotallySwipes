@@ -1,0 +1,30 @@
+Запросы по суммарному времени (pg_stat_statements)
+     role     |  calls  | mean_ms | total_ms | blocks_per_call |                                                query                                                 
+--------------+---------+---------+----------+-----------------+------------------------------------------------------------------------------------------------------
+ profile_app  |  299973 |   0.730 |   218973 |             860 | SELECT count(*) AS same_city FROM ( SELECT p.id, p.user_id, p.created_at, p.updated_at, $12, l.city,
+ chat_app     | 1086370 |   0.071 |    76756 |              80 | SELECT chat.id, chat.match_id, peer.user_id, viewer.seen_at IS NULL, unread.message_count, chat.crea
+ matching_app | 1372188 |   0.043 |    59363 |              54 | SELECT matching.id, chat.id, matching.created_at, CASE WHEN matching.first_user_id = $1 THEN matchin
+ chat_app     | 1086370 |   0.040 |    43555 |              24 | WITH user_chats AS ( SELECT member.chat_id, member.seen_at, COUNT(message.id) AS unread_count FROM c
+ matching_app | 1372188 |   0.031 |    41969 |              30 | SELECT count(*), count(*) FILTER (WHERE CASE WHEN first_user_id = $1 THEN first_user_seen_at ELSE se
+ profile_app  |  299973 |   0.010 |     2856 |               3 | SELECT user_id AS viewer FROM optimize_feed_viewer WHERE n = $1
+(6 rows)
+
+Сканирования таблиц
+     relname     | seq_scan | seq_tup_read | idx_scan | idx_tup_fetch 
+-----------------+----------+--------------+----------+---------------
+ chat_member     |        0 |            0 |  7161871 |      19951692
+ match           |        0 |            0 |  5489080 |      18007638
+ message         |        0 |            0 | 14963903 |      28163562
+ profile         |        0 |            0 |   304451 |     648272953
+ profile_version |        0 |            0 | 18500099 |      18500099
+ search_filter   |        0 |            0 |  3910434 |        299976
+ swipe           |        0 |            0 |  3300798 |             0
+ user_location   |        0 |            0 |  1200121 |      21605360
+(8 rows)
+
+База
+ xact_commit | xact_rollback | blks_read | blks_hit  | cache_hit_pct | temp_files | deadlocks 
+-------------+---------------+-----------+-----------+---------------+------------+-----------
+     5517190 |             0 |   6097471 | 480458400 |         98.75 |          0 |         0
+(1 row)
+

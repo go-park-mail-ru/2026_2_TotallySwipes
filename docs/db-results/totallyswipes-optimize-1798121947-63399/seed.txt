@@ -1,0 +1,51 @@
+SET
+SET
+ setseed 
+---------
+ 
+(1 row)
+
+CREATE TABLE
+INSERT 0 30
+SELECT 30
+BEGIN
+INSERT 0 100000
+INSERT 0 100000
+INSERT 0 100000
+INSERT 0 30204
+INSERT 0 50129
+INSERT 0 224334
+INSERT 0 87599
+INSERT 0 94926
+INSERT 0 2989791
+INSERT 0 327994
+INSERT 0 229448
+SELECT 229448
+INSERT 0 458896
+INSERT 0 229448
+INSERT 0 2869623
+COMMIT
+SET
+ setval 
+--------
+ 100000
+(1 row)
+
+ setval 
+--------
+ 100000
+(1 row)
+
+VACUUM
+      table      |  count  
+-----------------+---------
+ user_location   |   94926
+ user            |  100000
+ profile_version |  130204
+ chat            |  229448
+ photo           |  224334
+ match           |  327994
+ swipe           | 2989791
+ message         | 2869623
+(8 rows)
+

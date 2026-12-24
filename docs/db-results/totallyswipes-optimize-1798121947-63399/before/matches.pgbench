@@ -1,0 +1,20 @@
+\set viewer random(1, :users)
+\set before_id 9223372036854775807
+\set lim 13
+    SELECT count(*),
+           count(*) FILTER (WHERE CASE WHEN first_user_id = :viewer THEN first_user_seen_at ELSE second_user_seen_at END IS NULL)
+FROM match AS matching
+JOIN public."user" AS partner
+  ON partner.id = CASE WHEN matching.first_user_id = :viewer THEN matching.second_user_id ELSE matching.first_user_id END
+WHERE (matching.first_user_id = :viewer OR matching.second_user_id = :viewer)
+  AND partner.is_disabled = FALSE;
+SELECT matching.id, chat.id, matching.created_at,
+       CASE WHEN matching.first_user_id = :viewer THEN matching.second_user_id ELSE matching.first_user_id END,
+       CASE WHEN matching.first_user_id = :viewer THEN matching.first_user_seen_at ELSE matching.second_user_seen_at END IS NULL
+FROM match AS matching
+JOIN public."user" AS partner
+  ON partner.id = CASE WHEN matching.first_user_id = :viewer THEN matching.second_user_id ELSE matching.first_user_id END
+LEFT JOIN chat ON chat.match_id = matching.id
+WHERE (matching.first_user_id = :viewer OR matching.second_user_id = :viewer) AND matching.id < :before_id
+  AND partner.is_disabled = FALSE
+ORDER BY matching.id DESC LIMIT :lim;

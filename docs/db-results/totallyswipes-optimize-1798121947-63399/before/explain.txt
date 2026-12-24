@@ -1,0 +1,554 @@
+### лента, свой город, Москва (feed-same.before, пользователь 1)
+                                                                                                                                                                                                QUERY PLAN                                                                                                                                                                                                
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=2970.64..6786.83 rows=11 width=264) (actual time=40.061..44.745 rows=11 loops=1)
+   Buffers: shared hit=816 read=1232 written=990
+   I/O Timings: shared read=1.196 write=1.608
+   ->  Nested Loop Anti Join  (cost=2970.64..10256.10 rows=21 width=264) (actual time=40.015..44.692 rows=11 loops=1)
+         Join Filter: (my_swipe.target_profile_id = p.id)
+         Rows Removed by Join Filter: 319
+         Buffers: shared hit=816 read=1232 written=990
+         I/O Timings: shared read=1.196 write=1.608
+         ->  Nested Loop  (cost=2970.21..9783.12 rows=21 width=262) (actual time=39.780..44.377 rows=11 loops=1)
+               Buffers: shared hit=737 read=1218 written=976
+               I/O Timings: shared read=1.181 write=1.591
+               ->  Nested Loop Anti Join  (cost=2969.92..9775.44 rows=24 width=278) (actual time=39.774..44.362 rows=11 loops=1)
+                     Join Filter: (((f.sex <> 'all'::text) AND (f.sex <> v.sex)) OR (date_part('year'::text, age(('2026-12-24'::date)::timestamp with time zone, (v.birth_date)::timestamp with time zone)) < (f.age_from)::double precision) OR (date_part('year'::text, age(('2026-12-24'::date)::timestamp with time zone, (v.birth_date)::timestamp with time zone)) > (f.age_to)::double precision))
+                     Rows Removed by Join Filter: 11
+                     Buffers: shared hit=714 read=1218 written=976
+                     I/O Timings: shared read=1.181 write=1.591
+                     ->  Nested Loop Left Join  (cost=2969.62..9749.60 rows=369 width=278) (actual time=39.095..43.722 rows=32 loops=1)
+                           Buffers: shared hit=712 read=1217 written=975
+                           I/O Timings: shared read=1.179 write=1.590
+                           ->  Nested Loop  (cost=2969.33..6676.76 rows=369 width=242) (actual time=39.047..43.628 rows=32 loops=1)
+                                 Buffers: shared hit=634 read=1214 written=972
+                                 I/O Timings: shared read=1.174 write=1.585
+                                 ->  Nested Loop  (cost=2968.92..3556.86 rows=369 width=66) (actual time=38.988..43.468 rows=41 loops=1)
+                                       Buffers: shared hit=470 read=1214 written=972
+                                       I/O Timings: shared read=1.174 write=1.585
+                                       ->  Nested Loop Semi Join  (cost=2968.62..3417.36 rows=377 width=58) (actual time=38.976..43.417 rows=42 loops=1)
+                                             Buffers: shared hit=346 read=1212 written=970
+                                             I/O Timings: shared read=1.171 write=1.581
+                                             ->  Nested Loop  (cost=2968.20..3191.93 rows=475 width=58) (actual time=38.905..43.304 rows=45 loops=1)
+                                                   Buffers: shared hit=211 read=1211 written=969
+                                                   I/O Timings: shared read=1.169 write=1.580
+                                                   ->  Gather Merge  (cost=2967.91..3022.05 rows=475 width=26) (actual time=38.749..43.108 rows=46 loops=1)
+                                                         Workers Planned: 1
+                                                         Workers Launched: 1
+                                                         Buffers: shared hit=75 read=1209 written=967
+                                                         I/O Timings: shared read=1.165 write=1.577
+                                                         ->  Sort  (cost=1967.90..1968.60 rows=279 width=26) (actual time=27.949..28.028 rows=706 loops=2)
+                                                               Sort Key: l.user_id
+                                                               Sort Method: quicksort  Memory: 1715kB
+                                                               Buffers: shared hit=75 read=1209 written=967
+                                                               I/O Timings: shared read=1.165 write=1.577
+                                                               Worker 0:  Sort Method: quicksort  Memory: 575kB
+                                                               ->  Hash Join  (cost=8.32..1956.57 rows=279 width=26) (actual time=2.547..25.840 rows=14169 loops=2)
+                                                                     Hash Cond: (lower(btrim(l.city)) = lower(btrim(v_location.city)))
+                                                                     Buffers: shared hit=66 read=1209 written=967
+                                                                     I/O Timings: shared read=1.165 write=1.577
+                                                                     ->  Parallel Seq Scan on user_location l  (cost=0.00..1769.39 rows=55839 width=26) (actual time=0.430..4.173 rows=47463 loops=2)
+                                                                           Buffers: shared hit=2 read=1209 written=967
+                                                                           I/O Timings: shared read=1.165 write=1.577
+                                                                     ->  Hash  (cost=8.31..8.31 rows=1 width=18) (actual time=1.566..1.581 rows=1 loops=2)
+                                                                           Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                                           Buffers: shared hit=13
+                                                                           ->  Index Scan using user_location_pkey on user_location v_location  (cost=0.29..8.31 rows=1 width=18) (actual time=0.131..0.227 rows=1 loops=2)
+                                                                                 Index Cond: (user_id = 1)
+                                                                                 Buffers: shared hit=13
+                                                   ->  Index Scan using profile_user_id_key on profile p  (cost=0.29..0.36 rows=1 width=32) (actual time=0.002..0.002 rows=1 loops=46)
+                                                         Index Cond: ((user_id = l.user_id) AND (user_id > 0))
+                                                         Filter: (user_id <> 1)
+                                                         Rows Removed by Filter: 0
+                                                         Buffers: shared hit=136 read=2 written=2
+                                                         I/O Timings: shared read=0.004 write=0.002
+                                             ->  Index Only Scan using photo_profile_position_key on photo  (cost=0.42..0.51 rows=3 width=8) (actual time=0.002..0.002 rows=1 loops=45)
+                                                   Index Cond: (profile_id = p.id)
+                                                   Heap Fetches: 0
+                                                   Buffers: shared hit=135 read=1 written=1
+                                                   I/O Timings: shared read=0.002 write=0.001
+                                       ->  Index Scan using user_pkey on "user" candidate_user  (cost=0.29..0.37 rows=1 width=8) (actual time=0.001..0.001 rows=1 loops=42)
+                                             Index Cond: (id = p.user_id)
+                                             Filter: (NOT is_disabled)
+                                             Rows Removed by Filter: 0
+                                             Buffers: shared hit=124 read=2 written=2
+                                             I/O Timings: shared read=0.004 write=0.004
+                                 ->  Subquery Scan on v  (cost=0.42..8.45 rows=1 width=176) (actual time=0.002..0.003 rows=1 loops=41)
+                                       Filter: ((v.name IS NOT NULL) AND (v.birth_date IS NOT NULL) AND (v.sex IS NOT NULL) AND (v.dating_goal IS NOT NULL))
+                                       Rows Removed by Filter: 0
+                                       Buffers: shared hit=164
+                                       ->  Limit  (cost=0.42..8.44 rows=1 width=188) (actual time=0.002..0.003 rows=1 loops=41)
+                                             Buffers: shared hit=164
+                                             ->  Index Scan Backward using profile_version_profile_id_revision_key on profile_version  (cost=0.42..8.44 rows=1 width=188) (actual time=0.002..0.002 rows=1 loops=41)
+                                                   Index Cond: (profile_id = p.id)
+                                                   Buffers: shared hit=164
+                           ->  Limit  (cost=0.29..8.31 rows=1 width=80) (actual time=0.003..0.003 rows=1 loops=32)
+                                 Buffers: shared hit=78 read=3 written=3
+                                 I/O Timings: shared read=0.005 write=0.005
+                                 ->  Index Scan Backward using profile_psycho_profile_id_revision_key on profile_psycho  (cost=0.29..8.31 rows=1 width=80) (actual time=0.002..0.002 rows=1 loops=32)
+                                       Index Cond: (profile_id = p.id)
+                                       Buffers: shared hit=78 read=3 written=3
+                                       I/O Timings: shared read=0.005 write=0.005
+                     ->  Materialize  (cost=0.29..8.32 rows=1 width=9) (actual time=0.006..0.006 rows=1 loops=32)
+                           Buffers: shared hit=2 read=1 written=1
+                           I/O Timings: shared read=0.002 write=0.001
+                           ->  Index Scan using search_filter_pkey on search_filter f  (cost=0.29..8.31 rows=1 width=9) (actual time=0.012..0.013 rows=1 loops=1)
+                                 Index Cond: (user_id = 1)
+                                 Buffers: shared hit=2 read=1 written=1
+                                 I/O Timings: shared read=0.002 write=0.001
+               ->  Index Only Scan using search_filter_pkey on search_filter  (cost=0.29..0.32 rows=1 width=8) (actual time=0.001..0.001 rows=1 loops=11)
+                     Index Cond: (user_id = candidate_user.id)
+                     Heap Fetches: 0
+                     Buffers: shared hit=23
+         ->  Materialize  (cost=0.43..5.31 rows=39 width=8) (actual time=0.003..0.004 rows=29 loops=11)
+               Buffers: shared read=4 written=4
+               I/O Timings: shared read=0.006 write=0.004
+               ->  Index Only Scan using swipe_pkey on swipe my_swipe  (cost=0.43..5.11 rows=39 width=8) (actual time=0.030..0.032 rows=29 loops=1)
+                     Index Cond: (author_id = 1)
+                     Heap Fetches: 0
+                     Buffers: shared read=4 written=4
+                     I/O Timings: shared read=0.006 write=0.004
+         SubPlan 1
+           ->  Index Only Scan using search_filter_pkey on search_filter search_filter_1  (cost=0.29..4.31 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=11)
+                 Index Cond: (user_id = p.user_id)
+                 Heap Fetches: 0
+                 Buffers: shared hit=23
+         SubPlan 3
+           ->  Nested Loop  (cost=0.72..17.38 rows=1 width=0) (actual time=0.005..0.005 rows=0 loops=11)
+                 Buffers: shared hit=56 read=10 written=10
+                 I/O Timings: shared read=0.009 write=0.013
+                 ->  Index Scan using profile_user_id_key on profile viewer  (cost=0.29..8.31 rows=1 width=8) (actual time=0.001..0.001 rows=1 loops=11)
+                       Index Cond: (user_id = 1)
+                       Buffers: shared hit=33
+                 ->  Index Scan using swipe_pkey on swipe s  (cost=0.43..8.45 rows=1 width=8) (actual time=0.004..0.004 rows=0 loops=11)
+                       Index Cond: ((author_id = p.user_id) AND (target_profile_id = viewer.id))
+                       Filter: (action = ANY ('{like,super_like}'::text[]))
+                       Buffers: shared hit=23 read=10 written=10
+                       I/O Timings: shared read=0.009 write=0.013
+ Planning:
+   Buffers: shared hit=631 read=22
+   I/O Timings: shared read=0.063
+ Planning Time: 22.360 ms
+ Execution Time: 46.643 ms
+(129 rows)
+
+### лента, свой город, Магадан (feed-same.before, пользователь 152)
+                                                                                                                                                                                                QUERY PLAN                                                                                                                                                                                                
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=2970.64..6786.83 rows=11 width=264) (actual time=32.102..34.306 rows=11 loops=1)
+   Buffers: shared hit=1761 read=206 written=62
+   I/O Timings: shared read=0.517 write=0.195
+   ->  Nested Loop Anti Join  (cost=2970.64..10256.10 rows=21 width=264) (actual time=32.056..34.221 rows=11 loops=1)
+         Join Filter: (my_swipe.target_profile_id = p.id)
+         Rows Removed by Join Filter: 99
+         Buffers: shared hit=1761 read=206 written=62
+         I/O Timings: shared read=0.517 write=0.195
+         ->  Nested Loop  (cost=2970.21..9783.12 rows=21 width=262) (actual time=31.802..33.882 rows=11 loops=1)
+               Buffers: shared hit=1685 read=189 written=58
+               I/O Timings: shared read=0.478 write=0.189
+               ->  Nested Loop Anti Join  (cost=2969.92..9775.44 rows=24 width=278) (actual time=31.794..33.843 rows=11 loops=1)
+                     Join Filter: (((f.sex <> 'all'::text) AND (f.sex <> v.sex)) OR (date_part('year'::text, age(('2026-12-24'::date)::timestamp with time zone, (v.birth_date)::timestamp with time zone)) < (f.age_from)::double precision) OR (date_part('year'::text, age(('2026-12-24'::date)::timestamp with time zone, (v.birth_date)::timestamp with time zone)) > (f.age_to)::double precision))
+                     Rows Removed by Join Filter: 11
+                     Buffers: shared hit=1670 read=181 written=55
+                     I/O Timings: shared read=0.463 write=0.186
+                     ->  Nested Loop Left Join  (cost=2969.62..9749.60 rows=369 width=278) (actual time=31.140..33.165 rows=26 loops=1)
+                           Buffers: shared hit=1668 read=180 written=55
+                           I/O Timings: shared read=0.460 write=0.186
+                           ->  Nested Loop  (cost=2969.33..6676.76 rows=369 width=242) (actual time=31.102..32.998 rows=26 loops=1)
+                                 Buffers: shared hit=1632 read=153 written=47
+                                 I/O Timings: shared read=0.396 write=0.174
+                                 ->  Nested Loop  (cost=2968.92..3556.86 rows=369 width=66) (actual time=31.033..32.764 rows=35 loops=1)
+                                       Buffers: shared hit=1492 read=153 written=47
+                                       I/O Timings: shared read=0.396 write=0.174
+                                       ->  Nested Loop Semi Join  (cost=2968.62..3417.36 rows=377 width=58) (actual time=31.020..32.326 rows=37 loops=1)
+                                             Buffers: shared hit=1440 read=94 written=29
+                                             I/O Timings: shared read=0.273 write=0.039
+                                             ->  Nested Loop  (cost=2968.20..3191.93 rows=475 width=58) (actual time=30.405..31.584 rows=41 loops=1)
+                                                   Buffers: shared hit=1350 read=60 written=19
+                                                   I/O Timings: shared read=0.117 write=0.030
+                                                   ->  Gather Merge  (cost=2967.91..3022.05 rows=475 width=26) (actual time=30.242..31.208 rows=42 loops=1)
+                                                         Workers Planned: 1
+                                                         Workers Launched: 1
+                                                         Buffers: shared hit=1284
+                                                         ->  Sort  (cost=1967.90..1968.60 rows=279 width=26) (actual time=18.820..18.877 rows=40 loops=2)
+                                                               Sort Key: l.user_id
+                                                               Sort Method: quicksort  Memory: 33kB
+                                                               Buffers: shared hit=1284
+                                                               Worker 0:  Sort Method: quicksort  Memory: 26kB
+                                                               ->  Hash Join  (cost=8.32..1956.57 rows=279 width=26) (actual time=2.417..18.100 rows=106 loops=2)
+                                                                     Hash Cond: (lower(btrim(l.city)) = lower(btrim(v_location.city)))
+                                                                     Buffers: shared hit=1275
+                                                                     ->  Parallel Seq Scan on user_location l  (cost=0.00..1769.39 rows=55839 width=26) (actual time=0.137..2.263 rows=47463 loops=2)
+                                                                           Buffers: shared hit=1211
+                                                                     ->  Hash  (cost=8.31..8.31 rows=1 width=18) (actual time=1.610..1.623 rows=1 loops=2)
+                                                                           Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                                           Buffers: shared hit=13
+                                                                           ->  Index Scan using user_location_pkey on user_location v_location  (cost=0.29..8.31 rows=1 width=18) (actual time=0.135..0.236 rows=1 loops=2)
+                                                                                 Index Cond: (user_id = 152)
+                                                                                 Buffers: shared hit=13
+                                                   ->  Index Scan using profile_user_id_key on profile p  (cost=0.29..0.36 rows=1 width=32) (actual time=0.006..0.006 rows=1 loops=42)
+                                                         Index Cond: ((user_id = l.user_id) AND (user_id > 0))
+                                                         Filter: (user_id <> 152)
+                                                         Rows Removed by Filter: 0
+                                                         Buffers: shared hit=66 read=60 written=19
+                                                         I/O Timings: shared read=0.117 write=0.030
+                                             ->  Index Only Scan using photo_profile_position_key on photo  (cost=0.42..0.51 rows=3 width=8) (actual time=0.018..0.018 rows=1 loops=41)
+                                                   Index Cond: (profile_id = p.id)
+                                                   Heap Fetches: 0
+                                                   Buffers: shared hit=90 read=34 written=10
+                                                   I/O Timings: shared read=0.155 write=0.009
+                                       ->  Index Scan using user_pkey on "user" candidate_user  (cost=0.29..0.37 rows=1 width=8) (actual time=0.012..0.012 rows=1 loops=37)
+                                             Index Cond: (id = p.user_id)
+                                             Filter: (NOT is_disabled)
+                                             Rows Removed by Filter: 0
+                                             Buffers: shared hit=52 read=59 written=18
+                                             I/O Timings: shared read=0.123 write=0.135
+                                 ->  Subquery Scan on v  (cost=0.42..8.45 rows=1 width=176) (actual time=0.006..0.006 rows=1 loops=35)
+                                       Filter: ((v.name IS NOT NULL) AND (v.birth_date IS NOT NULL) AND (v.sex IS NOT NULL) AND (v.dating_goal IS NOT NULL))
+                                       Rows Removed by Filter: 0
+                                       Buffers: shared hit=140
+                                       ->  Limit  (cost=0.42..8.44 rows=1 width=188) (actual time=0.005..0.005 rows=1 loops=35)
+                                             Buffers: shared hit=140
+                                             ->  Index Scan Backward using profile_version_profile_id_revision_key on profile_version  (cost=0.42..8.44 rows=1 width=188) (actual time=0.005..0.005 rows=1 loops=35)
+                                                   Index Cond: (profile_id = p.id)
+                                                   Buffers: shared hit=140
+                           ->  Limit  (cost=0.29..8.31 rows=1 width=80) (actual time=0.006..0.006 rows=0 loops=26)
+                                 Buffers: shared hit=36 read=27 written=8
+                                 I/O Timings: shared read=0.064 write=0.012
+                                 ->  Index Scan Backward using profile_psycho_profile_id_revision_key on profile_psycho  (cost=0.29..8.31 rows=1 width=80) (actual time=0.006..0.006 rows=0 loops=26)
+                                       Index Cond: (profile_id = p.id)
+                                       Buffers: shared hit=36 read=27 written=8
+                                       I/O Timings: shared read=0.064 write=0.012
+                     ->  Materialize  (cost=0.29..8.32 rows=1 width=9) (actual time=0.008..0.008 rows=1 loops=26)
+                           Buffers: shared hit=2 read=1
+                           I/O Timings: shared read=0.004
+                           ->  Index Scan using search_filter_pkey on search_filter f  (cost=0.29..8.31 rows=1 width=9) (actual time=0.021..0.022 rows=1 loops=1)
+                                 Index Cond: (user_id = 152)
+                                 Buffers: shared hit=2 read=1
+                                 I/O Timings: shared read=0.004
+               ->  Index Only Scan using search_filter_pkey on search_filter  (cost=0.29..0.32 rows=1 width=8) (actual time=0.003..0.003 rows=1 loops=11)
+                     Index Cond: (user_id = candidate_user.id)
+                     Heap Fetches: 0
+                     Buffers: shared hit=15 read=8 written=3
+                     I/O Timings: shared read=0.015 write=0.003
+         ->  Materialize  (cost=0.43..5.31 rows=39 width=8) (actual time=0.004..0.004 rows=9 loops=11)
+               Buffers: shared hit=3 read=1
+               I/O Timings: shared read=0.005
+               ->  Index Only Scan using swipe_pkey on swipe my_swipe  (cost=0.43..5.11 rows=39 width=8) (actual time=0.037..0.039 rows=9 loops=1)
+                     Index Cond: (author_id = 152)
+                     Heap Fetches: 0
+                     Buffers: shared hit=3 read=1
+                     I/O Timings: shared read=0.005
+         SubPlan 1
+           ->  Index Only Scan using search_filter_pkey on search_filter search_filter_1  (cost=0.29..4.31 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=11)
+                 Index Cond: (user_id = p.user_id)
+                 Heap Fetches: 0
+                 Buffers: shared hit=23
+         SubPlan 3
+           ->  Nested Loop  (cost=0.72..17.38 rows=1 width=0) (actual time=0.007..0.007 rows=0 loops=11)
+                 Buffers: shared hit=50 read=16 written=4
+                 I/O Timings: shared read=0.034 write=0.005
+                 ->  Index Scan using profile_user_id_key on profile viewer  (cost=0.29..8.31 rows=1 width=8) (actual time=0.001..0.001 rows=1 loops=11)
+                       Index Cond: (user_id = 152)
+                       Buffers: shared hit=33
+                 ->  Index Scan using swipe_pkey on swipe s  (cost=0.43..8.45 rows=1 width=8) (actual time=0.005..0.005 rows=0 loops=11)
+                       Index Cond: ((author_id = p.user_id) AND (target_profile_id = viewer.id))
+                       Filter: (action = ANY ('{like,super_like}'::text[]))
+                       Buffers: shared hit=17 read=16 written=4
+                       I/O Timings: shared read=0.034 write=0.005
+ Planning:
+   Buffers: shared hit=648
+ Planning Time: 22.666 ms
+ Execution Time: 36.202 ms
+(125 rows)
+
+### лента, другие города (feed-other.before, пользователь 1)
+                                                                                                                                                                                                QUERY PLAN                                                                                                                                                                                                
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=3.47..3666.37 rows=11 width=264) (actual time=138.457..141.951 rows=11 loops=1)
+   Buffers: shared hit=702 read=25858 written=717
+   I/O Timings: shared read=15.495 write=1.341
+   ->  Nested Loop Anti Join  (cost=3.47..1390906.62 rows=4177 width=264) (actual time=138.413..141.885 rows=11 loops=1)
+         Join Filter: (my_swipe.target_profile_id = p.id)
+         Rows Removed by Join Filter: 319
+         Buffers: shared hit=702 read=25858 written=717
+         I/O Timings: shared read=15.495 write=1.341
+         ->  Nested Loop  (cost=3.04..1297859.17 rows=4179 width=262) (actual time=2.542..2.915 rows=11 loops=1)
+               Buffers: shared hit=581
+               ->  Nested Loop Anti Join  (cost=2.74..1296333.03 rows=4771 width=278) (actual time=2.538..2.900 rows=11 loops=1)
+                     Join Filter: (((f.sex <> 'all'::text) AND (f.sex <> v.sex)) OR (date_part('year'::text, age(('2026-12-24'::date)::timestamp with time zone, (v.birth_date)::timestamp with time zone)) < (f.age_from)::double precision) OR (date_part('year'::text, age(('2026-12-24'::date)::timestamp with time zone, (v.birth_date)::timestamp with time zone)) > (f.age_to)::double precision))
+                     Rows Removed by Join Filter: 11
+                     Buffers: shared hit=558
+                     ->  Nested Loop Left Join  (cost=2.45..1292835.27 rows=73462 width=278) (actual time=2.055..2.504 rows=43 loops=1)
+                           Buffers: shared hit=555
+                           ->  Nested Loop  (cost=2.16..681080.47 rows=73462 width=242) (actual time=2.016..2.408 rows=43 loops=1)
+                                 Buffers: shared hit=452
+                                 ->  Nested Loop  (cost=1.74..59959.26 rows=73462 width=66) (actual time=1.946..2.219 rows=50 loops=1)
+                                       Join Filter: (lower(btrim(l.city)) <> lower(btrim(v_location.city)))
+                                       Rows Removed by Join Filter: 22
+                                       Buffers: shared hit=252
+                                       ->  Nested Loop Semi Join  (cost=1.45..58105.17 rows=73831 width=66) (actual time=0.551..0.742 rows=72 loops=1)
+                                             Buffers: shared hit=246
+                                             ->  Merge Join  (cost=1.03..13960.12 rows=93017 width=66) (actual time=0.420..0.535 rows=78 loops=1)
+                                                   Merge Cond: (p.user_id = candidate_user.id)
+                                                   Buffers: shared hit=11
+                                                   ->  Merge Join  (cost=0.74..8715.71 rows=94925 width=58) (actual time=0.312..0.384 rows=79 loops=1)
+                                                         Merge Cond: (p.user_id = l.user_id)
+                                                         Buffers: shared hit=7
+                                                         ->  Index Scan using profile_user_id_key on profile p  (cost=0.29..3593.29 rows=99999 width=32) (actual time=0.166..0.181 rows=89 loops=1)
+                                                               Filter: (user_id <> 1)
+                                                               Rows Removed by Filter: 1
+                                                               Buffers: shared hit=3
+                                                         ->  Index Scan using user_location_pkey on user_location l  (cost=0.29..3686.18 rows=94926 width=26) (actual time=0.006..0.021 rows=80 loops=1)
+                                                               Buffers: shared hit=4
+                                                   ->  Index Scan using user_pkey on "user" candidate_user  (cost=0.29..3832.29 rows=97990 width=8) (actual time=0.013..0.033 rows=89 loops=1)
+                                                         Filter: (NOT is_disabled)
+                                                         Rows Removed by Filter: 1
+                                                         Buffers: shared hit=4
+                                             ->  Index Only Scan using photo_profile_position_key on photo  (cost=0.42..0.51 rows=3 width=8) (actual time=0.001..0.001 rows=1 loops=78)
+                                                   Index Cond: (profile_id = p.id)
+                                                   Heap Fetches: 0
+                                                   Buffers: shared hit=235
+                                       ->  Materialize  (cost=0.29..8.32 rows=1 width=18) (actual time=0.005..0.005 rows=1 loops=72)
+                                             Buffers: shared hit=6
+                                             ->  Index Scan using user_location_pkey on user_location v_location  (cost=0.29..8.31 rows=1 width=18) (actual time=0.024..0.025 rows=1 loops=1)
+                                                   Index Cond: (user_id = 1)
+                                                   Buffers: shared hit=6
+                                 ->  Subquery Scan on v  (cost=0.42..8.45 rows=1 width=176) (actual time=0.002..0.003 rows=1 loops=50)
+                                       Filter: ((v.name IS NOT NULL) AND (v.birth_date IS NOT NULL) AND (v.sex IS NOT NULL) AND (v.dating_goal IS NOT NULL))
+                                       Rows Removed by Filter: 0
+                                       Buffers: shared hit=200
+                                       ->  Limit  (cost=0.42..8.44 rows=1 width=188) (actual time=0.002..0.003 rows=1 loops=50)
+                                             Buffers: shared hit=200
+                                             ->  Index Scan Backward using profile_version_profile_id_revision_key on profile_version  (cost=0.42..8.44 rows=1 width=188) (actual time=0.001..0.001 rows=1 loops=50)
+                                                   Index Cond: (profile_id = p.id)
+                                                   Buffers: shared hit=200
+                           ->  Limit  (cost=0.29..8.31 rows=1 width=80) (actual time=0.002..0.002 rows=0 loops=43)
+                                 Buffers: shared hit=103
+                                 ->  Index Scan Backward using profile_psycho_profile_id_revision_key on profile_psycho  (cost=0.29..8.31 rows=1 width=80) (actual time=0.002..0.002 rows=0 loops=43)
+                                       Index Cond: (profile_id = p.id)
+                                       Buffers: shared hit=103
+                     ->  Materialize  (cost=0.29..8.32 rows=1 width=9) (actual time=0.000..0.000 rows=1 loops=43)
+                           Buffers: shared hit=3
+                           ->  Index Scan using search_filter_pkey on search_filter f  (cost=0.29..8.31 rows=1 width=9) (actual time=0.007..0.007 rows=1 loops=1)
+                                 Index Cond: (user_id = 1)
+                                 Buffers: shared hit=3
+               ->  Index Only Scan using search_filter_pkey on search_filter  (cost=0.29..0.32 rows=1 width=8) (actual time=0.001..0.001 rows=1 loops=11)
+                     Index Cond: (user_id = candidate_user.id)
+                     Heap Fetches: 0
+                     Buffers: shared hit=23
+         ->  Materialize  (cost=0.43..5.31 rows=39 width=8) (actual time=0.002..0.003 rows=29 loops=11)
+               Buffers: shared hit=4
+               ->  Index Only Scan using swipe_pkey on swipe my_swipe  (cost=0.43..5.11 rows=39 width=8) (actual time=0.017..0.019 rows=29 loops=1)
+                     Index Cond: (author_id = 1)
+                     Heap Fetches: 0
+                     Buffers: shared hit=4
+         SubPlan 2
+           ->  Seq Scan on search_filter search_filter_1  (cost=0.00..1599.99 rows=87599 width=8) (actual time=0.013..6.412 rows=87599 loops=1)
+                 Buffers: shared hit=2 read=722 written=621
+                 I/O Timings: shared read=0.673 write=0.889
+         SubPlan 4
+           ->  Gather  (cost=1008.32..43856.11 rows=20 width=8) (actual time=3.625..122.779 rows=20 loops=1)
+                 Workers Planned: 2
+                 Workers Launched: 2
+                 Buffers: shared hit=115 read=25136 written=96
+                 I/O Timings: shared read=14.822 write=0.452
+                 ->  Hash Join  (cost=8.32..42854.11 rows=8 width=8) (actual time=12.400..105.716 rows=7 loops=3)
+                       Hash Cond: (s.target_profile_id = viewer.id)
+                       Buffers: shared hit=115 read=25136 written=96
+                       I/O Timings: shared read=14.822 write=0.452
+                       ->  Parallel Seq Scan on swipe s  (cost=0.00..40707.83 rows=814428 width=16) (actual time=0.737..75.611 rows=647570 loops=3)
+                             Filter: (action = ANY ('{like,super_like}'::text[]))
+                             Rows Removed by Filter: 349027
+                             Buffers: shared read=25136 written=96
+                             I/O Timings: shared read=14.822 write=0.452
+                       ->  Hash  (cost=8.31..8.31 rows=1 width=8) (actual time=0.260..0.274 rows=1 loops=3)
+                             Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                             Buffers: shared hit=17
+                             ->  Index Scan using profile_user_id_key on profile viewer  (cost=0.29..8.31 rows=1 width=8) (actual time=0.056..0.056 rows=1 loops=3)
+                                   Index Cond: (user_id = 1)
+                                   Buffers: shared hit=17
+ Planning:
+   Buffers: shared hit=626
+ Planning Time: 21.345 ms
+ Execution Time: 143.911 ms
+(107 rows)
+
+### мэтчи, сводка (matches-summary, пользователь 1400)
+                                                                             QUERY PLAN                                                                             
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=7642.78..7642.79 rows=1 width=16) (actual time=8.030..8.059 rows=1 loops=1)
+   Buffers: shared hit=83 read=1380 written=1179
+   I/O Timings: shared read=1.345 write=1.307
+   ->  Nested Loop  (cost=7521.14..7642.70 rows=10 width=24) (actual time=6.809..7.335 rows=64 loops=1)
+         Buffers: shared hit=83 read=1380 written=1179
+         I/O Timings: shared read=1.345 write=1.307
+         ->  Bitmap Heap Scan on match matching  (cost=7520.84..7559.58 rows=10 width=32) (actual time=6.562..6.682 rows=65 loops=1)
+               Recheck Cond: ((first_user_id = 1400) OR (second_user_id = 1400))
+               Heap Blocks: exact=2
+               Buffers: shared hit=8 read=1260 written=1059
+               I/O Timings: shared read=1.196 write=1.182
+               ->  BitmapOr  (cost=7520.84..7520.84 rows=10 width=0) (actual time=6.181..6.189 rows=0 loops=1)
+                     Buffers: shared hit=6 read=1260 written=1059
+                     I/O Timings: shared read=1.196 write=1.182
+                     ->  Bitmap Index Scan on match_first_user_id_second_user_id_key  (cost=0.00..4.46 rows=5 width=0) (actual time=0.659..0.659 rows=65 loops=1)
+                           Index Cond: (first_user_id = 1400)
+                           Buffers: shared hit=3 read=3
+                           I/O Timings: shared read=0.082
+                     ->  Bitmap Index Scan on match_first_user_id_second_user_id_key  (cost=0.00..7516.38 rows=5 width=0) (actual time=5.495..5.495 rows=0 loops=1)
+                           Index Cond: (second_user_id = 1400)
+                           Buffers: shared hit=3 read=1257 written=1059
+                           I/O Timings: shared read=1.113 write=1.182
+         ->  Index Scan using user_pkey on "user" partner  (cost=0.29..8.31 rows=1 width=8) (actual time=0.007..0.007 rows=1 loops=65)
+               Index Cond: (id = CASE WHEN (matching.first_user_id = 1400) THEN matching.second_user_id ELSE matching.first_user_id END)
+               Filter: (NOT is_disabled)
+               Rows Removed by Filter: 0
+               Buffers: shared hit=75 read=120 written=120
+               I/O Timings: shared read=0.149 write=0.125
+ Planning:
+   Buffers: shared hit=246
+ Planning Time: 14.095 ms
+ Execution Time: 9.821 ms
+(32 rows)
+
+### мэтчи, страница (matches-page, пользователь 1400)
+                                                                                   QUERY PLAN                                                                                   
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=7727.32..7727.34 rows=10 width=33) (actual time=5.141..5.196 rows=13 loops=1)
+   Buffers: shared hit=1699 read=3
+   I/O Timings: shared read=0.008
+   ->  Sort  (cost=7727.32..7727.34 rows=10 width=33) (actual time=5.091..5.098 rows=13 loops=1)
+         Sort Key: matching.id DESC
+         Sort Method: top-N heapsort  Memory: 26kB
+         Buffers: shared hit=1699 read=3
+         I/O Timings: shared read=0.008
+         ->  Nested Loop Left Join  (cost=7521.56..7727.15 rows=10 width=33) (actual time=4.005..4.329 rows=64 loops=1)
+               Buffers: shared hit=1696 read=3
+               I/O Timings: shared read=0.008
+               ->  Nested Loop  (cost=7521.14..7642.73 rows=10 width=48) (actual time=3.914..4.184 rows=64 loops=1)
+                     Buffers: shared hit=1463
+                     ->  Bitmap Heap Scan on match matching  (cost=7520.84..7559.60 rows=10 width=48) (actual time=3.767..3.887 rows=65 loops=1)
+                           Recheck Cond: ((first_user_id = 1400) OR (second_user_id = 1400))
+                           Filter: (id < '9223372036854775807'::bigint)
+                           Heap Blocks: exact=2
+                           Buffers: shared hit=1268
+                           ->  BitmapOr  (cost=7520.84..7520.84 rows=10 width=0) (actual time=3.408..3.413 rows=0 loops=1)
+                                 Buffers: shared hit=1266
+                                 ->  Bitmap Index Scan on match_first_user_id_second_user_id_key  (cost=0.00..4.46 rows=5 width=0) (actual time=0.267..0.267 rows=65 loops=1)
+                                       Index Cond: (first_user_id = 1400)
+                                       Buffers: shared hit=6
+                                 ->  Bitmap Index Scan on match_first_user_id_second_user_id_key  (cost=0.00..7516.38 rows=5 width=0) (actual time=3.114..3.114 rows=0 loops=1)
+                                       Index Cond: (second_user_id = 1400)
+                                       Buffers: shared hit=1260
+                     ->  Index Scan using user_pkey on "user" partner  (cost=0.29..8.31 rows=1 width=8) (actual time=0.003..0.003 rows=1 loops=65)
+                           Index Cond: (id = CASE WHEN (matching.first_user_id = 1400) THEN matching.second_user_id ELSE matching.first_user_id END)
+                           Filter: (NOT is_disabled)
+                           Rows Removed by Filter: 0
+                           Buffers: shared hit=195
+               ->  Index Scan using chat_match_id_key on chat  (cost=0.42..8.44 rows=1 width=16) (actual time=0.001..0.001 rows=1 loops=64)
+                     Index Cond: (match_id = matching.id)
+                     Buffers: shared hit=233 read=3
+                     I/O Timings: shared read=0.008
+ Planning:
+   Buffers: shared hit=253 read=14
+   I/O Timings: shared read=0.120
+ Planning Time: 15.992 ms
+ Execution Time: 6.495 ms
+(40 rows)
+
+### чаты, сводка (chats-summary, пользователь 28200)
+                                                                             QUERY PLAN                                                                             
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=151.29..151.30 rows=1 width=32) (actual time=2.789..2.810 rows=1 loops=1)
+   Buffers: shared hit=170 read=53
+   I/O Timings: shared read=0.117
+   InitPlan 1 (returns $0)
+     ->  Seq Scan on chat_user_state  (cost=0.00..0.00 rows=1 width=8) (actual time=0.013..0.013 rows=0 loops=1)
+           Filter: (user_id = 28200)
+   ->  GroupAggregate  (cost=25.79..151.16 rows=6 width=24) (actual time=2.011..2.141 rows=50 loops=1)
+         Group Key: member.chat_id, member.seen_at
+         Buffers: shared hit=170 read=53
+         I/O Timings: shared read=0.117
+         ->  Incremental Sort  (cost=25.79..150.92 rows=25 width=24) (actual time=1.570..1.674 rows=69 loops=1)
+               Sort Key: member.chat_id, member.seen_at
+               Presorted Key: member.chat_id
+               Full-sort Groups: 3  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+               Buffers: shared hit=170 read=53
+               I/O Timings: shared read=0.117
+               ->  Nested Loop Left Join  (cost=0.85..150.23 rows=25 width=24) (actual time=0.358..0.591 rows=69 loops=1)
+                     Buffers: shared hit=164 read=53
+                     I/O Timings: shared read=0.117
+                     ->  Index Scan using chat_member_user_idx on chat_member member  (cost=0.42..24.59 rows=6 width=32) (actual time=0.176..0.219 rows=50 loops=1)
+                           Index Cond: (user_id = 28200)
+                           Buffers: shared hit=20 read=3
+                           I/O Timings: shared read=0.007
+                     ->  Index Scan using message_unread_idx on message  (cost=0.43..20.86 rows=8 width=32) (actual time=0.004..0.004 rows=1 loops=50)
+                           Index Cond: ((chat_id = member.chat_id) AND (seq > member.last_read_seq))
+                           Filter: (sender_id <> member.user_id)
+                           Rows Removed by Filter: 1
+                           Buffers: shared hit=144 read=50
+                           I/O Timings: shared read=0.110
+ Planning:
+   Buffers: shared hit=273 read=18
+   I/O Timings: shared read=0.048
+ Planning Time: 17.211 ms
+ Execution Time: 4.520 ms
+(34 rows)
+
+### чаты, список (chats-list, пользователь 28200)
+                                                                                       QUERY PLAN                                                                                        
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=234.27..234.30 rows=12 width=135) (actual time=2.559..2.591 rows=50 loops=1)
+   Buffers: shared hit=745 read=78
+   I/O Timings: shared read=0.170
+   ->  Sort  (cost=234.27..234.30 rows=12 width=135) (actual time=2.514..2.523 rows=50 loops=1)
+         Sort Key: (COALESCE(message_1.created_at, chat.created_at)) DESC, chat.id DESC
+         Sort Method: quicksort  Memory: 37kB
+         Buffers: shared hit=745 read=78
+         I/O Timings: shared read=0.170
+         ->  Nested Loop Left Join  (cost=22.57..234.05 rows=12 width=135) (actual time=1.163..1.761 rows=50 loops=1)
+               Buffers: shared hit=739 read=78
+               I/O Timings: shared read=0.170
+               ->  Nested Loop  (cost=22.14..204.09 rows=12 width=72) (actual time=0.968..1.353 rows=50 loops=1)
+                     Join Filter: (peer.user_id <> viewer.user_id)
+                     Rows Removed by Join Filter: 50
+                     Buffers: shared hit=569 read=49
+                     I/O Timings: shared read=0.098
+                     ->  Nested Loop  (cost=21.72..200.61 rows=6 width=64) (actual time=0.949..1.234 rows=50 loops=1)
+                           Buffers: shared hit=387 read=31
+                           I/O Timings: shared read=0.059
+                           ->  Nested Loop  (cost=0.84..75.21 rows=6 width=64) (actual time=0.272..0.448 rows=50 loops=1)
+                                 Buffers: shared hit=193 read=31
+                                 I/O Timings: shared read=0.059
+                                 ->  Index Scan Backward using chat_member_user_idx on chat_member viewer  (cost=0.42..24.59 rows=6 width=40) (actual time=0.175..0.238 rows=50 loops=1)
+                                       Index Cond: (user_id = 28200)
+                                       Buffers: shared hit=24
+                                 ->  Index Scan using chat_pkey on chat  (cost=0.42..8.44 rows=1 width=24) (actual time=0.002..0.002 rows=1 loops=50)
+                                       Index Cond: (id = viewer.chat_id)
+                                       Buffers: shared hit=169 read=31
+                                       I/O Timings: shared read=0.059
+                           ->  Aggregate  (cost=20.88..20.89 rows=1 width=8) (actual time=0.015..0.015 rows=1 loops=50)
+                                 Buffers: shared hit=194
+                                 ->  Index Scan using message_unread_idx on message  (cost=0.43..20.86 rows=8 width=0) (actual time=0.002..0.002 rows=1 loops=50)
+                                       Index Cond: ((chat_id = chat.id) AND (seq > viewer.last_read_seq))
+                                       Filter: (sender_id <> viewer.user_id)
+                                       Rows Removed by Filter: 1
+                                       Buffers: shared hit=194
+                     ->  Index Scan using chat_member_pkey on chat_member peer  (cost=0.42..0.56 rows=2 width=24) (actual time=0.002..0.002 rows=2 loops=50)
+                           Index Cond: (chat_id = chat.id)
+                           Buffers: shared hit=182 read=18
+                           I/O Timings: shared read=0.039
+               ->  Limit  (cost=0.43..2.47 rows=1 width=74) (actual time=0.004..0.004 rows=1 loops=50)
+                     Buffers: shared hit=170 read=29
+                     I/O Timings: shared read=0.072
+                     ->  Index Scan Backward using message_chat_seq_unique on message message_1  (cost=0.43..47.33 rows=23 width=74) (actual time=0.003..0.003 rows=1 loops=50)
+                           Index Cond: (chat_id = chat.id)
+                           Buffers: shared hit=170 read=29
+                           I/O Timings: shared read=0.072
+ Planning:
+   Buffers: shared hit=373 read=5
+   I/O Timings: shared read=0.012
+ Planning Time: 17.630 ms
+ Execution Time: 4.214 ms
+(52 rows)
+
