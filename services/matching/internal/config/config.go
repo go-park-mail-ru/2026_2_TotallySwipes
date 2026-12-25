@@ -19,6 +19,7 @@ type Config struct {
 	TimepadBaseURL           string
 	TimepadToken             string
 	TimepadTimeout           time.Duration
+	TimepadV2BaseURL         string
 	YooKassaBaseURL          string
 	YooKassaShopID           string
 	YooKassaSecretKey        string
@@ -63,6 +64,7 @@ func Load() (*Config, error) {
 		TimepadBaseURL:       r.str("TIMEPAD_BASE_URL", "https://api.timepad.ru/v1/events.json"),
 		TimepadToken:         r.required("TIMEPAD_API_TOKEN"),
 		TimepadTimeout:       r.positiveDuration("TIMEPAD_HTTP_CLIENT_TIMEOUT", 5*time.Second),
+		TimepadV2BaseURL:     r.str("TIMEPAD_V2_BASE_URL", "https://ontp.timepad.ru/api"),
 		YooKassaBaseURL:      r.str("YOOKASSA_BASE_URL", "https://api.yookassa.ru/v3"),
 		YooKassaShopID:       r.required("YOOKASSA_SHOP_ID"),
 		YooKassaSecretKey:    r.required("YOOKASSA_SECRET_KEY"),
