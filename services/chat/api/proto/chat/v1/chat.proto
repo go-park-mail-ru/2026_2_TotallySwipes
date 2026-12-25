@@ -41,6 +41,7 @@ message SuperlikesBalanceUpdated {
 
 message MatchCreated {
   int64 match_id = 1;
+  string creation_reason = 2;
 }
 
 message MessageCreated {

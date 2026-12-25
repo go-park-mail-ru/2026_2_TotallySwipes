@@ -203,7 +203,10 @@ func ChatEventFromProto(event *chatpb.ChatEvent) (*model.ChatEvent, error) {
 			return nil, fmt.Errorf("proto: match_created.match_id must be positive")
 		}
 
-		result.Payload = model.MatchCreated{MatchID: payload.MatchCreated.GetMatchId()}
+		result.Payload = model.MatchCreated{
+			MatchID:        payload.MatchCreated.GetMatchId(),
+			CreationReason: payload.MatchCreated.GetCreationReason(),
+		}
 
 	case *chatpb.ChatEvent_MessageCreated:
 		created := payload.MessageCreated

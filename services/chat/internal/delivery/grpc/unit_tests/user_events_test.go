@@ -32,9 +32,15 @@ func TestPublishUserEventMapping(t *testing.T) {
 			}},
 		},
 		{
-			name: "match", payload: model.MatchCreated{MatchID: 123},
+			name: "match", payload: model.MatchCreated{MatchID: 123, CreationReason: "super_like"},
 			request: &chatpb.PublishUserEventRequest{UserId: 42, EventId: eventID, Payload: &chatpb.PublishUserEventRequest_MatchCreated{
-				MatchCreated: &chatpb.MatchCreated{MatchId: 123},
+				MatchCreated: &chatpb.MatchCreated{MatchId: 123, CreationReason: "super_like"},
+			}},
+		},
+		{
+			name: "mutual match", payload: model.MatchCreated{MatchID: 123, CreationReason: "mutial_like"},
+			request: &chatpb.PublishUserEventRequest{UserId: 42, EventId: eventID, Payload: &chatpb.PublishUserEventRequest_MatchCreated{
+				MatchCreated: &chatpb.MatchCreated{MatchId: 123, CreationReason: "mutial_like"},
 			}},
 		},
 	} {
@@ -88,7 +94,7 @@ func TestPublishUserEventErrors(t *testing.T) {
 		svc := NewMockChatService(gomock.NewController(t))
 		svc.EXPECT().PublishUserEvent(gomock.Any(), int64(42), gomock.Any()).Return(tc.err)
 		response, err := delivery.NewChatHandler(svc).PublishUserEvent(context.Background(), &chatpb.PublishUserEventRequest{
-			UserId: 42, EventId: uuid.NewString(), Payload: &chatpb.PublishUserEventRequest_MatchCreated{MatchCreated: &chatpb.MatchCreated{MatchId: 123}},
+			UserId: 42, EventId: uuid.NewString(), Payload: &chatpb.PublishUserEventRequest_MatchCreated{MatchCreated: &chatpb.MatchCreated{MatchId: 123, CreationReason: "super_like"}},
 		})
 
 		if response != nil || status.Code(err) != tc.code {
@@ -104,7 +110,7 @@ func TestSubscribeUserEventMapping(t *testing.T) {
 	ctx := context.Background()
 	sub := &subscription{events: []*model.ChatEvent{
 		{EventID: eventID, Payload: model.SuperlikesBalanceUpdated{Balance: 0, Version: 14}},
-		{EventID: eventID, Payload: model.MatchCreated{MatchID: 123}},
+		{EventID: eventID, Payload: model.MatchCreated{MatchID: 123, CreationReason: "super_like"}},
 	}}
 	svc.EXPECT().SubscribeEvents(ctx, int64(42)).Return(sub, nil)
 	stream := &serverStream{ctx: ctx}
@@ -116,7 +122,7 @@ func TestSubscribeUserEventMapping(t *testing.T) {
 
 	want := []*chatpb.ChatEvent{
 		{EventId: eventID, Payload: &chatpb.ChatEvent_SuperlikesBalanceUpdated{SuperlikesBalanceUpdated: &chatpb.SuperlikesBalanceUpdated{Balance: 0, Version: 14}}},
-		{EventId: eventID, Payload: &chatpb.ChatEvent_MatchCreated{MatchCreated: &chatpb.MatchCreated{MatchId: 123}}},
+		{EventId: eventID, Payload: &chatpb.ChatEvent_MatchCreated{MatchCreated: &chatpb.MatchCreated{MatchId: 123, CreationReason: "super_like"}}},
 	}
 
 	for i := range want {

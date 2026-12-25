@@ -288,3 +288,14 @@ Workflow выполняет тесты без этого тега с детек�
 При ручном запуске с тегом нужны `TEST_HISTORY_DATABASE_URL` (PostGIS со всеми
 миграциями) и `TEST_REDIS_ADDR`. Используйте только выделенную тестовую среду:
 Redis-тесты очищают БД 15, PostgreSQL-тестам нужна пустая база с миграциями.
+
+
+
+go test -bench=. -benchmem ./...
+
+
+go test -bench=. -benchmem \
+  -cpuprofile=cpu.prof \
+  -memprofile=mem.prof
+  
+go tool pprof -http=:8081 cpu.prof

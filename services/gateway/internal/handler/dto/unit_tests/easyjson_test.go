@@ -19,7 +19,7 @@ func TestMarshalJSONContract(t *testing.T) {
 		{"photos empty", dto.PhotosResponse{Photos: []dto.PhotoResponse{}}, `{"photos":[]}`},
 		{"photos null", dto.PhotosResponse{}, `{"photos":null}`},
 		{"money", dto.MoneyResponse{Value: "150.00", Currency: "RUB"}, `{"value":"150.00","currency":"RUB"}`},
-		{"event payload", dto.ChatEvent{Type: "match.created", EventID: "evt-1", Data: dto.MatchCreatedData{MatchID: 12}}, `{"type":"match.created","event_id":"evt-1","data":{"match_id":12}}`},
+		{"event payload", dto.ChatEvent{Type: "match.created", EventID: "evt-1", Data: dto.MatchCreatedData{MatchID: 12, CreationReason: "super_like"}}, `{"type":"match.created","event_id":"evt-1","data":{"match_id":12,"creation_reason":"super_like"}}`},
 		{"command result", dto.ChatCommandResult{Type: "command.result", RequestID: "req-1", Data: dto.SuperlikesBalanceResponse{Balance: 3, Version: 2}}, `{"type":"command.result","request_id":"req-1","data":{"balance":3,"version":2}}`},
 		{"scopes", dto.OCScopesResponse{Items: []dto.OCScope{}}, `{"items":[]}`},
 		{"raw config", dto.OCClientConfig{Revision: 1, Flags: map[string]bool{"map": false}, Config: map[string]json.RawMessage{"limit": json.RawMessage("6"), "optional": json.RawMessage("null")}}, `{"revision":1,"flags":{"map":false},"config":{"limit":6,"optional":null}}`},

@@ -24,15 +24,15 @@ func TestSwipePublishesCommittedEvents(t *testing.T) {
 		chatErr    error
 		wantEvents int
 	}{
-		{name: "superlike", action: model.SwipeSuperLike, match: &model.SwipeMatch{MatchID: 20, Created: true}, wantEvents: 3},
-		{name: "mutual like", action: model.SwipeLike, match: &model.SwipeMatch{MatchID: 20, Created: true}, wantEvents: 2},
+		{name: "superlike", action: model.SwipeSuperLike, match: &model.SwipeMatch{MatchID: 20, Created: true, Reason: model.MatchCreationReasonSuperLike}, wantEvents: 3},
+		{name: "mutual like", action: model.SwipeLike, match: &model.SwipeMatch{MatchID: 20, Created: true, Reason: model.MatchCreationReasonMutualLike}, wantEvents: 2},
 		{name: "existing match", action: model.SwipeLike, match: &model.SwipeMatch{MatchID: 20}},
 		{name: "like without match", action: model.SwipeLike},
 		{name: "dislike", action: model.SwipeDislike},
-		{name: "repeat before profile", action: model.SwipeSuperLike, match: &model.SwipeMatch{MatchID: 20, Created: true}, earlyRetry: true},
-		{name: "concurrent repeat", action: model.SwipeSuperLike, match: &model.SwipeMatch{MatchID: 20, Created: true}, replayed: true},
-		{name: "publisher fails", action: model.SwipeSuperLike, match: &model.SwipeMatch{MatchID: 20, Created: true}, publishErr: errors.New("chat unavailable"), wantEvents: 3},
-		{name: "ensure chat fails", action: model.SwipeSuperLike, match: &model.SwipeMatch{MatchID: 20, Created: true}, chatErr: errors.New("ensure failed"), wantEvents: 3},
+		{name: "repeat before profile", action: model.SwipeSuperLike, match: &model.SwipeMatch{MatchID: 20, Created: true, Reason: model.MatchCreationReasonSuperLike}, earlyRetry: true},
+		{name: "concurrent repeat", action: model.SwipeSuperLike, match: &model.SwipeMatch{MatchID: 20, Created: true, Reason: model.MatchCreationReasonSuperLike}, replayed: true},
+		{name: "publisher fails", action: model.SwipeSuperLike, match: &model.SwipeMatch{MatchID: 20, Created: true, Reason: model.MatchCreationReasonSuperLike}, publishErr: errors.New("chat unavailable"), wantEvents: 3},
+		{name: "ensure chat fails", action: model.SwipeSuperLike, match: &model.SwipeMatch{MatchID: 20, Created: true, Reason: model.MatchCreationReasonSuperLike}, chatErr: errors.New("ensure failed"), wantEvents: 3},
 	} {
 
 		t.Run(tc.name, func(t *testing.T) {
@@ -109,7 +109,7 @@ func TestSwipePublishesCommittedEvents(t *testing.T) {
 
 				case model.MatchCreated:
 
-					if payload.MatchID != 20 {
+					if payload.MatchID != 20 || payload.CreationReason != tc.match.Reason {
 						t.Fatalf("wrong match event: %+v", event)
 					}
 

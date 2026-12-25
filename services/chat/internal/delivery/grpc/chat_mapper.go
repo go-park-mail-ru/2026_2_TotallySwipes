@@ -239,7 +239,10 @@ func userEventFromProto(request *chatpb.PublishUserEventRequest) (model.ChatEven
 			return result, model.ErrInvalidUserEvent
 		}
 
-		result.Payload = model.MatchCreated{MatchID: payload.MatchCreated.GetMatchId()}
+		result.Payload = model.MatchCreated{
+			MatchID:        payload.MatchCreated.GetMatchId(),
+			CreationReason: payload.MatchCreated.GetCreationReason(),
+		}
 
 	default:
 		return result, model.ErrInvalidUserEvent
@@ -268,7 +271,7 @@ func chatEventToProto(event *model.ChatEvent) (*chatpb.ChatEvent, error) {
 
 	case model.MatchCreated:
 		result.Payload = &chatpb.ChatEvent_MatchCreated{
-			MatchCreated: &chatpb.MatchCreated{MatchId: payload.MatchID},
+			MatchCreated: &chatpb.MatchCreated{MatchId: payload.MatchID, CreationReason: payload.CreationReason},
 		}
 
 	case model.MessageCreated:

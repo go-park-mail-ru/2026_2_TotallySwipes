@@ -18,7 +18,8 @@ type SuperlikesBalanceUpdated struct {
 func (SuperlikesBalanceUpdated) isEventPayload() {}
 
 type MatchCreated struct {
-	MatchID int64
+	MatchID        int64
+	CreationReason MatchCreationReason
 }
 
 func (MatchCreated) isEventPayload() {}

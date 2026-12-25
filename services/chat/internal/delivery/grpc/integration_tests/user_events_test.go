@@ -90,7 +90,7 @@ func TestPublishUserEventReachesSubscribers(t *testing.T) {
 
 	_, err = client.PublishUserEvent(ctx, &chatpb.PublishUserEventRequest{
 		UserId: 43, EventId: matchID,
-		Payload: &chatpb.PublishUserEventRequest_MatchCreated{MatchCreated: &chatpb.MatchCreated{MatchId: 123}},
+		Payload: &chatpb.PublishUserEventRequest_MatchCreated{MatchCreated: &chatpb.MatchCreated{MatchId: 123, CreationReason: "super_like"}},
 	})
 
 	if err != nil {
@@ -111,7 +111,7 @@ func TestPublishUserEventReachesSubscribers(t *testing.T) {
 				t.Fatalf("incorrect balance delivery: %v", event)
 			}
 
-		} else if event.GetEventId() != matchID || event.GetMatchCreated() == nil || event.GetMatchCreated().GetMatchId() != 123 {
+		} else if event.GetEventId() != matchID || event.GetMatchCreated() == nil || event.GetMatchCreated().GetMatchId() != 123 || event.GetMatchCreated().GetCreationReason() != "super_like" {
 			t.Fatalf("incorrect match delivery: %v", event)
 		}
 	}
