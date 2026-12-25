@@ -10,6 +10,15 @@ import (
 )
 
 //easyjson:json
+type MeetupAvailabilityResponse struct {
+	CanMeetup bool `json:"can_meetup"`
+}
+
+func NewMeetupAvailabilityResponse(availability *model.MeetupAvailability) MeetupAvailabilityResponse {
+	return MeetupAvailabilityResponse{CanMeetup: availability.CanMeetup}
+}
+
+//easyjson:json
 type MatchesSummaryResponse struct {
 	Total    int  `json:"total"`
 	NewCount int  `json:"new_count"`

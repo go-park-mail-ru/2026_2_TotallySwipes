@@ -354,6 +354,7 @@ func newRouter(cfg *config.Config, issuer *auth.JWTIssuer, h handlers) *mux.Rout
 
 	api.Handle("/matches", authed(h.match.List)).Methods(http.MethodGet)
 	api.Handle("/matches/summary", authed(h.match.Summary)).Methods(http.MethodGet)
+	api.Handle("/matches/{match_id}/meetup-availability", authed(h.match.GetMeetupAvailability)).Methods(http.MethodGet)
 	api.Handle("/matches/{match_id}/seen", authed(h.match.MarkSeen)).Methods(http.MethodPost)
 
 	api.Handle("/chats", authed(h.chat.List)).Methods(http.MethodGet)

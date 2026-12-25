@@ -13,6 +13,7 @@ import (
 )
 
 type MatchService interface {
+	GetMeetupAvailability(ctx context.Context, userID, matchID int64) (*model.MeetupAvailability, error)
 	GetMatches(ctx context.Context, userID int64, limit int, cursor *int64, filter model.MatchFilter) (*model.MatchPage, error)
 	GetSummary(ctx context.Context, userID int64) (*model.MatchSummary, error)
 	MarkSeen(ctx context.Context, userID, matchID int64) error
@@ -56,6 +57,25 @@ func NewMatchHandler(matches MatchService, feed FeedService, swipes SwipeService
 		events:     events,
 		superlikes: superlikes,
 	}
+}
+
+func (h *MatchHandler) GetMeetupAvailability(ctx context.Context, request *matchpb.GetMeetupAvailabilityRequest) (*matchpb.GetMeetupAvailabilityResponse, error) {
+
+	if request == nil {
+		return nil, missingRequest()
+	}
+
+	availability, err := h.matches.GetMeetupAvailability(ctx, request.GetUserId(), request.GetMatchId())
+
+	if err != nil {
+		return nil, matchError(ctx, err)
+	}
+
+	if availability == nil {
+		return nil, matchError(ctx, fmt.Errorf("missing meetup availability"))
+	}
+
+	return meetupAvailabilityToProto(availability), nil
 }
 
 func (h *MatchHandler) HandlePaymentNotification(ctx context.Context, request *matchpb.HandlePaymentNotificationRequest) (*matchpb.HandlePaymentNotificationResponse, error) {

@@ -72,6 +72,21 @@ func (mr *MockMatchServiceMockRecorder) GetMatches(ctx, userID, limit, cursor, f
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetMatches", reflect.TypeOf((*MockMatchService)(nil).GetMatches), ctx, userID, limit, cursor, filter)
 }
 
+// GetMeetupAvailability mocks base method.
+func (m *MockMatchService) GetMeetupAvailability(ctx context.Context, userID, matchID int64) (*model.MeetupAvailability, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetMeetupAvailability", ctx, userID, matchID)
+	ret0, _ := ret[0].(*model.MeetupAvailability)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetMeetupAvailability indicates an expected call of GetMeetupAvailability.
+func (mr *MockMatchServiceMockRecorder) GetMeetupAvailability(ctx, userID, matchID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetMeetupAvailability", reflect.TypeOf((*MockMatchService)(nil).GetMeetupAvailability), ctx, userID, matchID)
+}
+
 // GetSummary mocks base method.
 func (m *MockMatchService) GetSummary(ctx context.Context, userID int64) (*model.MatchSummary, error) {
 	m.ctrl.T.Helper()

@@ -2357,6 +2357,58 @@ paths:
           $ref: '#/components/responses/InternalServerError'
 
 
+  /api/v1/matches/{match_id}/meetup-availability:
+    get:
+      operationId: getMeetupAvailability
+      security:
+        - cookieAuth: []
+      summary: Проверить совпадение городов участников мэтча
+      description: >-
+        Доступно только участнику мэтча. can_meetup=true, если у обоих участников
+        сохранён одинаковый непустой город. Сравнение без учёта регистра и пробелов
+        по краям; при отсутствии города или анкеты одного из участников возвращается false.
+        Frontend получает match_id из chat.match_id ответа GET /api/v1/chats/{chat_id}
+        и показывает кнопку встречи, если включён флаг подбора мест и can_meetup=true.
+        Поле не учитывает feature flag и само по себе не является серверным запретом
+        создания подбора. Проверка ничего не создаёт и не изменяет состояние мэтча.
+      parameters:
+        - name: match_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: Текущее совпадение городов участников.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetupAvailability'
+              example:
+                can_meetup: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessUnauthorized'
+        '403':
+          $ref: '#/components/responses/AccountBlocked'
+        '404':
+          description: Мэтч не существует или пользователь не входит в пару.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestError'
+              example:
+                error:
+                  code: MATCH_NOT_FOUND
+                  message: Мэтч не найден
+        '503':
+          $ref: '#/components/responses/AuthUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
   /api/v1/matches/{match_id}/seen:
     post:
       security:
@@ -3608,6 +3660,14 @@ components:
           format: int64
           minimum: 1
           description: Версия карточки для текущего пользователя; применяется при объединении HTTP и chat.updated.
+    MeetupAvailability:
+      type: object
+      required: [can_meetup]
+      properties:
+        can_meetup:
+          type: boolean
+          description: У обоих участников указан одинаковый непустой город.
+          example: true
     ChatDetails:
       type: object
       required: [chat, is_empty, common_tags, last_read_seq, peer_last_read_seq, messaging]

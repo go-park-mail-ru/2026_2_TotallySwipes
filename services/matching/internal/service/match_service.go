@@ -22,6 +22,7 @@ type ProfileProvider interface {
 }
 
 type MatchRepository interface {
+	GetParticipants(ctx context.Context, userID, matchID int64) ([2]int64, error)
 	GetMatches(ctx context.Context, userID int64, limit int, cursor *int64) ([]model.Match, int, *int64, error)
 	GetSummary(ctx context.Context, userID int64) (*model.MatchSummary, error)
 	MarkSeen(ctx context.Context, userID, matchID int64) error
@@ -41,6 +42,33 @@ type MatchService struct {
 
 func NewMatchService(repo MatchRepository, profiles ProfileProvider, compatibility CompatibilityService, events MatchSearchRepository) *MatchService {
 	return &MatchService{repo: repo, profiles: profiles, compatibility: compatibility, events: events}
+}
+
+func (s *MatchService) GetMeetupAvailability(ctx context.Context, userID, matchID int64) (*model.MeetupAvailability, error) {
+
+	if userID <= 0 || matchID <= 0 {
+		return nil, model.ErrInvalidMatchesRequest
+	}
+
+	participants, err := s.repo.GetParticipants(ctx, userID, matchID)
+
+	if errors.Is(err, model.ErrNotFound) {
+		return nil, model.ErrMatchNotFound
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("get meetup participants: %w", err)
+	}
+
+	profiles, err := s.profiles.GetProfilesBatch(ctx, participants[:], model.MatchFilter{})
+
+	if err != nil {
+		return nil, fmt.Errorf("get meetup profiles: %w", err)
+	}
+
+	return &model.MeetupAvailability{
+		CanMeetup: sameCity(profiles[participants[0]].City, profiles[participants[1]].City),
+	}, nil
 }
 
 func (s *MatchService) GetMatches(ctx context.Context, userID int64, limit int, cursor *int64, filter model.MatchFilter) (*model.MatchPage, error) {
