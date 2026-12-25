@@ -9,6 +9,7 @@ import (
 const (
 	timepadEnabledKey     = "matching.timepad_enabled"
 	timepadEventsLimitKey = "matching.timepad_events_limit"
+	timepadV2Key          = "matching.timepad_v2"
 
 	defaultEventsLimit = 10
 	maxEventsLimit     = 30
@@ -43,4 +44,16 @@ func (a *OnlineConfAdapter) Timepad(ctx context.Context, userID int64) (bool, in
 	}
 
 	return snap.FlagOr(timepadEnabledKey, userID, false), int(limit), nil
+}
+
+// TimepadV2 сообщает, искать ли мероприятия для пользователя через новый API
+func (a *OnlineConfAdapter) TimepadV2(ctx context.Context, userID int64) (bool, error) {
+
+	snap, err := a.config.Get(ctx, timepadV2Key)
+
+	if err != nil {
+		return false, err
+	}
+
+	return snap.FlagOr(timepadV2Key, userID, false), nil
 }

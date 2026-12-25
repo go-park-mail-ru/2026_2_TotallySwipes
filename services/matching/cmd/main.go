@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"dating-app/pkg/onlineconf"
 	"dating-app/pkg/telemetry"
@@ -22,6 +23,7 @@ import (
 	"dating-app/services/matching/internal/grpcserver"
 	"dating-app/services/matching/internal/logging"
 	"dating-app/services/matching/internal/provider/timepad"
+	"dating-app/services/matching/internal/provider/timepadv2"
 	"dating-app/services/matching/internal/provider/yookassa"
 	"dating-app/services/matching/internal/repository/postgres"
 	redisrepo "dating-app/services/matching/internal/repository/redis"
@@ -39,6 +41,9 @@ import (
 	"google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 )
+
+// cityCacheTTL - сколько хранится соответствие города и его ID в Timepad
+const cityCacheTTL = 365 * 24 * time.Hour
 
 func main() {
 
@@ -177,6 +182,12 @@ func run(ctx context.Context, cfg *config.Config) error {
 		cfg.TimepadToken,
 	)
 
+	timepadV2Provider := timepadv2.NewProvider(
+		&http.Client{Timeout: cfg.TimepadTimeout},
+		cfg.TimepadV2BaseURL,
+		redisrepo.NewCityRepository(redisClient, cityCacheTTL),
+	)
+
 	matchRepo := postgres.NewMatchRepository(db)
 	swipeRepo := postgres.NewSwipeRepository(db)
 	feedRepo := postgres.NewFeedRepository(db)
@@ -193,7 +204,9 @@ func run(ctx context.Context, cfg *config.Config) error {
 	matches := service.NewMatchService(matchRepo, profiles, compatibility, eventRepo)
 	feed := service.NewFeedService(profiles, feedRepo, compatibility)
 	swipes := service.NewSwipeService(swipeRepo, profiles, chat, chat)
-	events := service.NewEventService(timepadProvider, matchRepo, eventRepo, client.NewOnlineConfAdapter(runtimeConfig))
+	runtimeSettings := client.NewOnlineConfAdapter(runtimeConfig)
+	events := service.NewEventService(timepadProvider, matchRepo, eventRepo, runtimeSettings).
+		WithTimepadV2(timepadV2Provider, runtimeSettings)
 	superlikes := service.NewSuperlikesService(superlikesRepo, paymentProvider, cfg.YooKassaReturnURL, chat)
 	matchHandler := delivery.NewMatchHandler(matches, feed, swipes, events, superlikes)
 
