@@ -1,0 +1,63 @@
+\set viewer random(1, :users)
+\set lim 101
+\set off 0
+WITH user_chats AS (
+    SELECT
+        member.chat_id,
+        member.seen_at,
+        COUNT(message.id) AS unread_count
+    FROM chat_member AS member
+    LEFT JOIN message
+        ON message.chat_id = member.chat_id
+        AND message.seq > member.last_read_seq
+        AND message.sender_id <> member.user_id
+        AND message.deleted_at IS NULL
+    WHERE member.user_id = :viewer
+    GROUP BY member.chat_id, member.seen_at
+)
+SELECT
+    COUNT(*) FILTER (WHERE seen_at IS NULL),
+    COUNT(*) FILTER (WHERE unread_count > 0),
+    COALESCE(SUM(unread_count), 0)::bigint,
+    COALESCE((SELECT summary_version FROM chat_user_state WHERE user_id = :viewer), 1)
+FROM user_chats;
+SELECT
+    chat.id,
+    chat.match_id,
+    peer.user_id,
+    viewer.seen_at IS NULL,
+    unread.message_count,
+    chat.created_at,
+    COALESCE(last_message.created_at, chat.created_at),
+    viewer.card_version,
+    last_message.id,
+    last_message.seq,
+    last_message.sender_id,
+    last_message.type,
+    CASE WHEN last_message.deleted_at IS NULL THEN LEFT(last_message.body, 100) END,
+    CASE WHEN last_message.deleted_at IS NULL THEN last_message.duration_seconds END,
+    last_message.created_at,
+    CASE WHEN last_message.sender_id = viewer.user_id
+        THEN last_message.seq <= peer.last_read_seq END
+FROM chat_member AS viewer
+JOIN chat ON chat.id = viewer.chat_id
+JOIN chat_member AS peer
+    ON peer.chat_id = chat.id AND peer.user_id <> viewer.user_id
+CROSS JOIN LATERAL (
+    SELECT COUNT(*) AS message_count
+    FROM message
+    WHERE message.chat_id = chat.id
+        AND message.seq > viewer.last_read_seq
+        AND message.sender_id <> viewer.user_id
+        AND message.deleted_at IS NULL
+) AS unread
+LEFT JOIN LATERAL (
+    SELECT id, seq, sender_id, type, body, duration_seconds, created_at, deleted_at
+    FROM message
+    WHERE message.chat_id = chat.id
+    ORDER BY seq DESC
+    LIMIT 1
+) AS last_message ON TRUE
+WHERE viewer.user_id = :viewer
+ORDER BY COALESCE(last_message.created_at, chat.created_at) DESC, chat.id DESC
+LIMIT :lim OFFSET :off;

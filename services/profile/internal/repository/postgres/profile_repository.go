@@ -77,8 +77,10 @@ const profilesByUserIDsQuery = profileSelectFrom + `
 			AND ($4::int IS NULL OR date_part('year', age($6::date, v.birth_date)) <= $4::int)
 			AND ($5::text IS NULL OR v.sex = $5::text)`
 
+// feedSelectBase - общая часть запросов ленты. Фильтр поиска у кандидата проверяется в WHERE,
+// поэтому в списке полей вместо повторного EXISTS по search_filter стоит TRUE.
 const feedSelectBase = `SELECT p.id, p.user_id, p.created_at, p.updated_at,
-	       EXISTS (SELECT 1 FROM search_filter WHERE user_id = p.user_id), l.city,
+	       TRUE, l.city,
 	       v.id, v.recorded_at, v.name, v.birth_date, v.sex, v.dating_goal, v.about_me,
 	       v.education, v.work, v.smoking, v.alcohol, v.height,
 	       ps.id, ps.recorded_at,
@@ -115,8 +117,10 @@ const feedSelectBase = `SELECT p.id, p.user_id, p.created_at, p.updated_at,
 				WHERE my_swipe.author_id = $2
 				AND my_swipe.target_profile_id = p.id)`
 
+// feedSameCitySQL - кандидаты из города зрителя. Город вычисляется подзапросом, чтобы
+// планировщик знал значение и шёл по индексу user_location_city_idx в порядке user_id.
 const feedSameCitySQL = feedSelectBase + `
-    AND lower(btrim(l.city)) = lower(btrim(v_location.city))
+    AND lower(btrim(l.city)) = (SELECT lower(btrim(city)) FROM user_location WHERE user_id = $2)
     AND p.user_id > $1
     AND ($1 = 0 OR lower(btrim(cursor_location.city)) = lower(btrim(v_location.city)))
     ORDER BY p.user_id ASC LIMIT $3`

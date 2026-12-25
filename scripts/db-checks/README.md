@@ -51,6 +51,33 @@ bash scripts/db-checks/load.sh all STAY_ALIVE
 PGBENCH_DURATION=5 PGBENCH_CLIENTS="1 2" bash scripts/db-checks/load.sh all STAY_ALIVE
 ```
 
+## Оптимизация (до/после)
+
+```bash
+bash scripts/db-checks/optimize/run.sh
+```
+
+Поднимает PostgreSQL с pg_stat_statements и порогом медленных запросов 50 мс
+([optimize/compose.override.yml](optimize/compose.override.yml)), применяет миграции
+без 000025 и 000026 и заполняет БД генератором [optimize/seed.sql](optimize/seed.sql)
+(100 000 пользователей, около 3 млн свайпов и 330 тыс. мэтчей, данные одинаковые при каждом запуске).
+Затем два замера на одних и тех же данных:
+
+- «до» — старые запросы ленты (`queries/*.before.sql`), без новых индексов;
+- «после» — применены миграции 000025 и 000026, запросы ленты из текущего кода.
+
+В каждом замере: EXPLAIN (ANALYZE, BUFFERS) для выбранных пользователей, pgbench по сценариям
+ленты (`profile_app`), мэтчей (`matching_app`) и чатов (`chat_app`) для 1 и 10 клиентов,
+снимок pg_stat_statements и pg_stat_user_tables. Тексты запросов лежат в
+[optimize/queries](optimize/queries) — это копии SQL из репозиториев сервисов,
+при изменении кода их нужно обновлять.
+
+```bash
+OPT_USERS=5000 PGBENCH_DURATION=5 PGBENCH_CLIENTS="2" bash scripts/db-checks/optimize/run.sh
+```
+
+Результаты: `arifacts/optimize/<проект>/` — `before/`, `after/`, `summary.md`, `postgres.log`.
+
 ## Grafana
 
 - Дашборд: http://localhost:3000/d/postgres-basics.
@@ -72,6 +99,7 @@ INSERT/UPDATE, транзакции и подключения. Выбрать и
 arifacts/check-access/<проект>/run.log
 arifacts/load/<проект>/run.log
 arifacts/pgbench/<проект>/<сценарий-дата>/clients-*.log
+arifacts/optimize/<проект>/summary.md
 arifacts/postgres/<проект>/postgres-*.log
 ```
 

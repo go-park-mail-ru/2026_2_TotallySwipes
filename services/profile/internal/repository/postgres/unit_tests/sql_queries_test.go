@@ -18,7 +18,7 @@ const profileSelectSQL = `SELECT
     LEFT JOIN user_location AS l ON l.user_id = p.user_id`
 
 const feedSQL = `SELECT p.id, p.user_id, p.created_at, p.updated_at,
-	       EXISTS (SELECT 1 FROM search_filter WHERE user_id = p.user_id), l.city,
+	       TRUE, l.city,
 	       v.id, v.recorded_at, v.name, v.birth_date, v.sex, v.dating_goal, v.about_me,
 	       v.education, v.work, v.smoking, v.alcohol, v.height,
 	       ps.id, ps.recorded_at,
@@ -54,13 +54,13 @@ const feedSQL = `SELECT p.id, p.user_id, p.created_at, p.updated_at,
 				SELECT 1 FROM swipe AS my_swipe
 				WHERE my_swipe.author_id = $2
 				AND my_swipe.target_profile_id = p.id)
-    AND lower(btrim(l.city)) = lower(btrim(v_location.city))
+    AND lower(btrim(l.city)) = (SELECT lower(btrim(city)) FROM user_location WHERE user_id = $2)
     AND p.user_id > $1
     AND ($1 = 0 OR lower(btrim(cursor_location.city)) = lower(btrim(v_location.city)))
     ORDER BY p.user_id ASC LIMIT $3`
 
 const feedOtherSQL = `SELECT p.id, p.user_id, p.created_at, p.updated_at,
-	       EXISTS (SELECT 1 FROM search_filter WHERE user_id = p.user_id), l.city,
+	       TRUE, l.city,
 	       v.id, v.recorded_at, v.name, v.birth_date, v.sex, v.dating_goal, v.about_me,
 	       v.education, v.work, v.smoking, v.alcohol, v.height,
 	       ps.id, ps.recorded_at,
