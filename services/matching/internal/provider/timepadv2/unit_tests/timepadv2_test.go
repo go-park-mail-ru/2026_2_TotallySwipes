@@ -40,7 +40,7 @@ func serve(t *testing.T, pages ...string) (*timepadv2.Provider, *[]url.Values) {
 	}))
 	t.Cleanup(srv.Close)
 
-	return timepadv2.NewProvider(srv.Client(), srv.URL), queries
+	return timepadv2.NewProvider(srv.Client(), srv.URL, nil), queries
 }
 
 func query(city string) *model.EventQuery {
@@ -190,7 +190,7 @@ func TestGetEventsStatusError(t *testing.T) {
 	srv := httptest.NewServer(http.NotFoundHandler())
 	t.Cleanup(srv.Close)
 
-	_, err := timepadv2.NewProvider(srv.Client(), srv.URL).GetEvents(context.Background(), query("Москва"))
+	_, err := timepadv2.NewProvider(srv.Client(), srv.URL, nil).GetEvents(context.Background(), query("Москва"))
 
 	if !errors.Is(err, model.ErrTimepadStatusCode) {
 		t.Fatalf("err = %v", err)
@@ -208,7 +208,7 @@ func TestGetEventsCityRequest(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 
-	_, err := timepadv2.NewProvider(srv.Client(), srv.URL).GetEvents(context.Background(), query(" Орёл "))
+	_, err := timepadv2.NewProvider(srv.Client(), srv.URL, nil).GetEvents(context.Background(), query(" Орёл "))
 
 	if err != nil {
 		t.Fatal(err)
@@ -232,7 +232,7 @@ func TestGetEventsEventsStatusError(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 
-	_, err := timepadv2.NewProvider(srv.Client(), srv.URL).GetEvents(context.Background(), query("Королев"))
+	_, err := timepadv2.NewProvider(srv.Client(), srv.URL, nil).GetEvents(context.Background(), query("Королев"))
 
 	if !errors.Is(err, model.ErrTimepadStatusCode) {
 		t.Fatalf("err = %v", err)
@@ -251,7 +251,7 @@ func TestGetEventsTimeout(t *testing.T) {
 	client := srv.Client()
 	client.Timeout = 50 * time.Millisecond
 
-	_, err := timepadv2.NewProvider(client, srv.URL).GetEvents(context.Background(), query("Королев"))
+	_, err := timepadv2.NewProvider(client, srv.URL, nil).GetEvents(context.Background(), query("Королев"))
 
 	if !errors.Is(err, model.ErrTimepadTimeout) {
 		t.Fatalf("err = %v", err)
@@ -271,5 +271,70 @@ func TestGetEventsStopsAfterThreePages(t *testing.T) {
 
 	if len(*queries) != 3 || len(page.Events) != 0 {
 		t.Fatalf("requests = %d, events = %+v", len(*queries), page.Events)
+	}
+}
+
+type fakeCache struct {
+	ids map[string]int64
+	err error
+}
+
+func (c *fakeCache) GetCityID(_ context.Context, countryID, name string) (int64, bool, error) {
+
+	id, found := c.ids[countryID+":"+name]
+
+	return id, found, c.err
+}
+
+func (c *fakeCache) SaveCityID(_ context.Context, countryID, name string, id int64) error {
+
+	if c.err == nil {
+		c.ids[countryID+":"+name] = id
+	}
+
+	return c.err
+}
+
+func TestGetEventsCityCache(t *testing.T) {
+
+	for _, tc := range []struct {
+		name         string
+		cache        *fakeCache
+		city         string
+		cityRequests int
+		cached       int
+	}{
+		{"second search uses cache", &fakeCache{ids: map[string]int64{}}, "Королёв", 1, 1},
+		{"unknown city is not cached", &fakeCache{ids: map[string]int64{}}, "Корол", 2, 0},
+		{"broken cache falls back to API", &fakeCache{ids: map[string]int64{}, err: errors.New("redis down")}, "Королев", 2, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+
+			cityRequests := 0
+
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+
+				if r.URL.Path == "/dictionaries/filters-cities" {
+					cityRequests++
+					_, _ = w.Write([]byte(citiesBody))
+					return
+				}
+
+				_, _ = w.Write([]byte(`{"data":{"events":[]}}`))
+			}))
+			t.Cleanup(srv.Close)
+
+			provider := timepadv2.NewProvider(srv.Client(), srv.URL, tc.cache)
+
+			for range 2 {
+				if _, err := provider.GetEvents(context.Background(), query(tc.city)); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			if cityRequests != tc.cityRequests || len(tc.cache.ids) != tc.cached {
+				t.Errorf("city requests = %d, cache = %v", cityRequests, tc.cache.ids)
+			}
+		})
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
@@ -29,14 +30,22 @@ const (
 // nowZone нужен только чтобы перевести начало поиска в часы, которые понимает API
 var nowZone = time.FixedZone("MSK", 3*60*60)
 
+// CityCache хранит найденные идентификаторы городов
+type CityCache interface {
+	GetCityID(ctx context.Context, countryID, name string) (id int64, found bool, err error)
+	SaveCityID(ctx context.Context, countryID, name string, id int64) error
+}
+
 type Provider struct {
 	client  *http.Client
 	baseURL string
+	cities  CityCache
 }
 
-func NewProvider(client *http.Client, baseURL string) *Provider {
+// NewProvider создаёт провайдер; без кеша (nil) города каждый раз запрашиваются из API
+func NewProvider(client *http.Client, baseURL string, cities CityCache) *Provider {
 
-	return &Provider{client: client, baseURL: strings.TrimRight(baseURL, "/")}
+	return &Provider{client: client, baseURL: strings.TrimRight(baseURL, "/"), cities: cities}
 }
 
 type citiesResponse struct {
@@ -148,13 +157,24 @@ func wallClock(t time.Time) time.Time {
 	return time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), t.Minute(), t.Second(), 0, time.UTC)
 }
 
-// cityID берёт только точное совпадение: API находит города и по части названия
+// cityID ищет город в кеше, затем в справочнике. Сбой кеша не мешает поиску,
+// ненайденные города не кешируются.
 func (p *Provider) cityID(ctx context.Context, city string) (int64, bool, error) {
 
 	name := normalizeCity(city)
 
 	if name == "" {
 		return 0, false, nil
+	}
+
+	if p.cities != nil {
+		id, found, err := p.cities.GetCityID(ctx, countryID, name)
+
+		if err != nil {
+			slog.WarnContext(ctx, "read timepad city cache", "error", err)
+		} else if found {
+			return id, true, nil
+		}
 	}
 
 	query := url.Values{}
@@ -167,10 +187,19 @@ func (p *Provider) cityID(ctx context.Context, city string) (int64, bool, error)
 		return 0, false, err
 	}
 
+	// берём только точное совпадение: API находит города и по части названия
 	for _, candidate := range response.Cities {
-		if normalizeCity(candidate.Title) == name {
-			return candidate.ID, true, nil
+		if normalizeCity(candidate.Title) != name {
+			continue
 		}
+
+		if p.cities != nil {
+			if err := p.cities.SaveCityID(ctx, countryID, name, candidate.ID); err != nil {
+				slog.WarnContext(ctx, "save timepad city cache", "error", err)
+			}
+		}
+
+		return candidate.ID, true, nil
 	}
 
 	return 0, false, nil
