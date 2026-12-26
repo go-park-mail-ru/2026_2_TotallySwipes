@@ -56,3 +56,19 @@ func TestOnlineConfAdapterTimepadFlag(t *testing.T) {
 		t.Fatal("flag from snapshot must be used")
 	}
 }
+
+func TestOnlineConfAdapterTimepadV2(t *testing.T) {
+
+	for name, flags := range map[string]map[string]bool{
+		"missing":  nil,
+		"disabled": {"matching.timepad_v2": false},
+		"enabled":  {"matching.timepad_v2": true},
+	} {
+		adapter := client.NewOnlineConfAdapter(stubRuntimeConfig{flags: flags})
+		enabled, err := adapter.TimepadV2(t.Context(), 10)
+
+		if err != nil || enabled != (name == "enabled") {
+			t.Errorf("%s: got %v, %v", name, enabled, err)
+		}
+	}
+}

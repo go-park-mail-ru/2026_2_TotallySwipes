@@ -4,6 +4,7 @@ import (
 	"context"
 	"dating-app/services/matching/internal/model"
 	"fmt"
+	"log/slog"
 	"math/rand/v2"
 	"strings"
 	"time"
@@ -33,6 +34,11 @@ type TimepadSettings interface {
 	Timepad(ctx context.Context, userID int64) (enabled bool, limit int, err error)
 }
 
+// TimepadV2Settings - флаг перехода на новый API мероприятий
+type TimepadV2Settings interface {
+	TimepadV2(ctx context.Context, userID int64) (bool, error)
+}
+
 const defaultEventsLimit = 10
 
 type EventService struct {
@@ -40,6 +46,41 @@ type EventService struct {
 	matchRepo EventMatchRepository
 	eventRepo EventRepository
 	settings  TimepadSettings
+
+	providerV2 EventProvider
+	v2Settings TimepadV2Settings
+}
+
+// WithTimepadV2 добавляет новый провайдер; им ищут те, у кого включён флаг
+func (s *EventService) WithTimepadV2(provider EventProvider, settings TimepadV2Settings) *EventService {
+
+	s.providerV2 = provider
+	s.v2Settings = settings
+
+	return s
+}
+
+// providerFor выбирает провайдер для пользователя; если флаг прочитать не удалось, остаётся старый
+func (s *EventService) providerFor(ctx context.Context, userID int64) EventProvider {
+
+	if s.providerV2 == nil || s.v2Settings == nil {
+		return s.provider
+	}
+
+	enabled, err := s.v2Settings.TimepadV2(ctx, userID)
+
+	if err != nil {
+		slog.WarnContext(ctx, "read timepad v2 flag", "error", err)
+		return s.provider
+	}
+
+	if !enabled {
+		return s.provider
+	}
+
+	slog.InfoContext(ctx, "search events with timepad v2", "user_id", userID)
+
+	return s.providerV2
 }
 
 func NewEvenService(provider EventProvider, mathRepo EventMatchRepository, eventRepo EventRepository) *EventService {
@@ -128,7 +169,8 @@ func (s *EventService) SearchEventsByCity(ctx context.Context, userID int64, mat
 		StartsAtMin: &startsAt,
 	}
 
-	page, err := s.provider.GetEvents(ctx, &eventQuery)
+	provider := s.providerFor(ctx, userID)
+	page, err := provider.GetEvents(ctx, &eventQuery)
 
 	if err != nil {
 		return nil, false, fmt.Errorf("get events: %w", err)
@@ -136,7 +178,7 @@ func (s *EventService) SearchEventsByCity(ctx context.Context, userID int64, mat
 
 	if len(page.Events) == 0 && startsAt.After(now) {
 		startsAt = now
-		page, err = s.provider.GetEvents(ctx, &eventQuery)
+		page, err = provider.GetEvents(ctx, &eventQuery)
 
 		if err != nil {
 			return nil, false, fmt.Errorf("get events: %w", err)
