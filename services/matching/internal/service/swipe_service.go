@@ -99,7 +99,7 @@ func (s *SwipeService) Swipe(ctx context.Context, swipe *model.Swipe) (*model.Sw
 		}
 
 		if result.Match != nil && result.Match.Created {
-			publishMatchCreated(ctx, s.publisher, result.Match.MatchID, command.AuthorID, command.TargetID)
+			publishMatchCreated(ctx, s.publisher, result.Match.MatchID, command.AuthorID, command.TargetID, result.Match.Reason)
 		}
 	}
 

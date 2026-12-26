@@ -30,9 +30,15 @@ func TestPublishUserEventMapping(t *testing.T) {
 			}},
 		},
 		{
-			name: "match", payload: model.MatchCreated{MatchID: 123},
+			name: "match", payload: model.MatchCreated{MatchID: 123, CreationReason: "super_like"},
 			request: &chatpb.PublishUserEventRequest{UserId: 42, EventId: "event-id", Payload: &chatpb.PublishUserEventRequest_MatchCreated{
-				MatchCreated: &chatpb.MatchCreated{MatchId: 123},
+				MatchCreated: &chatpb.MatchCreated{MatchId: 123, CreationReason: "super_like"},
+			}},
+		},
+		{
+			name: "mutual match", payload: model.MatchCreated{MatchID: 123, CreationReason: "mutial_like"},
+			request: &chatpb.PublishUserEventRequest{UserId: 42, EventId: "event-id", Payload: &chatpb.PublishUserEventRequest_MatchCreated{
+				MatchCreated: &chatpb.MatchCreated{MatchId: 123, CreationReason: "mutial_like"},
 			}},
 		},
 	} {
@@ -76,7 +82,7 @@ func TestPublishUserEventErrors(t *testing.T) {
 			ctrl := gomock.NewController(t)
 			rpc := NewMockChatServiceClient(ctrl)
 			rpc.EXPECT().PublishUserEvent(gomock.Any(), gomock.Any()).Return(tc.response, tc.err)
-			err := client.NewChatAdapter(rpc).Publish(context.Background(), model.Event{UserID: 42, EventID: "event-id", Payload: model.MatchCreated{MatchID: 123}})
+			err := client.NewChatAdapter(rpc).Publish(context.Background(), model.Event{UserID: 42, EventID: "event-id", Payload: model.MatchCreated{MatchID: 123, CreationReason: "super_like"}})
 
 			if err == nil || tc.err != nil && !errors.Is(err, model.ErrChatUnavailable) {
 				t.Fatalf("unexpected error: %v", err)

@@ -30,9 +30,15 @@ func TestUserEventsFromProto(t *testing.T) {
 			}},
 		},
 		{
-			name: "match", want: model.MatchCreated{MatchID: 123},
+			name: "match", want: model.MatchCreated{MatchID: 123, CreationReason: "super_like"},
 			event: &chatpb.ChatEvent{Payload: &chatpb.ChatEvent_MatchCreated{
-				MatchCreated: &chatpb.MatchCreated{MatchId: 123},
+				MatchCreated: &chatpb.MatchCreated{MatchId: 123, CreationReason: "super_like"},
+			}},
+		},
+		{
+			name: "mutual match", want: model.MatchCreated{MatchID: 123, CreationReason: "mutial_like"},
+			event: &chatpb.ChatEvent{Payload: &chatpb.ChatEvent_MatchCreated{
+				MatchCreated: &chatpb.MatchCreated{MatchId: 123, CreationReason: "mutial_like"},
 			}},
 		},
 	} {

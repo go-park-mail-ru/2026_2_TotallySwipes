@@ -17,9 +17,9 @@ func publishSuperlikesUpdated(ctx context.Context, publisher EventPublisher, use
 	publishEvent(ctx, publisher, userID, model.SuperlikesBalanceUpdated(balance))
 }
 
-func publishMatchCreated(ctx context.Context, publisher EventPublisher, matchID, firstUserID, secondUserID int64) {
+func publishMatchCreated(ctx context.Context, publisher EventPublisher, matchID, firstUserID, secondUserID int64, reason model.MatchCreationReason) {
 	for _, userID := range []int64{firstUserID, secondUserID} {
-		publishEvent(ctx, publisher, userID, model.MatchCreated{MatchID: matchID})
+		publishEvent(ctx, publisher, userID, model.MatchCreated{MatchID: matchID, CreationReason: reason})
 	}
 }
 

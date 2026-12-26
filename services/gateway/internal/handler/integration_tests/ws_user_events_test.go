@@ -58,14 +58,16 @@ func TestWebSocketDeliversBalanceAndMatchEvents(t *testing.T) {
 
 	balanceID := "ba62c167-2df6-4608-bf44-e179b499af91"
 	matchID := "46d8e56a-b78d-446d-939c-35e965e575be"
-	events := make(chan *chatpb.ChatEvent, 3)
+	mutualID := "46d8e56a-b78d-446d-939c-35e965e575bf"
+	events := make(chan *chatpb.ChatEvent, 4)
 	events <- &chatpb.ChatEvent{EventId: balanceID, Payload: &chatpb.ChatEvent_SuperlikesBalanceUpdated{
 		SuperlikesBalanceUpdated: &chatpb.SuperlikesBalanceUpdated{Balance: 7, Version: 14},
 	}}
-	events <- &chatpb.ChatEvent{EventId: matchID, Payload: &chatpb.ChatEvent_MatchCreated{MatchCreated: &chatpb.MatchCreated{MatchId: 123}}}
+	events <- &chatpb.ChatEvent{EventId: matchID, Payload: &chatpb.ChatEvent_MatchCreated{MatchCreated: &chatpb.MatchCreated{MatchId: 123, CreationReason: "super_like"}}}
 	events <- &chatpb.ChatEvent{EventId: balanceID, Payload: &chatpb.ChatEvent_SuperlikesBalanceUpdated{
 		SuperlikesBalanceUpdated: &chatpb.SuperlikesBalanceUpdated{Balance: 0, Version: 15},
 	}}
+	events <- &chatpb.ChatEvent{EventId: mutualID, Payload: &chatpb.ChatEvent_MatchCreated{MatchCreated: &chatpb.MatchCreated{MatchId: 124, CreationReason: "mutial_like"}}}
 	checker := &wsAccessChecker{}
 	ws := handler.NewWSHandler(config.WebSocketConfig{
 		AllowedOrigins: []string{"https://example.test"}, HandshakeTimeout: time.Second,
@@ -102,8 +104,9 @@ func TestWebSocketDeliversBalanceAndMatchEvents(t *testing.T) {
 
 	for _, expected := range []string{
 		`{"type":"superlikes.balance.updated","event_id":"` + balanceID + `","data":{"balance":7,"version":14}}`,
-		`{"type":"match.created","event_id":"` + matchID + `","data":{"match_id":123}}`,
+		`{"type":"match.created","event_id":"` + matchID + `","data":{"match_id":123,"creation_reason":"super_like"}}`,
 		`{"type":"superlikes.balance.updated","event_id":"` + balanceID + `","data":{"balance":0,"version":15}}`,
+		`{"type":"match.created","event_id":"` + mutualID + `","data":{"match_id":124,"creation_reason":"mutial_like"}}`,
 	} {
 		kind, payload, err := conn.ReadMessage()
 

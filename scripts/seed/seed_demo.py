@@ -1,5 +1,6 @@
 """Создаёт демо-пользователей через API: регистрация, онбординг анкеты, фото и прохождение теста."""
 import argparse
+import concurrent.futures
 import datetime
 import json
 import sys
@@ -137,7 +138,7 @@ def collect_photos(dirs):
     return photos
 
 
-def seed_user(api, email, sex, group, i, seed, photo):
+def seed_user(api, email, sex, group, i, seed, photos):
     """Создаёт или дозаполняет одного пользователя. i — номер внутри группы, seed — сквозной номер для разнообразия."""
     # Регистрация - только почта и пароль; анкета создаётся пустой.
     # Если аккаунт уже есть (прошлый запуск мог упасть посередине), входим
@@ -181,10 +182,15 @@ def seed_user(api, email, sex, group, i, seed, photo):
         if status != 200:
             sys.exit(f"{email}: фильтр {status} {resp.decode()}")
 
-    # Загружаем одну фотографию.
+    # Загружаем одну фотографию. Если модерация отклонила её (422), пробуем следующую из списка.
     if "photos" in missing:
-        body, content_type = multipart([("photo", photo)])
-        status, _, resp = request(f"{api}/profile/me/photos", body, content_type, token)
+        for n in range(len(photos)):
+            photo = photos[(i - 1 + n) % len(photos)]
+            body, content_type = multipart([("photo", photo)])
+            status, _, resp = request(f"{api}/profile/me/photos", body, content_type, token)
+            if status != 422:
+                break
+            print(f"{email}: фото {photo.name} отклонено — {json.loads(resp)['error']['code']}, беру следующее")
         if status != 201:
             sys.exit(f"{email}: фото {photo.name} {status} {resp.decode()}")
 
@@ -193,7 +199,8 @@ def seed_user(api, email, sex, group, i, seed, photo):
     status, _, resp = request(f"{api}/location/me", token=token)
     if status != 200:
         sys.exit(f"{email}: локация {status} {resp.decode()}")
-    if json.loads(resp)["location"] is None:
+    # API без сохранённой локации может вернуть null вместо {"location": null}.
+    if (json.loads(resp) or {}).get("location") is None:
         lat, lon = LOCATION
         # Небольшой разброс в пределах города, чтобы точки не совпадали.
         coords = {"latitude": lat + (seed % 7 - 3) * 0.01, "longitude": lon + (seed % 5 - 2) * 0.01}
@@ -242,6 +249,7 @@ def main():
     parser.add_argument("--men-photos", nargs="+", type=Path, help="каталоги с мужскими фото")
     parser.add_argument("--lat", type=float, default=55.7558, help="широта города анкет (по умолчанию Москва)")
     parser.add_argument("--lon", type=float, default=37.6173, help="долгота города анкет (по умолчанию Москва)")
+    parser.add_argument("--workers", type=int, default=6, help="сколько анкет создавать одновременно")
     args = parser.parse_args()
 
     global LOCATION
@@ -260,6 +268,7 @@ def main():
     plan = [("female", args.women, args.women_photos), ("male", args.men, args.men_photos)]
 
     seed = 0
+    jobs = []
     for sex, count, dirs in plan:
         group = GROUPS[sex]
         photos = collect_photos(dirs or group["photos"])
@@ -273,7 +282,19 @@ def main():
         print(f"== {sex}: {count} польз., {len(photos)} фото")
         for i in range(1, count + 1):
             seed += 1
-            seed_user(api, group["email"].format(i), sex, group, i, seed, photos[(i - 1) % len(photos)])
+            jobs.append((api, group["email"].format(i), sex, group, i, seed, photos))
+
+    # Ошибка одной анкеты не останавливает остальные; в конце выводим все сбои.
+    errors = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
+        for future in [pool.submit(seed_user, *job) for job in jobs]:
+            try:
+                future.result()
+            except (Exception, SystemExit) as e:
+                errors.append(str(e) or repr(e))
+    if errors:
+        sys.exit(f"Не созданы {len(errors)} из {len(jobs)}:\n" + "\n".join(errors))
+    print(f"Готово: {len(jobs)} анкет")
 
 
 # Запускаем наполнение только при прямом вызове файла, а не при импорте.

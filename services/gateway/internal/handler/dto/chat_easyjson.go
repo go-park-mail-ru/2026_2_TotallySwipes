@@ -370,6 +370,8 @@ func easyjson9b8f5552DecodeDatingAppServicesGatewayInternalHandlerDto4(in *jlexe
 		switch key {
 		case "match_id":
 			out.MatchID = int64(in.Int64())
+		case "creation_reason":
+			out.CreationReason = string(in.String())
 		default:
 			in.SkipRecursive()
 		}
@@ -388,6 +390,11 @@ func easyjson9b8f5552EncodeDatingAppServicesGatewayInternalHandlerDto4(out *jwri
 		const prefix string = ",\"match_id\":"
 		out.RawString(prefix[1:])
 		out.Int64(int64(in.MatchID))
+	}
+	{
+		const prefix string = ",\"creation_reason\":"
+		out.RawString(prefix)
+		out.String(string(in.CreationReason))
 	}
 	out.RawByte('}')
 }

@@ -168,6 +168,21 @@ func (mr *MockMatchRepositoryMockRecorder) GetMatches(ctx, userID, limit, cursor
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetMatches", reflect.TypeOf((*MockMatchRepository)(nil).GetMatches), ctx, userID, limit, cursor)
 }
 
+// GetParticipants mocks base method.
+func (m *MockMatchRepository) GetParticipants(ctx context.Context, userID, matchID int64) ([2]int64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetParticipants", ctx, userID, matchID)
+	ret0, _ := ret[0].([2]int64)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetParticipants indicates an expected call of GetParticipants.
+func (mr *MockMatchRepositoryMockRecorder) GetParticipants(ctx, userID, matchID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetParticipants", reflect.TypeOf((*MockMatchRepository)(nil).GetParticipants), ctx, userID, matchID)
+}
+
 // GetSummary mocks base method.
 func (m *MockMatchRepository) GetSummary(ctx context.Context, userID int64) (*model.MatchSummary, error) {
 	m.ctrl.T.Helper()

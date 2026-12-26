@@ -4,6 +4,7 @@ import (
 	"context"
 	"dating-app/services/gateway/internal/handler/dto"
 	"dating-app/services/gateway/internal/model"
+	"fmt"
 	"net/http"
 	"strconv"
 
@@ -11,6 +12,7 @@ import (
 )
 
 type MatchService interface {
+	GetMeetupAvailability(ctx context.Context, userID, matchID int64) (*model.MeetupAvailability, error)
 	GetMatchedProfile(ctx context.Context, viewerID, targetID int64) (*model.MatchedProfile, error)
 	GetMatches(ctx context.Context, userID int64, limit int, cursor *int64, filter model.MatchFilter) (*model.MatchPage, error)
 	MarkSeen(ctx context.Context, userID, matchID int64) error
@@ -23,6 +25,30 @@ type MatchHandler struct {
 
 func NewMatchHandler(svc MatchService) *MatchHandler {
 	return &MatchHandler{svc: svc}
+}
+
+func (h *MatchHandler) GetMeetupAvailability(w http.ResponseWriter, r *http.Request, userID int64) {
+
+	matchID, err := strconv.ParseInt(mux.Vars(r)["match_id"], 10, 64)
+
+	if err != nil || matchID <= 0 {
+		writeError(r.Context(), w, http.StatusBadRequest, codeValidationError, "Некорректный match_id", nil)
+		return
+	}
+
+	availability, err := h.svc.GetMeetupAvailability(r.Context(), userID, matchID)
+
+	if err != nil {
+		writeServiceError(r.Context(), w, "get meetup availability", err)
+		return
+	}
+
+	if availability == nil {
+		writeServiceError(r.Context(), w, "get meetup availability", fmt.Errorf("missing meetup availability"))
+		return
+	}
+
+	writeJSON(r.Context(), w, http.StatusOK, dto.NewMeetupAvailabilityResponse(availability))
 }
 
 // List - GET /matches: страница мэтчей текущего пользователя до cursor

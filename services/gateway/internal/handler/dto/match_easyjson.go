@@ -17,7 +17,77 @@ var (
 	_ easyjson.Marshaler
 )
 
-func easyjsonEea530c9DecodeDatingAppServicesGatewayInternalHandlerDto(in *jlexer.Lexer, out *MatchesSummaryResponse) {
+func easyjsonEea530c9DecodeDatingAppServicesGatewayInternalHandlerDto(in *jlexer.Lexer, out *MeetupAvailabilityResponse) {
+	isTopLevel := in.IsStart()
+	if in.IsNull() {
+		if isTopLevel {
+			in.Consumed()
+		}
+		in.Skip()
+		return
+	}
+	in.Delim('{')
+	for !in.IsDelim('}') {
+		key := in.UnsafeFieldName(false)
+		in.WantColon()
+		if in.IsNull() {
+			in.Skip()
+			in.WantComma()
+			continue
+		}
+		switch key {
+		case "can_meetup":
+			out.CanMeetup = bool(in.Bool())
+		default:
+			in.AddError(&jlexer.LexerError{
+				Offset: in.GetPos(),
+				Reason: "unknown field",
+				Data:   key,
+			})
+		}
+		in.WantComma()
+	}
+	in.Delim('}')
+	if isTopLevel {
+		in.Consumed()
+	}
+}
+func easyjsonEea530c9EncodeDatingAppServicesGatewayInternalHandlerDto(out *jwriter.Writer, in MeetupAvailabilityResponse) {
+	out.RawByte('{')
+	first := true
+	_ = first
+	{
+		const prefix string = ",\"can_meetup\":"
+		out.RawString(prefix[1:])
+		out.Bool(bool(in.CanMeetup))
+	}
+	out.RawByte('}')
+}
+
+// MarshalJSON supports json.Marshaler interface
+func (v MeetupAvailabilityResponse) MarshalJSON() ([]byte, error) {
+	w := jwriter.Writer{}
+	easyjsonEea530c9EncodeDatingAppServicesGatewayInternalHandlerDto(&w, v)
+	return w.Buffer.BuildBytes(), w.Error
+}
+
+// MarshalEasyJSON supports easyjson.Marshaler interface
+func (v MeetupAvailabilityResponse) MarshalEasyJSON(w *jwriter.Writer) {
+	easyjsonEea530c9EncodeDatingAppServicesGatewayInternalHandlerDto(w, v)
+}
+
+// UnmarshalJSON supports json.Unmarshaler interface
+func (v *MeetupAvailabilityResponse) UnmarshalJSON(data []byte) error {
+	r := jlexer.Lexer{Data: data}
+	easyjsonEea530c9DecodeDatingAppServicesGatewayInternalHandlerDto(&r, v)
+	return r.Error()
+}
+
+// UnmarshalEasyJSON supports easyjson.Unmarshaler interface
+func (v *MeetupAvailabilityResponse) UnmarshalEasyJSON(l *jlexer.Lexer) {
+	easyjsonEea530c9DecodeDatingAppServicesGatewayInternalHandlerDto(l, v)
+}
+func easyjsonEea530c9DecodeDatingAppServicesGatewayInternalHandlerDto1(in *jlexer.Lexer, out *MatchesSummaryResponse) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -56,7 +126,7 @@ func easyjsonEea530c9DecodeDatingAppServicesGatewayInternalHandlerDto(in *jlexer
 		in.Consumed()
 	}
 }
-func easyjsonEea530c9EncodeDatingAppServicesGatewayInternalHandlerDto(out *jwriter.Writer, in MatchesSummaryResponse) {
+func easyjsonEea530c9EncodeDatingAppServicesGatewayInternalHandlerDto1(out *jwriter.Writer, in MatchesSummaryResponse) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -81,27 +151,27 @@ func easyjsonEea530c9EncodeDatingAppServicesGatewayInternalHandlerDto(out *jwrit
 // MarshalJSON supports json.Marshaler interface
 func (v MatchesSummaryResponse) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjsonEea530c9EncodeDatingAppServicesGatewayInternalHandlerDto(&w, v)
+	easyjsonEea530c9EncodeDatingAppServicesGatewayInternalHandlerDto1(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v MatchesSummaryResponse) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjsonEea530c9EncodeDatingAppServicesGatewayInternalHandlerDto(w, v)
+	easyjsonEea530c9EncodeDatingAppServicesGatewayInternalHandlerDto1(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *MatchesSummaryResponse) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjsonEea530c9DecodeDatingAppServicesGatewayInternalHandlerDto(&r, v)
+	easyjsonEea530c9DecodeDatingAppServicesGatewayInternalHandlerDto1(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *MatchesSummaryResponse) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjsonEea530c9DecodeDatingAppServicesGatewayInternalHandlerDto(l, v)
+	easyjsonEea530c9DecodeDatingAppServicesGatewayInternalHandlerDto1(l, v)
 }
-func easyjsonEea530c9DecodeDatingAppServicesGatewayInternalHandlerDto1(in *jlexer.Lexer, out *MatchesResponse) {
+func easyjsonEea530c9DecodeDatingAppServicesGatewayInternalHandlerDto2(in *jlexer.Lexer, out *MatchesResponse) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -169,7 +239,7 @@ func easyjsonEea530c9DecodeDatingAppServicesGatewayInternalHandlerDto1(in *jlexe
 		in.Consumed()
 	}
 }
-func easyjsonEea530c9EncodeDatingAppServicesGatewayInternalHandlerDto1(out *jwriter.Writer, in MatchesResponse) {
+func easyjsonEea530c9EncodeDatingAppServicesGatewayInternalHandlerDto2(out *jwriter.Writer, in MatchesResponse) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -209,27 +279,27 @@ func easyjsonEea530c9EncodeDatingAppServicesGatewayInternalHandlerDto1(out *jwri
 // MarshalJSON supports json.Marshaler interface
 func (v MatchesResponse) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjsonEea530c9EncodeDatingAppServicesGatewayInternalHandlerDto1(&w, v)
+	easyjsonEea530c9EncodeDatingAppServicesGatewayInternalHandlerDto2(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v MatchesResponse) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjsonEea530c9EncodeDatingAppServicesGatewayInternalHandlerDto1(w, v)
+	easyjsonEea530c9EncodeDatingAppServicesGatewayInternalHandlerDto2(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *MatchesResponse) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjsonEea530c9DecodeDatingAppServicesGatewayInternalHandlerDto1(&r, v)
+	easyjsonEea530c9DecodeDatingAppServicesGatewayInternalHandlerDto2(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *MatchesResponse) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjsonEea530c9DecodeDatingAppServicesGatewayInternalHandlerDto1(l, v)
+	easyjsonEea530c9DecodeDatingAppServicesGatewayInternalHandlerDto2(l, v)
 }
-func easyjsonEea530c9DecodeDatingAppServicesGatewayInternalHandlerDto2(in *jlexer.Lexer, out *MatchItem) {
+func easyjsonEea530c9DecodeDatingAppServicesGatewayInternalHandlerDto3(in *jlexer.Lexer, out *MatchItem) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -326,7 +396,7 @@ func easyjsonEea530c9DecodeDatingAppServicesGatewayInternalHandlerDto2(in *jlexe
 		in.Consumed()
 	}
 }
-func easyjsonEea530c9EncodeDatingAppServicesGatewayInternalHandlerDto2(out *jwriter.Writer, in MatchItem) {
+func easyjsonEea530c9EncodeDatingAppServicesGatewayInternalHandlerDto3(out *jwriter.Writer, in MatchItem) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -411,23 +481,23 @@ func easyjsonEea530c9EncodeDatingAppServicesGatewayInternalHandlerDto2(out *jwri
 // MarshalJSON supports json.Marshaler interface
 func (v MatchItem) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjsonEea530c9EncodeDatingAppServicesGatewayInternalHandlerDto2(&w, v)
+	easyjsonEea530c9EncodeDatingAppServicesGatewayInternalHandlerDto3(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v MatchItem) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjsonEea530c9EncodeDatingAppServicesGatewayInternalHandlerDto2(w, v)
+	easyjsonEea530c9EncodeDatingAppServicesGatewayInternalHandlerDto3(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *MatchItem) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjsonEea530c9DecodeDatingAppServicesGatewayInternalHandlerDto2(&r, v)
+	easyjsonEea530c9DecodeDatingAppServicesGatewayInternalHandlerDto3(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *MatchItem) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjsonEea530c9DecodeDatingAppServicesGatewayInternalHandlerDto2(l, v)
+	easyjsonEea530c9DecodeDatingAppServicesGatewayInternalHandlerDto3(l, v)
 }

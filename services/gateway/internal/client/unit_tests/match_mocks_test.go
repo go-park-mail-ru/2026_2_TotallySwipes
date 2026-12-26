@@ -102,6 +102,26 @@ func (mr *MockMatchServiceClientMockRecorder) GetMatches(ctx, in any, opts ...an
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetMatches", reflect.TypeOf((*MockMatchServiceClient)(nil).GetMatches), varargs...)
 }
 
+// GetMeetupAvailability mocks base method.
+func (m *MockMatchServiceClient) GetMeetupAvailability(ctx context.Context, in *matchpb.GetMeetupAvailabilityRequest, opts ...grpc.CallOption) (*matchpb.GetMeetupAvailabilityResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "GetMeetupAvailability", varargs...)
+	ret0, _ := ret[0].(*matchpb.GetMeetupAvailabilityResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetMeetupAvailability indicates an expected call of GetMeetupAvailability.
+func (mr *MockMatchServiceClientMockRecorder) GetMeetupAvailability(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetMeetupAvailability", reflect.TypeOf((*MockMatchServiceClient)(nil).GetMeetupAvailability), varargs...)
+}
+
 // GetNextFeed mocks base method.
 func (m *MockMatchServiceClient) GetNextFeed(ctx context.Context, in *matchpb.GetNextFeedRequest, opts ...grpc.CallOption) (*matchpb.GetNextFeedResponse, error) {
 	m.ctrl.T.Helper()

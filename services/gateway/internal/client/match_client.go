@@ -15,6 +15,17 @@ func NewMatchAdapter(client matchpb.MatchServiceClient) *MatchAdapter {
 	return &MatchAdapter{client: client}
 }
 
+func (a *MatchAdapter) GetMeetupAvailability(ctx context.Context, userID, matchID int64) (*model.MeetupAvailability, error) {
+
+	response, err := a.client.GetMeetupAvailability(ctx, &matchpb.GetMeetupAvailabilityRequest{UserId: userID, MatchId: matchID})
+
+	if err != nil {
+		return nil, err
+	}
+
+	return mapper.MeetupAvailabilityFromProto(response)
+}
+
 func (a *MatchAdapter) GetMatches(ctx context.Context, userID int64, limit int, cursor *int64, filter model.MatchFilter) (*model.MatchPage, error) {
 	l := int32(limit)
 	response, err := a.client.GetMatches(ctx,

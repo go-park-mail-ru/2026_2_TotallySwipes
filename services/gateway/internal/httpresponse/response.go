@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"reflect"
 
 	"github.com/mailru/easyjson"
+	"github.com/mailru/easyjson/jwriter"
 )
 
 //easyjson:json
@@ -44,7 +46,15 @@ func WriteJSON(ctx context.Context, w http.ResponseWriter, status int, payload a
 
 func Marshal(payload any) ([]byte, error) {
 	if value, ok := payload.(easyjson.Marshaler); ok {
-		return easyjson.Marshal(value)
+		if v := reflect.ValueOf(payload); v.Kind() == reflect.Pointer && v.IsNil() {
+			return []byte("null"), nil
+		}
+
+		// easyjson.Marshal принимает структуру с единственным nil-указателем за nil и пишет null вместо объекта.
+		out := jwriter.Writer{}
+		value.MarshalEasyJSON(&out)
+
+		return out.BuildBytes()
 	}
 
 	return json.Marshal(payload)

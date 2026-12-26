@@ -21,7 +21,8 @@ type ChatEvent struct {
 
 //easyjson:json
 type MatchCreatedData struct {
-	MatchID int64 `json:"match_id"`
+	MatchID        int64  `json:"match_id"`
+	CreationReason string `json:"creation_reason"`
 }
 
 //easyjson:json
@@ -121,7 +122,7 @@ func NewChatEvent(event *model.ChatEvent) (ChatEvent, error) {
 
 	case model.MatchCreated:
 		result.Type = "match.created"
-		result.Data = MatchCreatedData{MatchID: payload.MatchID}
+		result.Data = MatchCreatedData{MatchID: payload.MatchID, CreationReason: payload.CreationReason}
 
 	case model.ChatReadUpdated:
 		result.Type = "chat.read.updated"

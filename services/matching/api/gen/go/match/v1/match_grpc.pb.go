@@ -21,6 +21,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	MatchService_GetMatches_FullMethodName                = "/totallyswipes.match.v1.MatchService/GetMatches"
 	MatchService_GetSummary_FullMethodName                = "/totallyswipes.match.v1.MatchService/GetSummary"
+	MatchService_GetMeetupAvailability_FullMethodName     = "/totallyswipes.match.v1.MatchService/GetMeetupAvailability"
 	MatchService_MarkSeen_FullMethodName                  = "/totallyswipes.match.v1.MatchService/MarkSeen"
 	MatchService_GetNextFeed_FullMethodName               = "/totallyswipes.match.v1.MatchService/GetNextFeed"
 	MatchService_Swipe_FullMethodName                     = "/totallyswipes.match.v1.MatchService/Swipe"
@@ -41,6 +42,7 @@ const (
 type MatchServiceClient interface {
 	GetMatches(ctx context.Context, in *GetMatchesRequest, opts ...grpc.CallOption) (*GetMatchesResponse, error)
 	GetSummary(ctx context.Context, in *GetSummaryRequest, opts ...grpc.CallOption) (*GetSummaryResponse, error)
+	GetMeetupAvailability(ctx context.Context, in *GetMeetupAvailabilityRequest, opts ...grpc.CallOption) (*GetMeetupAvailabilityResponse, error)
 	MarkSeen(ctx context.Context, in *MarkSeenRequest, opts ...grpc.CallOption) (*MarkSeenResponse, error)
 	GetNextFeed(ctx context.Context, in *GetNextFeedRequest, opts ...grpc.CallOption) (*GetNextFeedResponse, error)
 	Swipe(ctx context.Context, in *SwipeRequest, opts ...grpc.CallOption) (*SwipeResponse, error)
@@ -77,6 +79,16 @@ func (c *matchServiceClient) GetSummary(ctx context.Context, in *GetSummaryReque
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetSummaryResponse)
 	err := c.cc.Invoke(ctx, MatchService_GetSummary_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *matchServiceClient) GetMeetupAvailability(ctx context.Context, in *GetMeetupAvailabilityRequest, opts ...grpc.CallOption) (*GetMeetupAvailabilityResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetMeetupAvailabilityResponse)
+	err := c.cc.Invoke(ctx, MatchService_GetMeetupAvailability_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -209,6 +221,7 @@ func (c *matchServiceClient) GetSuperlikesBalance(ctx context.Context, in *GetSu
 type MatchServiceServer interface {
 	GetMatches(context.Context, *GetMatchesRequest) (*GetMatchesResponse, error)
 	GetSummary(context.Context, *GetSummaryRequest) (*GetSummaryResponse, error)
+	GetMeetupAvailability(context.Context, *GetMeetupAvailabilityRequest) (*GetMeetupAvailabilityResponse, error)
 	MarkSeen(context.Context, *MarkSeenRequest) (*MarkSeenResponse, error)
 	GetNextFeed(context.Context, *GetNextFeedRequest) (*GetNextFeedResponse, error)
 	Swipe(context.Context, *SwipeRequest) (*SwipeResponse, error)
@@ -236,6 +249,9 @@ func (UnimplementedMatchServiceServer) GetMatches(context.Context, *GetMatchesRe
 }
 func (UnimplementedMatchServiceServer) GetSummary(context.Context, *GetSummaryRequest) (*GetSummaryResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetSummary not implemented")
+}
+func (UnimplementedMatchServiceServer) GetMeetupAvailability(context.Context, *GetMeetupAvailabilityRequest) (*GetMeetupAvailabilityResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetMeetupAvailability not implemented")
 }
 func (UnimplementedMatchServiceServer) MarkSeen(context.Context, *MarkSeenRequest) (*MarkSeenResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method MarkSeen not implemented")
@@ -326,6 +342,24 @@ func _MatchService_GetSummary_Handler(srv interface{}, ctx context.Context, dec 
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(MatchServiceServer).GetSummary(ctx, req.(*GetSummaryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MatchService_GetMeetupAvailability_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetMeetupAvailabilityRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MatchServiceServer).GetMeetupAvailability(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MatchService_GetMeetupAvailability_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MatchServiceServer).GetMeetupAvailability(ctx, req.(*GetMeetupAvailabilityRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -560,6 +594,10 @@ var MatchService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetSummary",
 			Handler:    _MatchService_GetSummary_Handler,
+		},
+		{
+			MethodName: "GetMeetupAvailability",
+			Handler:    _MatchService_GetMeetupAvailability_Handler,
 		},
 		{
 			MethodName: "MarkSeen",

@@ -9,6 +9,10 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
+func meetupAvailabilityToProto(availability *model.MeetupAvailability) *matchpb.GetMeetupAvailabilityResponse {
+	return &matchpb.GetMeetupAvailabilityResponse{CanMeetup: availability.CanMeetup}
+}
+
 func superlikesBalanceToProto(balance *model.SuperlikesBalance) *matchpb.GetSuperlikesBalanceResponse {
 
 	return &matchpb.GetSuperlikesBalanceResponse{Balance: balance.Balance, Version: balance.Version}

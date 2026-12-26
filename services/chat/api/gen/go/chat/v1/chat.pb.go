@@ -515,10 +515,11 @@ func (x *SuperlikesBalanceUpdated) GetVersion() int64 {
 }
 
 type MatchCreated struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	MatchId       int64                  `protobuf:"varint,1,opt,name=match_id,json=matchId,proto3" json:"match_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	MatchId        int64                  `protobuf:"varint,1,opt,name=match_id,json=matchId,proto3" json:"match_id,omitempty"`
+	CreationReason string                 `protobuf:"bytes,2,opt,name=creation_reason,json=creationReason,proto3" json:"creation_reason,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *MatchCreated) Reset() {
@@ -556,6 +557,13 @@ func (x *MatchCreated) GetMatchId() int64 {
 		return x.MatchId
 	}
 	return 0
+}
+
+func (x *MatchCreated) GetCreationReason() string {
+	if x != nil {
+		return x.CreationReason
+	}
+	return ""
 }
 
 type MessageCreated struct {
@@ -3533,9 +3541,10 @@ const file_chat_v1_chat_proto_rawDesc = "" +
 	"\x18PublishUserEventResponse\"N\n" +
 	"\x18SuperlikesBalanceUpdated\x12\x18\n" +
 	"\abalance\x18\x01 \x01(\x03R\abalance\x12\x18\n" +
-	"\aversion\x18\x02 \x01(\x03R\aversion\")\n" +
+	"\aversion\x18\x02 \x01(\x03R\aversion\"R\n" +
 	"\fMatchCreated\x12\x19\n" +
-	"\bmatch_id\x18\x01 \x01(\x03R\amatchId\"\xae\x01\n" +
+	"\bmatch_id\x18\x01 \x01(\x03R\amatchId\x12'\n" +
+	"\x0fcreation_reason\x18\x02 \x01(\tR\x0ecreationReason\"\xae\x01\n" +
 	"\x0eMessageCreated\x12\x17\n" +
 	"\achat_id\x18\x01 \x01(\tR\x06chatId\x12/\n" +
 	"\x11client_message_id\x18\x02 \x01(\tH\x00R\x0fclientMessageId\x88\x01\x01\x12<\n" +

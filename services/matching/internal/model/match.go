@@ -12,6 +12,10 @@ type MatchSummary struct {
 	New   int
 }
 
+type MeetupAvailability struct {
+	CanMeetup bool
+}
+
 type MatchPage struct {
 	Items      []Match
 	Total      int

@@ -8,6 +8,15 @@ import (
 	"strconv"
 )
 
+func MeetupAvailabilityFromProto(response *matchpb.GetMeetupAvailabilityResponse) (*model.MeetupAvailability, error) {
+
+	if response == nil {
+		return nil, fmt.Errorf("proto: missing meetup availability response")
+	}
+
+	return &model.MeetupAvailability{CanMeetup: response.GetCanMeetup()}, nil
+}
+
 func MatchFilterToProto(filter model.MatchFilter) *profilepb.MatchFilter {
 
 	if filter.Name == nil && filter.AgeFrom == nil && filter.AgeTo == nil && filter.Sex == nil {

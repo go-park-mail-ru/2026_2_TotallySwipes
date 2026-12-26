@@ -24,7 +24,7 @@ func (a *ChatAdapter) Publish(ctx context.Context, event model.Event) error {
 		}
 	case model.MatchCreated:
 		request.Payload = &chatpb.PublishUserEventRequest_MatchCreated{
-			MatchCreated: &chatpb.MatchCreated{MatchId: payload.MatchID},
+			MatchCreated: &chatpb.MatchCreated{MatchId: payload.MatchID, CreationReason: string(payload.CreationReason)},
 		}
 	default:
 		return fmt.Errorf("unsupported user event payload: %T", event.Payload)

@@ -16,16 +16,22 @@ import (
 )
 
 type fakeMatchService struct {
-	matched  *model.MatchedProfile
-	targetID int64
-	page     *model.MatchPage
-	err      error
-	userID   int64
-	limit    int
-	cursor   *int64
-	filter   model.MatchFilter
-	matchID  int64
-	summary  *model.MatchSummary
+	availability *model.MeetupAvailability
+	matched      *model.MatchedProfile
+	targetID     int64
+	page         *model.MatchPage
+	err          error
+	userID       int64
+	limit        int
+	cursor       *int64
+	filter       model.MatchFilter
+	matchID      int64
+	summary      *model.MatchSummary
+}
+
+func (f *fakeMatchService) GetMeetupAvailability(_ context.Context, userID, matchID int64) (*model.MeetupAvailability, error) {
+	f.userID, f.matchID = userID, matchID
+	return f.availability, f.err
 }
 
 func (f *fakeMatchService) GetSummary(_ context.Context, userID int64) (*model.MatchSummary, error) {
